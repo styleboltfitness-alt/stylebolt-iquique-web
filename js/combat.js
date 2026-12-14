@@ -34,7 +34,12 @@ function buildFighter(o){const G=()=>new THREE.Group();const root=G(),hips=G();h
     el.add(at(cap(.045,.18,o.skin),0,-.13,0),at(sph(.055,o.glove||o.skin),0,-.3,.01,1,1.1,1));return{sh,el}};
   const leg=sg=>{const th=G();th.position.set(sg*.1,-.05,0);hips.add(th);th.add(at(cap(.08,.28,o.bottom),0,-.22,0));const kn=G();kn.position.y=-.45;th.add(kn);
     kn.add(at(cap(.065,.28,o.gi?o.bottom:o.skin),0,-.19,0));const ft=G();ft.position.y=-.43;kn.add(ft);ft.add(at(bx(.11,.08,.26,o.shoe),0,-.03,.05));return{th,kn,ft}};
-  const F={root,hips,spine,head,aL:arm(-1),aR:arm(1),lL:leg(-1),lR:leg(1),ph:0};root.rotation.order='YXZ';scene.add(root);return F}
+  const F={root,hips,spine,head,aL:arm(-1),aR:arm(1),lL:leg(-1),lR:leg(1),ph:0};root.rotation.order='YXZ';scene.add(root);
+  // humano realista (js/human.js) sobre el mismo rig
+  const fem=o.sex?o.sex==='f':(!o.gi&&!o._gang&&o.glove===undefined&&Math.random()<.45);
+  F.look={sex:fem?'f':'m',skin:2,skinHex:o.skin,hairHex:o.hair,hairC:0,hair:fem?pick(['cola','moño','largo','corto']):pick(o._gang?['rapado','degradado']:['degradado','rapado','corto','rulos']),beard:Math.random()<.4?1:0,
+    top:o.gi?'poleron':fem?pick(['polera','top','musculosa']):pick(['polera','musculosa','polera']),topHex:o.top,topC:0,bottom:o.gi?'buzo':fem?pick(['calza','short','buzo']):pick(['short','buzo']),botHex:o.bottom,botC:0,shoeHex:o.shoe,shoeC:0,barefoot:!!o.gi,gloveHex:o.glove};
+  F.opt={noLogo:true,noShadow:SB.TOUCH};(window.SB_RIGS||(window.SB_RIGS=[])).push(F);return F}
 
 /* ---------- poses: guardia, golpes, patadas, armas, reacción y K.O. ---------- */
 const ATK={
@@ -86,7 +91,7 @@ function weaponMesh(id){const g=new THREE.Group();
 const held={id:null,m:null};
 addEventListener("sb-look",()=>{held.id=null;held.m=null});
 function equipVisual(){const id=stats().sel;if(held.id===id)return;if(held.m)held.m.parent?.remove(held.m);held.m=null;held.id=id;if(id==='fists'||!SB.nico)return;
-  held.m=weaponMesh(id);held.m.position.set(0,-.34,.03);SB.nico.aR.el.add(held.m)}
+  held.m=weaponMesh(id);if(SB.nico.handR){held.m.position.set(0,0,0);SB.nico.handR.add(held.m)}else{held.m.position.set(0,-.34,.03);SB.nico.aR.el.add(held.m)}}
 
 /* ---------- HUD: inventario, mira, botones táctiles ---------- */
 const css=document.createElement('style');css.textContent=`
@@ -203,7 +208,7 @@ const enemies=[];SB.enemies=enemies;
 const GANG={skin:[0xb07a52,0x8d5a3b,0xc89470,0x9c6b48],top:[0x2b2b33,0x5a2a2a,0x1f3a5a,0x3a3a2a],bottom:[0x1f1f1f,0x2b3a55,0x3d3d3d],hair:[0x18120e,0x2b1d14,0x0e0e0e]};
 const TAUNT=['¡Oye, el de la polera STYLE.BOLT! ¿Te creí muy choro?','¡Este barrio es de Los Cóndor Negro, compadre!','¡A ver si peleai tan bien como entrenai!','¡Ya po, vamos a ver quién es más bravo!'];
 const GIVEUP=['¡Ya, ya, me rindo!','¡Pucha, pegai fuerte!','¡Ok, ok, tú ganaste!','¡Me voy, me voy!'];
-function spawnEnemy(x,z,o={}){const F=buildFighter({skin:pick(GANG.skin),top:o.top??pick(GANG.top),bottom:o.bottom??pick(GANG.bottom),shoe:0x222222,hair:pick(GANG.hair),belt:o.belt,gi:o.gi,glove:o.glove});
+function spawnEnemy(x,z,o={}){const F=buildFighter({_gang:1,skin:pick(GANG.skin),top:o.top??pick(GANG.top),bottom:o.bottom??pick(GANG.bottom),shoe:0x222222,hair:pick(GANG.hair),belt:o.belt,gi:o.gi,glove:o.glove});
   const e={F,x,z,y:SB.groundAt(x,z),face:0,hp:o.hp??60,max:o.hp??60,state:'idle',a:null,cd:rr(.8,1.6),hitT:0,koT:0,stun:0,spar:!!o.spar,lvl:o.lvl??1,name:o.name||'Rival',onKO:o.onKO,home:[x,z],mode:o.mode};
   enemies.push(e);return e}
 function hurtEnemy(e,dmg,kind,fx,fz){if(e.state==='ko')return;
