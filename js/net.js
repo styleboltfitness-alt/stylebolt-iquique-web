@@ -278,7 +278,7 @@ function ui() {
   if (!panelOpen) return;
   let h = `<h2>MULTIJUGADOR</h2>`;
   if (avail === 'wait') h += `<div class="s">Conectando con el canal del juego…</div>`;
-  else if (avail === 'no') h += WEB ? `<div class="s">No pude conectar con el servidor de salas. Revisa tu internet y vuelve a abrir el juego.</div>` : `<div class="s">Aquí el multijugador necesita abrir el juego dentro de Claude con sesión iniciada. Para jugar con amigos sin Claude, usa la versión web del juego.</div>`;
+  else if (avail === 'no') h += WEB ? `<div class="s">No pude conectar con el servidor de salas. Revisa tu internet y vuelve a abrir el juego.</div>` : `<div class="s">Aquí el multijugador necesita abrir el juego dentro de Claude con sesión iniciada. Para jugar con amigos sin Claude, usa la versión web: <a style="color:#fff" target="_blank" rel="noopener" href="https://styleboltfitness-alt.github.io/stylebolt-iquique-web/">styleboltfitness-alt.github.io/stylebolt-iquique-web</a></div>`;
   else if (!ME.R) {
     const last = localStorage.getItem('sb_mp_last');
     h += `<div class="s">Juega con hasta ${MAX} amigos en salas privadas. Cada uno ve su propio personaje y el de los demás.</div>
