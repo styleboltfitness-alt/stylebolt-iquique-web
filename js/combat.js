@@ -40,6 +40,7 @@ function buildFighter(o){const G=()=>new THREE.Group();const root=G(),hips=G();h
 const ATK={
   jab:{d:.32,hit:.38,range:1.35,dmg:7,kind:'p'},cross:{d:.38,hit:.42,range:1.45,dmg:10,kind:'p'},hook:{d:.42,hit:.45,range:1.25,dmg:13,kind:'p'},
   front:{d:.5,hit:.45,range:1.7,dmg:12,kind:'k'},round:{d:.6,hit:.5,range:1.6,dmg:17,kind:'k'},
+  upper:{d:.46,hit:.5,range:1.2,dmg:16,kind:'p',kd:1},spin:{d:.78,hit:.58,range:1.95,dmg:25,kind:'k',kd:1},knee:{d:.62,hit:.42,range:1.9,dmg:22,kind:'k',kd:1},
   staff:{d:.55,hit:.45,range:2.2,dmg:16,kind:'w'},nunchaku:{d:.4,hit:.45,range:1.7,dmg:13,kind:'w'},bat:{d:.6,hit:.45,range:1.9,dmg:19,kind:'w'}};
 const env=u=>u<.4?sm(u/.4):1-sm((u-.4)/.6);
 // aplica la pose de combate sobre una figura (Goku o rival). a = {name,u} ataque en curso, g = guardia 0..1
@@ -54,6 +55,10 @@ function poseCombat(F,g,a,block){const L=F.aL,R=F.aR;
     case'hook':L.sh.rotation.x=-1.45;L.sh.rotation.z=lerp(-.3,-1.25,e);L.el.rotation.x=-1.6;F.spine.rotation.y=lerp(.4,-.75,e);break;
     case'front':{const ch=a.u<.4?sm(a.u/.4):1;F.lR.th.rotation.x=-1.55*e;F.lR.kn.rotation.x=a.u<.35?1.9*ch:lerp(1.9,.08,sm(clamp((a.u-.35)/.15,0,1)))*(e>.05?1:0);F.spine.rotation.x=-.2*e;break}
     case'round':F.hips.rotation.y=-1.1*e;F.hips.rotation.z=.45*e;F.lR.th.rotation.x=-1.0*e;F.lR.th.rotation.z=1.25*e;F.lR.kn.rotation.x=a.u<.4?1.6*sm(a.u/.4):lerp(1.6,.1,sm(clamp((a.u-.4)/.15,0,1)));F.spine.rotation.z=-.3*e;break;
+    case'upper':{const d=a.u<.35?sm(a.u/.35):1;R.sh.rotation.x=lerp(-.5,-2.7,e*(a.u>.3?1:0))+(-.3*d*(a.u<=.3?1:0));R.el.rotation.x=lerp(-2.3,-1.2,e);R.sh.rotation.z=lerp(.3,.05,e);F.hips.position.y-=.12*(a.u<.35?d:1-e);F.spine.rotation.x=lerp(.25,-.3,e);F.spine.rotation.y=lerp(.2,-.45,e);F.lL.kn.rotation.x+=.4*(1-e);F.lR.kn.rotation.x+=.4*(1-e);break}
+    case'spin':{const r=sm(clamp(a.u/.8,0,1));F.hips.rotation.y=-Math.PI*2*r;const ext=a.u>.35&&a.u<.8?sm(clamp((a.u-.35)/.15,0,1))*(1-sm(clamp((a.u-.7)/.1,0,1))):0;F.lR.th.rotation.x=-.9*ext;F.lR.th.rotation.z=1.35*ext;F.lR.kn.rotation.x=lerp(1.4,.05,ext)*(ext>0?1:0);F.spine.rotation.z=-.4*ext;F.lL.kn.rotation.x+=.25;L.sh.rotation.z=-.9*ext;R.sh.rotation.z=.9*ext;break}
+    case'knee':{const j=Math.sin(Math.PI*clamp(a.u/.85,0,1));F.hips.position.y+=.55*j;F.lR.th.rotation.x=-1.7*e;F.lR.kn.rotation.x=2.3*e;F.lL.th.rotation.x=.35*j;F.lL.kn.rotation.x=.9*j;L.sh.rotation.x=lerp(-1.15,-2.2,e);L.el.rotation.x=-1.4;R.sh.rotation.x=lerp(-.95,-2.2,e);R.el.rotation.x=-1.4;F.spine.rotation.x=.3*e;break}
+    case'dodge':{const c=Math.sin(Math.PI*a.u);F.hips.position.y-=.35*c;F.spine.rotation.x=.55*c;F.lL.kn.rotation.x+=1.1*c;F.lR.kn.rotation.x+=1.1*c;F.lL.th.rotation.x-=.6*c;F.lR.th.rotation.x-=.3*c;L.sh.rotation.x=-1.3;R.sh.rotation.x=-1.2;L.el.rotation.x=-2.2;R.el.rotation.x=-2.2;F.spine.rotation.z=(a.side||0)*.35*c;break}
     case'staff':case'bat':R.sh.rotation.x=lerp(-2.7,-.7,sm(a.u));R.el.rotation.x=-.25;L.sh.rotation.x=lerp(-2.5,-.9,sm(a.u));L.el.rotation.x=-.6;F.spine.rotation.y=lerp(.5,-.5,sm(a.u));break;
     case'nunchaku':R.sh.rotation.x=-1.3;R.sh.rotation.z=lerp(1.2,-.6,sm(a.u));R.el.rotation.x=-.4;F.spine.rotation.y=lerp(.5,-.5,sm(a.u));break;
     case'shoot':R.sh.rotation.x=-1.57;R.el.rotation.x=-.05;R.sh.rotation.z=0;L.sh.rotation.x=-1.45;L.sh.rotation.z=.35;L.el.rotation.x=-.5;F.spine.rotation.y=-.1;break}}
@@ -101,6 +106,11 @@ const css=document.createElement('style');css.textContent=`
 .tb#bKick{right:max(250px,calc(env(safe-area-inset-right) + 250px));bottom:110px;width:56px;height:56px;display:none;font-size:13px}
 .tb#bWeap{right:max(250px,calc(env(safe-area-inset-right) + 250px));bottom:40px;width:50px;height:50px;display:none;font-size:12px}
 body.touch #inv{display:none!important}
+.tb#bBlock{right:max(110px,calc(env(safe-area-inset-right) + 110px));bottom:150px;width:52px;height:52px;display:none;font-size:12px}
+.tb#bDodge{right:max(318px,calc(env(safe-area-inset-right) + 318px));bottom:74px;width:54px;height:54px;display:none;font-size:11px}
+@media (orientation:portrait){.tb#bBlock{right:max(20px,env(safe-area-inset-right));bottom:300px}.tb#bDodge{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:300px}}
+#cmbHud{position:absolute;right:max(24px,env(safe-area-inset-right));top:40%;font:700 22px/1 'Barlow Condensed',sans-serif;color:#fff;text-align:right;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s,transform .09s;pointer-events:none}
+#cmbHud b{font-size:46px}#cmbHud small{font-size:16px;letter-spacing:.08em}
 @media (max-width:700px){#inv .sl{width:40px;height:40px;font-size:15px}#inv .sl small{display:none}}`;
 document.head.appendChild(css);
 const hud=document.getElementById('hud');
@@ -115,24 +125,29 @@ function select(id){const S=stats();if(!S.inv[id]){toast(WEAP[id].n+': '+WEAP[id
 function cycle(d=1){const S=stats();const own=ORDER.filter(id=>S.inv[id]);let i=own.indexOf(S.sel);i=(i+d+own.length)%own.length;select(own[i])}
 drawInv();
 const tz=document.getElementById('touch');const mkBtn=(id,t)=>{const b=document.createElement('div');b.className='tb';b.id=id;b.textContent=t;tz&&tz.appendChild(b);return b};
-const bP=mkBtn('bPunch','GOLPE'),bK=mkBtn('bKick','PATADA'),bW=mkBtn('bWeap','ARMA');
+const bP=mkBtn('bPunch','GOLPE'),bK=mkBtn('bKick','PATADA'),bW=mkBtn('bWeap','ARMA'),bB=mkBtn('bBlock','BLOQ'),bD=mkBtn('bDodge','ESQUIVA');
+bB.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();PA.block=true;PA.blockT=now()},{passive:false});bB.addEventListener('touchend',e=>{e.preventDefault();PA.block=false},{passive:false});bB.addEventListener('touchcancel',()=>PA.block=false);
 const tapB=(b,f)=>{b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();f()},{passive:false});b.addEventListener('mousedown',e=>{e.stopPropagation();f()})};
-tapB(bP,()=>attack('p'));tapB(bK,()=>attack('k'));tapB(bW,()=>cycle(1));
+tapB(bP,()=>attack('p'));tapB(bK,()=>attack('k'));tapB(bW,()=>cycle(1));tapB(bD,()=>dodge());
 // ayuda
-const help=document.getElementById('help');if(help)help.insertAdjacentHTML('beforeend','<br><b>J</b>/clic golpe · <b>K</b> patada · <b>L</b> bloquear · <b>1-6</b>/rueda armas');
+const help=document.getElementById('help');if(help)help.insertAdjacentHTML('beforeend','<br><b>J</b>/clic golpe (x4: jab, recto, gancho, uppercut) · <b>K</b> patada (x3: frontal, circular, giratoria; corriendo: rodillazo) · golpes + <b>K</b>: remate · <b>L</b> bloquear (justo a tiempo: parada) · <b>R</b> esquivar · <b>1-6</b>/rueda armas');
 
 /* ---------- ataque del jugador ---------- */
-const PA={a:null,t:0,combo:0,lastP:-9,lastK:-9,guard:0,lastFight:-99,block:false,cd:0};
+const PA={a:null,t:0,combo:0,lastP:-9,lastK:-9,guard:0,lastFight:-99,block:false,cd:0,blockT:-9,freeze:0,dg:null,kc:0};
 function canFight(){return SB.started&&!P.car&&!P.seq&&SB.nico&&!shopOpen&&!SB.dojoBusy}
 function attack(kind){if(!canFight())return;const S=stats(),w=S.sel,t=now();PA.lastFight=t;
   if(w==='paint'||w==='taser'){shoot(w);return}
   if(PA.a&&PA.a.u<.6)return;let name;
-  if(kind==='k'){name=(t-PA.lastK<.9)?'round':'front';PA.lastK=t}
+  let fin=false;
+  if(kind==='k'){const fast=P.speedNow>4.6;
+    if(fast)name='knee';
+    else if(t-PA.lastP<.8&&PA.combo>=1){name='round';fin=true;PA.combo=0}
+    else{PA.kc=(t-PA.lastK<.95)?Math.min(2,(PA.kc||0)+1):0;name=['front','round','spin'][PA.kc]}PA.lastK=t}
   else if(w==='staff'||w==='bat'||w==='nunchaku')name=w;
-  else{PA.combo=(t-PA.lastP<.7)?(PA.combo+1)%3:0;PA.lastP=t;name=['jab','cross','hook'][PA.combo]}
+  else{PA.combo=(t-PA.lastP<.7)?(PA.combo+1)%4:0;PA.lastP=t;name=['jab','cross','hook','upper'][PA.combo]}
   if(P.stam<.06&&kind==='k'){toast('Sin energía');return}
   P.stam=Math.max(0,P.stam-(kind==='k'?.07:.03));
-  PA.a={...ATK[name],name,u:0,hit:false};SB.dojoHook&&SB.dojoHook('attack',name)}
+  PA.a={...ATK[name],name,u:0,hit:false,fin};if(fin)PA.a.dmg*=1.35;SB.dojoHook&&SB.dojoHook('attack',name)}
 function dmgMul(){const S=stats();return 1+S.str*.02}
 function frontTargets(x,z,face,range){const fx=Math.sin(face),fz=Math.cos(face),out=[];
   for(const T of targets()){const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz);if(d<range+T.r&&(dx*fx+dz*fz)>-.2*d)out.push({T,d})}
@@ -141,9 +156,30 @@ function frontTargets(x,z,face,range){const fx=Math.sin(face),fz=Math.cos(face),
 const extraTargets=[];SB.addTarget=t=>extraTargets.push(t);
 function targets(){return[...enemies.filter(e=>e.state!=='ko'&&e.state!=='gone').map(e=>({x:e.x,z:e.z,r:.35,e})),...extraTargets.filter(t=>t.active!==false)]}
 function landHit(a){const hits=frontTargets(P.x,P.z,P.face,a.range);
-  if(hits.length){const h=hits[0].T;const dmg=a.dmg*dmgMul();if(h.e)hurtEnemy(h.e,dmg,a.kind,P.x,P.z);else if(h.onHit)h.onHit(a,dmg);SB.sfx.crash&&SB.sfx.crash(.12);return}
+  if(hits.length){const h=hits[0].T;const dmg=a.dmg*dmgMul();if(h.e){const bl=h.e.blocking;hurtEnemy(h.e,dmg,a.kind,P.x,P.z);if(a.kd&&!bl&&h.e.state!=='ko'){h.e.kx*=1.9;h.e.kz*=1.9;h.e.stun=Math.max(h.e.stun||0,1.1)}}else if(h.onHit)h.onHit(a,dmg);
+    SB.sfx.crash&&SB.sfx.crash(a.kd?.2:.12);impact(h,a);return}
   // reacción de peatones cercanos: se asustan, nunca reciben daño
   for(const p of SB.peds){if(p.x===undefined)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<a.range+.5){p.scare=5;if(Math.random()<.5)SB.say(()=>[p.x,SB.groundAt(p.x,p.z)+2.1,p.z],pick(['¡Oye, qué te pasa!','¡Ya po, tranquilo!','¡Ándate pa otro lado!']),2.2);break}}}
+
+/* ---------- sensación de golpe: pausa breve, sacudida, destello y contador de combo ---------- */
+const spark=new THREE.SpriteMaterial({map:SB.canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,240,200,.8)');r.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const sparks=[];
+const cmb=document.createElement('div');cmb.id='cmbHud';hud.appendChild(cmb);let cmbN=0,cmbT=0;
+function impact(h,a){PA.freeze=a.kd?.09:.055;SB.shake&&SB.shake(a.kd?.32:.14);
+  const x=(h.x??h.e?.x??P.x),z=(h.z??h.e?.z??P.z),y=(h.e?h.e.y:SB.groundAt(x,z))+(a.name==='knee'||a.name==='upper'?1.45:a.kind==='k'?1.0:1.35);
+  const s=new THREE.Sprite(spark);s.position.set(lerp(P.x,x,.7),y,lerp(P.z,z,.7));s.scale.setScalar(.2);scene.add(s);sparks.push({s,t:0,big:a.kd?1.6:1});
+  cmbN=(now()-cmbT<1.6)?cmbN+1:1;cmbT=now();if(cmbN>=2){cmb.innerHTML=`<b>${cmbN}</b> GOLPES${a.fin?'<br><small>¡REMATE!</small>':a.name==='spin'?'<br><small>PATADA GIRATORIA</small>':a.name==='knee'?'<br><small>RODILLAZO VOLADOR</small>':a.name==='upper'?'<br><small>UPPERCUT</small>':''}`;cmb.style.opacity=1;cmb.style.transform='scale(1.18)';setTimeout(()=>cmb.style.transform='scale(1)',90)}
+  if(cmbN>=5&&cmbN%5===0){addXP(10,'Combo x'+cmbN)}}
+function updateFX(dt){for(let i=sparks.length-1;i>=0;i--){const q=sparks[i];q.t+=dt;const k=q.t/.22;q.s.scale.setScalar((.25+k*1.1)*q.big);q.s.material.opacity=1-k;if(k>=1){scene.remove(q.s);sparks.splice(i,1)}}
+  if(cmbN&&now()-cmbT>1.6){cmb.style.opacity=0;cmbN=0}}
+// esquive: paso rápido con invulnerabilidad breve (R o botón ESQUIVA)
+function dodge(){if(!canFight()||PA.dg||(PA.a&&PA.a.u<.5))return;if(P.stam<.05){toast('Sin energía');return}P.stam=Math.max(0,P.stam-.05);
+  const k=SB.keys||{};let ix=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0),iy=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0);const j=SB.joy;if(j&&j.id!==null&&(Math.abs(j.x)>.2||Math.abs(j.y)>.2)){ix=j.x;iy=-j.y}
+  let dx,dz;if(ix||iy){const yw=SB.cam.yaw,fx=-Math.sin(yw),fz=-Math.cos(yw);const mx=fx*iy-fz*ix,mz=fz*iy+fx*ix,l=Math.hypot(mx,mz)||1;dx=mx/l;dz=mz/l}else{dx=-Math.sin(P.face);dz=-Math.cos(P.face)}
+  const side=Math.sign(dx*Math.cos(P.face)-dz*Math.sin(P.face))||0;
+  PA.dg={t:0,dx,dz};PA.a={name:'dodge',u:0,d:.36,hit:true,side};PA.lastFight=now()}
+function updateDodge(dt){if(!PA.dg)return;PA.dg.t+=dt;const v=9*(1-PA.dg.t/.36);if(v>0){P.x+=PA.dg.dx*v*dt;P.z+=PA.dg.dz*v*dt;SB.collide(P,.35)}if(PA.dg.t>=.36)PA.dg=null}
+SB.combatFX={impact,dodge};
 
 /* ---------- disparo (paintball y táser) ---------- */
 const ray=new THREE.Raycaster(),v2=new THREE.Vector2(0,.1);
@@ -192,11 +228,11 @@ function updateEnemies(dt,t){const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
       else if(dist>1.25&&!e.a){sp=dist>4?3.4:1.6;e.x+=Math.sin(e.face)*sp*dt;e.z+=Math.cos(e.face)*sp*dt}
       else if(dist<.9){e.x-=Math.sin(e.face)*dt*1.5;e.z-=Math.cos(e.face)*dt*1.5}
       e.cd-=dt;e.blocking=PA.a&&PA.a.u<.3&&Math.random()<.02*e.lvl?true:(e.blocking&&Math.random()<.97);
-      if(!e.a&&e.cd<=0&&dist<1.8){const nm=pick(e.spar&&e.mode==='taekwondo'?['front','round','round','jab']:['jab','cross','jab','hook','front']);e.a={...ATK[nm],name:nm,u:0,hit:false};e.cd=rr(1.1,2.0)/e.lvl}}
+      if(!e.a&&e.cd<=0&&dist<1.8){const nm=pick(e.spar&&e.mode==='taekwondo'?['front','round','round','jab','spin']:['jab','cross','jab','hook','front']);e.a={...ATK[nm],name:nm,u:0,hit:false};e.cd=rr(1.1,2.0)/e.lvl}}
     // ataque del rival
-    if(e.a){e.a.u+=dt/e.a.d;if(!e.a.hit&&e.a.u>=ATK[e.a.name].hit){e.a.hit=true;const ex=Math.sin(e.face),ez=Math.cos(e.face);const ahead=dx*ex+dz*ez;
-        if(!P.car&&dist<e.a.range+.3&&ahead>0){let dmg=e.a.dmg*.55*(e.spar?.6:1);if(PA.block){dmg*=.2;toast('¡Bloqueado!')}else{P.flinch=Math.max(P.flinch,.5)}SB.damage&&SB.damage(dmg,'golpe');SB.dojoHook&&SB.dojoHook('hitPlayer',e)}}
-      if(e.a.u>=1)e.a=null}
+    if(e.a&&!(PA.freeze>0)){e.a.u+=dt/e.a.d;if(!e.a.hit&&e.a.u>=ATK[e.a.name].hit){e.a.hit=true;const ex=Math.sin(e.face),ez=Math.cos(e.face);const ahead=dx*ex+dz*ez;
+        if(!P.car&&dist<e.a.range+.3&&ahead>0){if(PA.dg){toast('¡Esquivado!');addXP(2,'Esquive')}else if(PA.block&&now()-PA.blockT<.32){e.stun=1.4;e.a=null;e.hitT=.25;const q=Math.hypot(dx,dz)||1;e.kx=-dx/q*2;e.kz=-dz/q*2;toast('¡PARADA PERFECTA! Contraataca');PA.freeze=.08;SB.shake&&SB.shake(.12);addXP(4,'Parada');SB.dojoHook&&SB.dojoHook('parry',e)}else{let dmg=e.a.dmg*.55*(e.spar?.6:1);if(PA.block){dmg*=.2;toast('¡Bloqueado!')}else{P.flinch=Math.max(P.flinch,.5)}SB.damage&&SB.damage(dmg,'golpe');SB.dojoHook&&SB.dojoHook('hitPlayer',e)}}}
+      if(e.a&&e.a.u>=1)e.a=null}
     // separación del jugador
     if(!P.car&&dist<.8&&dist>0){e.x=px-dx/dist*.8;e.z=pz-dz/dist*.8}
     e.y=SB.groundAt(e.x,e.z);
@@ -239,7 +275,8 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&shopOpen)closeShop()});
 addEventListener('keydown',e=>{if(!SB.started||e.repeat)return;
   if(e.code==='KeyJ')attack('p');if(e.code==='KeyK')attack('k');
   const n=+e.key;if(n>=1&&n<=6&&!P.car)select(ORDER[n-1]);
-  if(e.code==='KeyL')PA.block=true});
+  if(e.code==='KeyL'){PA.block=true;PA.blockT=now()}
+  if(e.code==='KeyR')dodge()});
 addEventListener('keyup',e=>{if(e.code==='KeyL')PA.block=false});
 addEventListener('mousedown',e=>{if(!SB.started||SB.TOUCH)return;if(document.pointerLockElement){if(e.button===0)attack('p');if(e.button===2)attack('k')}});
 addEventListener('contextmenu',e=>{if(document.pointerLockElement)e.preventDefault()});
@@ -251,8 +288,8 @@ SB.HOOKS.post.push((dt,carNear)=>{const t=now();equipVisual();
   const S=stats(),ranged=S.sel==='paint'||S.sel==='taser';
   const fighting=t-PA.lastFight<4||PA.block||enemies.some(e=>e.state==='fight'&&Math.hypot(e.x-P.x,e.z-P.z)<6);
   PA.guard=lerp(PA.guard,fighting&&!ranged&&S.sel==='fists'?1:0,Math.min(1,dt*8));
-  if(PA.a){PA.a.u+=dt/PA.a.d;if(!PA.a.hit&&PA.a.u>=(ATK[PA.a.name]?.hit??1)){PA.a.hit=true;landHit(PA.a)}if(PA.a.u>=1)PA.a=null}
-  P.moveMul=PA.a&&PA.a.name!=='shoot'?.25:(PA.block?.35:1);
+  updateFX(dt);updateDodge(dt);if(PA.freeze>0){PA.freeze-=dt}else if(PA.a){PA.a.u+=dt/PA.a.d;if(!PA.a.hit&&PA.a.u>=(ATK[PA.a.name]?.hit??1)){PA.a.hit=true;landHit(PA.a)}if(PA.a.u>=1)PA.a=null}
+  P.moveMul=PA.dg?0:PA.a&&PA.a.name==='knee'?.9:PA.a&&PA.a.name!=='shoot'?.25:(PA.block?.35:1);
   if(ranged&&(t-PA.lastFight<2))P.face=SB.cam.yaw+Math.PI;
   poseCombat(SB.nico,PA.guard,PA.a,PA.block);
   if(held.m&&S.sel!=='fists'&&!PA.a&&(S.sel==='staff'||S.sel==='bat')){SB.nico.aR.el.rotation.x=-1.2}
@@ -264,5 +301,5 @@ SB.HOOKS.world.push((dt,t)=>{updateEnemies(dt,t);updateSpots(dt);
   for(let i=splats.length-1;i>=0;i--){splats[i].t-=dt;if(splats[i].t<=0){scene.remove(splats[i].s);splats.splice(i,1)}}
   if(ctT>0){ctT-=dt;if(ctT<=0)ct.style.opacity=0}
   const show=SB.started&&!P.car;inv.style.display=show?'flex':'none';
-  if(SB.TOUCH){bP.style.display=bK.style.display=bW.style.display=show?'flex':'none';const w=WEAP[stats().sel],am=w.ammo?' '+stats().ammo[w.ammo]:'';const lbl=w.icon+am;if(bW.textContent!==lbl)bW.textContent=lbl}});
+  if(SB.TOUCH){bP.style.display=bK.style.display=bW.style.display=show?'flex':'none';bB.style.display=bD.style.display=show&&(now()-PA.lastFight<6||enemies.some(e=>e.state==='fight'))?'flex':'none';const w=WEAP[stats().sel],am=w.ammo?' '+stats().ammo[w.ammo]:'';const lbl=w.icon+am;if(bW.textContent!==lbl)bW.textContent=lbl}});
 SB.combat={spawnEnemy,enemies,attack,select,stats,addXP,pay,toast,drawInv,WEAP,hurtEnemy,PA};
