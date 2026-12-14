@@ -88,7 +88,7 @@ body.touch #brand{display:none}
   <div id="prompt"></div><div id="seqbar"><i></i></div>
   <div id="mis"><div id="misT"></div><div id="misS"></div></div><div id="garrow">▲</div><div id="money">$0</div>
   <div id="help"><b>WASD</b> mover · <b>Shift</b> correr (mantén para sprint) · <b>C</b> agacharse · <b>Espacio</b> saltar / freno<br><b>E</b> subir/bajar del auto · <b>Q</b> hablar · <b>Mouse</b> cámara (clic para fijar)<br><b>Misiones:</b> entra al círculo amarillo · <b>X</b> cancelar<br><b>M</b> mapa · <b>T</b> hora · <b>G</b> bocina · <b>N</b> sonido · <b>H</b> ocultar ayuda</div>
-  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i>Iquique · prototipo 2.3</i></div>
+  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i>Iquique · prototipo 2.5</i></div>
   <div id="fps"></div>
   <div id="bQ" role="button" tabindex="0">CALIDAD</div>
 </div>
@@ -309,8 +309,8 @@ function buildTerrain(){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
   const tm=new THREE.MeshLambertMaterial({vertexColors:true});
   tm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTP;').replace('#include <project_vertex>','#include <project_vertex>\nvTP=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTP;').replace('#include <color_fragment>',`#include <color_fragment>
-      float g1=fract(sin(dot(floor(vTP.xz*2.5),vec2(12.99,78.23)))*43758.5);float g2=fract(sin(dot(floor(vTP.xz*.4),vec2(39.3,11.7)))*24634.6);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTP;'+SBNZ).replace('#include <color_fragment>',`#include <color_fragment>
+      float g1=.5+(sbN(vTP.xz*2.5)-.5)*sbAA(vTP.xz*2.5)+(sbN(vTP.xz*9.)-.5)*.6*sbAA(vTP.xz*9.);float g2=sbF(vTP.xz*.05)*.7+sbF(vTP.xz*.4)*.3;
       float sandy=smoothstep(.12,.3,diffuseColor.r-diffuseColor.b);
       float rip=sin(vTP.x*1.1+sin(vTP.z*.17)*3.+vTP.z*.3)*.5+.5;
       diffuseColor.rgb*=.92+.08*g1+.05*(g2-.5);diffuseColor.rgb*=1.-.07*rip*sandy;
@@ -331,7 +331,8 @@ function merge(parts){const P=[],N=[],C=[],c=new THREE.Color();
 const BOX=new THREE.BoxGeometry(1,1,1);
 const box=(w,h,d,x,y,z,c,ry=0,rx=0,rz=0)=>({g:BOX,m:M4(x,y,z,ry,rx,rz,w,h,d),c});
 const cyl=(rt,rb,h,seg,x,y,z,c,rx=0,ry=0,rz=0)=>({g:new THREE.CylinderGeometry(rt,rb,h,seg),m:M4(x,y,z,ry,rx,rz),c});
-const VC=new THREE.MeshLambertMaterial({vertexColors:true});
+const SBNZ=`float sbH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float sbN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sbH(i),sbH(i+vec2(1.,0.)),f.x),mix(sbH(i+vec2(0.,1.)),sbH(i+1.),f.x),f.y);}float sbF(vec2 p){float a=.5,t=0.;for(int i=0;i<4;i++){t+=a*sbN(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return t;}float sbAA(vec2 p){return 1.-smoothstep(.25,.9,length(fwidth(p)));}`;
+const VC=(Q==='baja')?new THREE.MeshLambertMaterial({vertexColors:true}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0,envMapIntensity:.55});
 const CARM=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.5,roughness:.28,envMapIntensity:1.1});
 
 /* ================= INSTANCIAS: edificios / props ================= */
@@ -387,12 +388,16 @@ function crosswalks(){
 function finishRoads(){crosswalks();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(roadData.P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(roadData.C,3));g.computeVertexNormals();
   const rm=new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6});
   rm.onBeforeCompile=sh=>{sh.uniforms.uSunDir=skyU.sunDir;sh.uniforms.uSunC=skyU.sunC;sh.uniforms.uNight=U.night;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;').replace('#include <project_vertex>','#include <project_vertex>\nvRP=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;uniform vec3 uSunDir,uSunC;uniform float uNight;float rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}').replace('#include <opaque_fragment>',`
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;uniform vec3 uSunDir,uSunC;uniform float uNight;float rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+SBNZ).replace('#include <opaque_fragment>',`
       {vec3 vv=normalize(vRP-cameraPosition);vec3 rr=reflect(vv,vec3(0.,1.,0.));float sd=max(dot(rr,normalize(uSunDir)),0.);float gr=pow(1.-abs(vv.y),3.);
        outgoingLight+=uSunC*(pow(sd,30.)*.32+pow(sd,6.)*.03)*gr*(1.-uNight)*step(diffuseColor.r,.3);}
       #include <opaque_fragment>`).replace('#include <color_fragment>',`#include <color_fragment>
-      float dark=step(diffuseColor.r,.2);float g=rh(floor(vRP.xz*6.));float pt=rh(floor(vRP.xz*.08));float cr=smoothstep(.0,.02,abs(fract(vRP.x*.031+vRP.z*.017)-.5)-.47);
-      diffuseColor.rgb*=mix(1.,.88+.2*g-.08*step(.8,pt)-.1*cr,dark);`)};
+      float dark=step(diffuseColor.r,.2);vec2 rp=vRP.xz;
+      float gr=(sbN(rp*5.)-.5)*sbAA(rp*5.)+(sbN(rp*15.+3.)-.5)*.8*sbAA(rp*15.);
+      float pa=sbF(rp*.05);float stn=smoothstep(.56,.78,sbF(rp*.22+7.));
+      float ck=.7*(1.-smoothstep(0.,.012,abs(sbF(rp*.13)-.5)))*smoothstep(.45,.65,sbN(rp*.04+2.))*sbAA(rp*.6);
+      float wt=sbF(rp*.9+11.);
+      diffuseColor.rgb*=mix(.8+.4*wt,(.92+.2*gr)*(.84+.3*pa)*(1.-.15*stn)*(1.-.35*ck),dark);`)};
   const m=new THREE.Mesh(g,rm);m.receiveShadow=true;scene.add(m)}
 
 let BAQ_END=0;
@@ -664,7 +669,7 @@ function buildLandmarks(){
 
 /* ================= MATERIAL DE EDIFICIOS (ventanas procedurales) ================= */
 function bldMaterial(){
-  const m=new THREE.MeshLambertMaterial({color:0xffffff});
+  const m=Q==='baja'?new THREE.MeshLambertMaterial({color:0xffffff}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0,envMapIntensity:.9});
   m.onBeforeCompile=sh=>{sh.uniforms.uNight=U.night;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aInfo;varying vec3 vInfo;varying vec3 vWP;varying vec3 vWN;').replace('#include <project_vertex>',`#include <project_vertex>
       vInfo=aInfo;vec4 wq=vec4(transformed,1.);vec3 nq=objectNormal;
@@ -672,7 +677,7 @@ function bldMaterial(){
       wq=instanceMatrix*wq;nq=mat3(instanceMatrix)*nq;
       #endif
       wq=modelMatrix*wq;vWP=wq.xyz;vWN=normalize(mat3(modelMatrix)*nq);`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vInfo;varying vec3 vWP;varying vec3 vWN;uniform float uNight;\nfloat hq(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}').replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vInfo;varying vec3 vWP;varying vec3 vWN;uniform float uNight;\nfloat hq(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+SBNZ).replace('#include <color_fragment>',`#include <color_fragment>
       float wall=1.-step(.5,abs(vWN.y));float hy=vWP.y-vInfo.x,topd=vInfo.y-vWP.y,com=vInfo.z;
       vec2 uq=vec2(abs(vWN.x)>.5?vWP.z:vWP.x,hy);vec2 cl=floor(uq/vec2(3.4,3.3));vec2 fq=fract(uq/vec2(3.4,3.3));
       float rq=hq(cl+floor(vInfo.y)*1.7+floor(vWP.x*.02)*7.13+floor(vWP.z*.02)*3.7);
@@ -689,9 +694,15 @@ function bldMaterial(){
       bc=mix(bc,vec3(.07,.1,.14)+vec3(.05,.06,.07)*rq,win*.9);
       bc=mix(bc,vec3(.04,.05,.06),shop*.92);
       vec3 aw=ra<.33?vec3(.55,.07,.05):ra<.66?vec3(.04,.32,.34):vec3(.75,.55,.08);bc=mix(bc,aw,awn*step(.3,ra));
+      float solid=wall*(1.-win)*(1.-shop);
+      float pl=sbF(uq*.9)*sbAA(uq*.9);float stk=sbN(vec2(uq.x*1.7,uq.y*.07+rq*3.));
+      bc*=1.+solid*((pl-.5)*.16-.13*stk*smoothstep(.45,.8,sbN(uq*.21)));
+      bc*=mix(1.,mix(.72,1.,smoothstep(0.,1.5,hy)),wall);
+      float mul=win*step(abs(fq.x-.5),.012);bc=mix(bc,bc*0.+vec3(.55,.55,.52),mul);
+      float winG=win*(1.-mul);bc=mix(bc,mix(vec3(.1,.13,.16),vec3(.2,.17,.13),step(.7,rq)),winG*step(.55,fq.y)*step(.5,rq)*.6);
       bc*=mix(1.,.78,step(.5,vWN.y));
       diffuseColor.rgb=bc;
-      float lit=win*step(1.-uNight*.5,rq)*(.6+.4*rq)+shop*step(.9,uNight)*.6;`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.66,.36)*lit*1.15;')};
+      float rs=hq(floor(uq.xx/4.6)+floor(vInfo.y)*.37+3.1);float lit=win*step(1.-uNight*.5,rq)*(.6+.4*rq)*(.75+.25*sbN(uq*3.))+shop*step(.9,uNight)*step(.35,rs)*(.1+.2*smoothstep(3.,.3,hy))*(.6+.5*rs);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.66,.36)*lit*1.15;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07+.08*rq,winG+shop*.7);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.55,winG+shop*.5);')};
   return m}
 function instancedB(list){const g=BOX.clone();const inf=new Float32Array(list.length*3);list.forEach((b,i)=>{inf[i*3]=b[8];inf[i*3+1]=b[9];inf[i*3+2]=b[10]});g.setAttribute('aInfo',new THREE.InstancedBufferAttribute(inf,3));return instanced(list,g,bldMaterial())}
 function instanced(list,geo,mat,shadow=true){
@@ -1598,8 +1609,8 @@ async function build(){
   await step('Plaza Prat, puerto y Cavancha…');buildLandmarks();
   instancedB(bld);
   {const sm=new THREE.MeshLambertMaterial({color:0xffffff});sm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 sq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nsq=instanceMatrix*sq;\n#endif\nvSP=(modelMatrix*sq).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;').replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 tq=fract(vSP.xz/1.2);float gl=step(.94,max(tq.x,tq.y));float tn=fract(sin(dot(floor(vSP.xz/1.2),vec2(12.9,78.2)))*43758.5);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;'+SBNZ).replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 tq=fract(vSP.xz/1.2);float gl=smoothstep(.925,.96,max(tq.x,tq.y))*sbAA(vSP.xz*.9);diffuseColor.rgb*=(.95+.1*(sbN(vSP.xz*6.)-.5)*sbAA(vSP.xz*6.)+.1*(sbF(vSP.xz*.3)-.5))*(1.-.12*smoothstep(.6,.8,sbF(vSP.xz*.5+3.)));float tn=fract(sin(dot(floor(vSP.xz/1.2),vec2(12.9,78.2)))*43758.5);
       diffuseColor.rgb*=(.93+.07*tn)*(1.-gl*.18);`)};
    instanced(slabs,BOX,sm)}instanced(props,BOX,new THREE.MeshLambertMaterial({color:0xffffff}));
   buildCavancha();buildZofriMall();buildTerminal();scatterPalms();finishRoads();
@@ -1756,7 +1767,7 @@ function loop(){
   drawMini(px,pz,cam.yaw,player.car?player.car.h:player.face);
   // rendimiento adaptativo
   fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT>2){const fps=fpsN/fpsAcc;$('fps').textContent=Math.round(fps)+' fps';
-    if(fps<26&&!window.__noAuto){lowFps++;hiFps=0;if(lowFps===1&&gtao.enabled){AO=false;gtao.enabled=false}else if(lowFps===2&&Q!=='baja'){Q=QL[QL.indexOf(Q)-1];applyQuality();showZone('Calidad '+Q,'Ajuste automático por rendimiento')}else if(lowFps>=4&&PR>1){PR=Math.max(1,PR*.88);setPR()}}else{lowFps=Math.max(0,lowFps-1);if(fps>50&&PR<prFor()-.01&&++hiFps>=3){hiFps=0;PR=Math.min(prFor(),PR*1.1);setPR()}}
+    if(fps<26&&!window.__noAuto){lowFps++;hiFps=0;if(lowFps===1&&gtao.enabled){AO=false;gtao.enabled=false}else if(lowFps===2&&Q!=='baja'){Q=QL[QL.indexOf(Q)-1];applyQuality();showZone('Calidad '+Q,'Ajuste automático por rendimiento')}else if(lowFps>=4&&PR>(TOUCH?Math.min(DPR,1.5):1)){PR=Math.max(TOUCH?Math.min(DPR,1.5):1,PR*.88);setPR()}}else{lowFps=Math.max(0,lowFps-1);if(fps>50&&PR<prFor()-.01&&++hiFps>=3){hiFps=0;PR=Math.min(prFor(),PR*1.1);setPR()}}
     fpsAcc=fpsN=fpsT=0}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);gradeRes();if(mapOpen)drawBig()});
@@ -1787,5 +1798,6 @@ window.__game={MIS,peds,costX,coastX,GYM,camera,scene,player,cars,cam,keys,get s
 <script type="module" src="js/gfx.js"></script>
 <script type="module" src="js/paraglide.js"></script>
 <script type="module" src="js/locals.js"></script>
+<script type="module" src="js/street.js"></script>
 </body>
 </html>

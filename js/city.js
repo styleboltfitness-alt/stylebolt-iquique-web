@@ -32,7 +32,8 @@ const baseFog = new THREE.Color(), lastSet = new THREE.Color(), GREY = new THREE
 const PN = LOW ? 500 : 1300, pp = new Float32Array(PN * 3), pv = new Float32Array(PN);
 for (let i = 0; i < PN; i++) { pp[i * 3] = rr(-45, 45); pp[i * 3 + 1] = rr(0, 26); pp[i * 3 + 2] = rr(-45, 45); pv[i] = rr(.7, 1.3); }
 const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-const pm = new THREE.PointsMaterial({ color: 0xd8c09a, size: .12, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true });
+const dotTex = SB.canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.5, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
+const pm = new THREE.PointsMaterial({ color: 0xd8c09a, size: .09, map: dotTex, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true });
 const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.visible = false; scene.add(pts);
 function updWeather(dt) {
   const h = SB.clock; let dh = h - W.lastH; if (dh < 0) dh += 24; if (dh > 3) dh = 0; W.lastH = h;
