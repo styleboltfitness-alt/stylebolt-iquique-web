@@ -96,6 +96,7 @@ function send(force) {
     p: [r2(P.x), r2(P.y), r2(P.z), r2(P.face)], s: r2(num(P.speedNow)), cr: P.crouch ? 1 : 0,
     c: c ? [c.model, c.bodyC | 0, c.accC | 0, r2(c.x), r2(c.z), r2(c.h), r2(c.speed), c.taxi ? 1 : 0] : 0,
     r: ride ? ride.peer : 0, e: emote, d: myDone };
+  for (const f of SB.HOOKS.netOut || []) try { f(st); } catch (_) {}
   if (isHost()) { st.m = mis; st.k = r2(SB.clock); st.w = SB.city ? SB.city.W.cur : 0; }
   ME.R.presence(st).catch(() => {});
 }
@@ -125,6 +126,7 @@ function roomChange(ch) {
     const host = hostPeer(), isH = host && host.peer === p.peer;
     if (R.name !== name || R.isH !== isH) { if (R.tag) R.tag.parent && R.tag.parent.remove(R.tag); R.tag = tagSprite(name, isH); SB.scene.add(R.tag); R.name = name; R.isH = isH; }
     R.tx = num(pr.p[0]); R.ty = num(pr.p[1]); R.tz = num(pr.p[2]); R.tf = num(pr.p[3]); R.sp = num(pr.s); R.cr = pr.cr ? 1 : 0; R.hp = num(pr.hp, 100);
+    for (const f of SB.HOOKS.netIn || []) try { f(R, pr); } catch (_) {}
     R.rideOn = typeof pr.r === 'string' ? pr.r : 0; R.done = typeof pr.d === 'string' ? pr.d : null;
     const c = Array.isArray(pr.c) && SB.CAR_MODELS[pr.c[0]] ? pr.c : null;
     if (c) { const key = c[0] + ':' + c[1] + ':' + c[2] + ':' + c[7];
