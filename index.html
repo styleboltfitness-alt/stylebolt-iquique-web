@@ -88,7 +88,7 @@ body.touch #brand{display:none}
   <div id="prompt"></div><div id="seqbar"><i></i></div>
   <div id="mis"><div id="misT"></div><div id="misS"></div></div><div id="garrow">▲</div><div id="money">$0</div>
   <div id="help"><b>WASD</b> mover · <b>Shift</b> correr (mantén para sprint) · <b>C</b> agacharse · <b>Espacio</b> saltar / freno<br><b>E</b> subir/bajar del auto · <b>Q</b> hablar · <b>Mouse</b> cámara (clic para fijar)<br><b>Misiones:</b> entra al círculo amarillo · <b>X</b> cancelar<br><b>M</b> mapa · <b>T</b> hora · <b>G</b> bocina · <b>N</b> sonido · <b>H</b> ocultar ayuda</div>
-  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i>Iquique · prototipo 2.9</i></div>
+  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i>Iquique · prototipo 3.0</i></div>
   <div id="fps"></div>
   <div id="bQ" role="button" tabindex="0">CALIDAD</div>
 </div>
@@ -333,7 +333,13 @@ const box=(w,h,d,x,y,z,c,ry=0,rx=0,rz=0)=>({g:BOX,m:M4(x,y,z,ry,rx,rz,w,h,d),c})
 const cyl=(rt,rb,h,seg,x,y,z,c,rx=0,ry=0,rz=0)=>({g:new THREE.CylinderGeometry(rt,rb,h,seg),m:M4(x,y,z,ry,rx,rz),c});
 const SBNZ=`float sbH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float sbN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sbH(i),sbH(i+vec2(1.,0.)),f.x),mix(sbH(i+vec2(0.,1.)),sbH(i+1.),f.x),f.y);}float sbF(vec2 p){float a=.5,t=0.;for(int i=0;i<4;i++){t+=a*sbN(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return t;}float sbAA(vec2 p){return 1.-smoothstep(.25,.9,length(fwidth(p)));}`;
 const VC=(Q==='baja')?new THREE.MeshLambertMaterial({vertexColors:true}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0,envMapIntensity:.55});
-const CARM=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.5,roughness:.28,envMapIntensity:1.1});
+const CARM=(TOUCH||Q==='baja')?new THREE.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.26,envMapIntensity:1.15}):new THREE.MeshPhysicalMaterial({vertexColors:true,metalness:.4,roughness:.36,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.2});
+// vidrios, neumáticos y plásticos negros con su propio brillo (se reconocen por el color de vértice)
+CARM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+  float cLum=dot(vColor.rgb,vec3(.2126,.7152,.0722));float cGls=step(cLum,.03)*step(vColor.r*1.25,vColor.b);float cRub=step(cLum,.008)*(1.-cGls);float cPl=step(cLum,.025)*(1.-cGls)*(1.-cRub);
+  roughnessFactor=mix(roughnessFactor,.03,cGls);roughnessFactor=mix(roughnessFactor,.9,cRub);roughnessFactor=mix(roughnessFactor,.55,cPl);`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+  metalnessFactor*=1.-max(max(cGls,cRub),cPl);`).replace('material.clearcoat = clearcoat;','material.clearcoat = clearcoat*(1.-cRub)*(1.-cPl);')};
+CARM.customProgramCacheKey=()=>'sbcar';
 
 /* ================= INSTANCIAS: edificios / props ================= */
 const bld=[],props=[],slabs=[];
@@ -387,8 +393,8 @@ function crosswalks(){
 }
 function finishRoads(){crosswalks();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(roadData.P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(roadData.C,3));g.computeVertexNormals();
   const rm=new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6});
-  rm.onBeforeCompile=sh=>{sh.uniforms.uSunDir=skyU.sunDir;sh.uniforms.uSunC=skyU.sunC;sh.uniforms.uNight=U.night;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;').replace('#include <project_vertex>','#include <project_vertex>\nvRP=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;uniform vec3 uSunDir,uSunC;uniform float uNight;float rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+SBNZ).replace('#include <opaque_fragment>',`
+  rm.onBeforeCompile=sh=>{sh.uniforms.uSunDir=skyU.sunDir;sh.uniforms.uSunC=skyU.sunC;sh.uniforms.uNight=U.night;sh.uniforms.cBaq={value:new THREE.Color(0x9a7b58)};sh.uniforms.cWood={value:new THREE.Color(0x7a5a3a)};sh.uniforms.cProm={value:new THREE.Color(0xd8cbb2)};sh.uniforms.cProm2={value:new THREE.Color(0xcdbfa6)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;').replace('#include <project_vertex>','#include <project_vertex>\nvRP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;uniform vec3 uSunDir,uSunC,cBaq,cWood,cProm,cProm2;uniform float uNight;float rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+SBNZ).replace('#include <opaque_fragment>',`
       {vec3 vv=normalize(vRP-cameraPosition);vec3 rr=reflect(vv,vec3(0.,1.,0.));float sd=max(dot(rr,normalize(uSunDir)),0.);float gr=pow(1.-abs(vv.y),3.);
        outgoingLight+=uSunC*(pow(sd,30.)*.32+pow(sd,6.)*.03)*gr*(1.-uNight)*step(diffuseColor.r,.3);}
       #include <opaque_fragment>`).replace('#include <color_fragment>',`#include <color_fragment>
@@ -397,7 +403,26 @@ function finishRoads(){crosswalks();const g=new THREE.BufferGeometry();g.setAttr
       float pa=sbF(rp*.05);float stn=smoothstep(.56,.78,sbF(rp*.22+7.));
       float ck=.7*(1.-smoothstep(0.,.012,abs(sbF(rp*.13)-.5)))*smoothstep(.45,.65,sbN(rp*.04+2.))*sbAA(rp*.6);
       float wt=sbF(rp*.9+11.);
-      diffuseColor.rgb*=mix(.8+.4*wt,(.92+.2*gr)*(.84+.3*pa)*(1.-.15*stn)*(1.-.35*ck),dark);`)};
+      vec3 vc0=diffuseColor.rgb;
+      diffuseColor.rgb*=mix(.8+.4*wt,(.92+.2*gr)*(.84+.3*pa)*(1.-.15*stn)*(1.-.35*ck),dark);
+      if(dark>.5){ // asfalto: árido claro, parches y manchas
+        float ag=rh(floor(rp*38.));diffuseColor.rgb*=.94+.14*ag*sbAA(rp*38.)+.04;
+        vec2 pc=floor(rp/vec2(7.,3.5)+vec2(0.,floor(rp.x/7.)*.5));float ph=rh(pc+4.1);vec2 pf=fract(rp/vec2(7.,3.5)+vec2(0.,floor(rp.x/7.)*.5));
+        float ptc=step(.86,ph)*step(.08,pf.x)*step(pf.x,.92)*step(.12,pf.y)*step(pf.y,.88);diffuseColor.rgb*=mix(1.,.78,ptc);
+        float oil=smoothstep(.62,.8,sbF(rp*.35+19.))*sbAA(rp*.35);diffuseColor.rgb*=1.-.22*oil;}
+      if(distance(vc0,cBaq)<.02){ // adoquines del Paseo Baquedano
+        vec2 q=rp/vec2(.24,.12);q.x+=step(1.,mod(floor(q.y),2.))*.5;vec2 f=fract(q),id=floor(q);float r=rh(id);
+        float j=smoothstep(.0,.08,f.x)*smoothstep(1.,.92,f.x)*smoothstep(.0,.14,f.y)*smoothstep(1.,.86,f.y);j=mix(1.,j,sbAA(rp*8.));
+        vec3 st=mix(vec3(.30,.27,.23),vec3(.42,.38,.32),r)*(.9+.2*sbN(rp*20.));diffuseColor.rgb=mix(vec3(.12,.11,.1),st,j)*(.85+.3*pa);}
+      else if(distance(vc0,cWood)<.02){ // tablas de pino oregón
+        float b=rp.y/.16;float id=floor(b),f=fract(b);float r=rh(vec2(id,3.));float off=floor((rp.x+r*7.)/3.2);float r2=rh(vec2(id,off));
+        float grain=sbN(vec2(rp.x*1.4+r*20.,b*6.))*.5+sbN(vec2(rp.x*6.,b*14.+r))*.5;
+        vec3 wd=mix(vec3(.25,.18,.12),vec3(.38,.29,.2),r2)*(.82+.3*grain);wd=mix(wd,vec3(.33,.31,.28),.35*sbF(rp*.7));
+        float gap=smoothstep(0.,.07,f)*smoothstep(1.,.93,f)*(1.-.8*(1.-smoothstep(0.,.006,abs(fract((rp.x+r*7.)/3.2)-.5)-.494)));gap=mix(1.,gap,sbAA(rp*6.));
+        diffuseColor.rgb=mix(vec3(.06,.05,.04),wd,gap);}
+      else if(distance(vc0,cProm)<.02||distance(vc0,cProm2)<.02){ // baldosas de la costanera
+        vec2 q=rp/.4;vec2 f=fract(q);float r=rh(floor(q));float j=smoothstep(0.,.05,f.x)*smoothstep(1.,.95,f.x)*smoothstep(0.,.05,f.y)*smoothstep(1.,.95,f.y);j=mix(1.,j,sbAA(rp*4.));
+        diffuseColor.rgb=vc0*(.88+.12*r)*(.9+.2*sbN(rp*9.))*mix(.7,1.,j)*(.9+.2*pa);}`)};
   const m=new THREE.Mesh(g,rm);m.receiveShadow=true;scene.add(m)}
 
 let BAQ_END=0;
@@ -759,14 +784,17 @@ const CAR_MODELS={
  hatch:{L:3.9,W:1.74,wb:1.2,max:42,low:[[-1.9,.32],[-1.95,.96],[-1.8,1.0],[.98,1.0],[1.8,.86],[1.95,.68],[1.95,.32]],gh:[[-1.82,1.0],[-1.66,1.4],[.3,1.44],[.98,1.0]]},
  pickup:{L:5.0,W:1.9,wb:1.6,max:40,low:[[-2.5,.4],[-2.5,1.04],[1.0,1.06],[2.3,.98],[2.48,.76],[2.48,.4]],gh:[[-.62,1.06],[-.56,1.64],[.48,1.66],[1.0,1.06]],bed:true},
  suv:{L:4.6,W:1.9,wb:1.45,max:42,low:[[-2.3,.44],[-2.3,1.06],[1.15,1.08],[2.2,1.02],[2.3,.8],[2.3,.44]],gh:[[-2.2,1.06],[-2.08,1.76],[.6,1.8],[1.15,1.08]]}};
-function extr(pts,W,bev=.05){const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:W-2*bev,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:1});g.deleteAttribute('uv');g.rotateY(-Math.PI/2);g.translate((W-2*bev)/2,0,0);return g}
+function roundPts(pts,r){// esquinas redondeadas (carrocería más orgánica)
+  const n=pts.length,out=[];for(let i=0;i<n;i++){const a=pts[(i-1+n)%n],b=pts[i],c=pts[(i+1)%n];const l1=Math.hypot(a[0]-b[0],a[1]-b[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);const k1=Math.min(r,l1*.4)/l1,k2=Math.min(r,l2*.4)/l2;
+    const p0=[b[0]+(a[0]-b[0])*k1,b[1]+(a[1]-b[1])*k1],p2=[b[0]+(c[0]-b[0])*k2,b[1]+(c[1]-b[1])*k2];for(let t=0;t<=4;t++){const u=t/4,v=1-u;out.push([v*v*p0[0]+2*v*u*b[0]+u*u*p2[0],v*v*p0[1]+2*v*u*b[1]+u*u*p2[1]])}}return out}
+function extr(pts,W,bev=.05,rnd=0){if(rnd>0)pts=roundPts(pts,rnd);const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:W-2*bev,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:LOW?3:4,curveSegments:1});g.deleteAttribute('uv');g.rotateY(-Math.PI/2);g.translate((W-2*bev)/2,0,0);return g}
 const TIRE=new THREE.CylinderGeometry(.36,.36,.26,16).rotateZ(Math.PI/2),RIM=new THREE.CylinderGeometry(.22,.22,.27,10).rotateZ(Math.PI/2),HUB=new THREE.CylinderGeometry(.06,.06,.28,6).rotateZ(Math.PI/2);
 const wheelParts=(x,z)=>[{g:TIRE,m:M4(x,.36,z),c:0x161616},{g:RIM,m:M4(x,.36,z),c:0xbfc3c7},{g:HUB,m:M4(x,.36,z),c:0x555555}];
 const headMatT=new THREE.MeshBasicMaterial({vertexColors:true}),tailMatT=new THREE.MeshBasicMaterial({vertexColors:true});
 function carGeo(mk,body,accent,{wheels=false,taxi=false}={}){
   const M=CAR_MODELS[mk],W=M.W,L=M.L,gh=M.gh,P=[],H=[],T=[];
-  P.push({g:extr(M.low,W,.07),m:new THREE.Matrix4(),c:body});
-  P.push({g:extr(gh,W-.18,.04),m:new THREE.Matrix4(),c:0x18222c});
+  P.push({g:extr(M.low,W,.1,.18),m:new THREE.Matrix4(),c:body});
+  P.push({g:extr(gh,W-.18,.05,.1),m:new THREE.Matrix4(),c:0x18222c});
   const ry=Math.max(gh[1][1],gh[2][1]);P.push(box(W-.15,.07,gh[2][0]-gh[1][0]+.1,0,ry+.02,(gh[1][0]+gh[2][0])/2,body));
   const pil=(a,b2)=>{const dz=b2[0]-a[0],dy=b2[1]-a[1],Ln=Math.hypot(dz,dy),an=Math.atan2(dz,dy);for(const sg of[-1,1])P.push({g:BOX,m:M4(sg*(W-.16)/2,(a[1]+b2[1])/2,(a[0]+b2[0])/2,0,an,0,.07,Ln,.09),c:body})};
   pil(gh[3],gh[2]);pil(gh[0],gh[1]);const mz=(gh[1][0]+gh[2][0])/2-.1;for(const sg of[-1,1])P.push(box(.07,ry-gh[0][1],.12,sg*(W-.16)/2,(ry+gh[0][1])/2,mz,body));
@@ -1632,8 +1660,8 @@ async function build(){
   instancedB(bld);
   {const sm=new THREE.MeshLambertMaterial({color:0xffffff});sm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 sq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nsq=instanceMatrix*sq;\n#endif\nvSP=(modelMatrix*sq).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;'+SBNZ).replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 tq=fract(vSP.xz/1.2);float gl=smoothstep(.925,.96,max(tq.x,tq.y))*sbAA(vSP.xz*.9);diffuseColor.rgb*=(.95+.1*(sbN(vSP.xz*6.)-.5)*sbAA(vSP.xz*6.)+.1*(sbF(vSP.xz*.3)-.5))*(1.-.12*smoothstep(.6,.8,sbF(vSP.xz*.5+3.)));float tn=fract(sin(dot(floor(vSP.xz/1.2),vec2(12.9,78.2)))*43758.5);
-      diffuseColor.rgb*=(.93+.07*tn)*(1.-gl*.18);`)};
+      float tsz=mix(.5,1.2,step(.6,diffuseColor.r));vec2 tq=fract(vSP.xz/tsz);float gl=smoothstep(.925,.96,max(tq.x,tq.y))*sbAA(vSP.xz/tsz*1.1);diffuseColor.rgb*=(.95+.1*(sbN(vSP.xz*6.)-.5)*sbAA(vSP.xz*6.)+.1*(sbF(vSP.xz*.3)-.5))*(1.-.12*smoothstep(.6,.8,sbF(vSP.xz*.5+3.)));float tn=fract(sin(dot(floor(vSP.xz/tsz),vec2(12.9,78.2)))*43758.5);
+      diffuseColor.rgb*=(.92+.08*tn)*(1.-gl*.3);float gum=step(.985,fract(sin(dot(floor(vSP.xz*7.),vec2(41.3,17.9)))*9631.7))*sbAA(vSP.xz*7.);diffuseColor.rgb*=1.-gum*.35;`)};
    instanced(slabs,BOX,sm)}instanced(props,BOX,new THREE.MeshLambertMaterial({color:0xffffff}));
   buildCavancha();buildZofriMall();buildTerminal();scatterPalms();finishRoads();
   await step('Calles con vida…');buildTraffic();buildPeds();buildGym();buildLamps();buildFurniture();
