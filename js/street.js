@@ -122,4 +122,4 @@ const SHOW = LOW ? 320 : 520;
 function cull() { const c = SB.camera.position; for (const t of tiles.values()) { const d = Math.max(Math.abs(c.x - t.x), Math.abs(c.z - t.z)) - TILE / 2; const v = d < SHOW, vc = d < SHOW * .55; if (t.v !== v || t.vc !== vc) { t.v = v; t.vc = vc; for (const m of t.ims) m.visible = m.userData.car ? vc : v; } } }
 cull(); setInterval(cull, 400);
 const parked = Object.values(L.car).reduce((t, l) => t + l.length, 0);
-SB.street = { tiles, counts: { arboles: L.tree.length, basureros: L.bin.length, bancas: L.bench.length, paraderos: L.stop.length, tapas: L.man.length, sumideros: L.drain.length, bolardos: L.bol.length, autos: parked } };
+SB.street = { tiles, treeGeo: TYPES.tree.geo, counts: { arboles: L.tree.length, basureros: L.bin.length, bancas: L.bench.length, paraderos: L.stop.length, tapas: L.man.length, sumideros: L.drain.length, bolardos: L.bol.length, autos: parked } };
