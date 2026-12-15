@@ -88,7 +88,7 @@ body.touch #brand{display:none}
   <div id="prompt"></div><div id="seqbar"><i></i></div>
   <div id="mis"><div id="misT"></div><div id="misS"></div></div><div id="garrow">▲</div><div id="money">$0</div>
   <div id="help"><b>WASD</b> mover · <b>Shift</b> correr (mantén para sprint) · <b>C</b> agacharse · <b>Espacio</b> saltar / freno<br><b>E</b> subir/bajar del auto · <b>Q</b> hablar · <b>Mouse</b> cámara (clic para fijar)<br><b>Misiones:</b> entra al círculo amarillo · <b>X</b> cancelar<br><b>M</b> mapa · <b>T</b> hora · <b>G</b> bocina · <b>N</b> sonido · <b>H</b> ocultar ayuda</div>
-  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i>Iquique · prototipo 3.0</i></div>
+  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i>Iquique · prototipo 3.1</i></div>
   <div id="fps"></div>
   <div id="bQ" role="button" tabindex="0">CALIDAD</div>
 </div>
@@ -244,20 +244,22 @@ gl_FragColor=vec4(c,1.);
 sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 
 /* ---------- océano ---------- */
-const seaU={t:skyU.t,dTex:{value:null},dBox:{value:new THREE.Vector4()},dSize:{value:new THREE.Vector2(1,1)},sunDir:skyU.sunDir,sunC:skyU.sunC,hor:skyU.hor,zen:skyU.zen,deep:{value:new THREE.Color()},fogC:{value:new THREE.Color()},fogN:{value:FOGN},fogF:{value:FOGF}};
+const seaU={t:skyU.t,dTex:{value:null},dBox:{value:new THREE.Vector4()},dSize:{value:new THREE.Vector2(1,1)},sunDir:skyU.sunDir,sunC:skyU.sunC,hor:skyU.hor,zen:skyU.zen,deep:{value:new THREE.Color()},fogC:{value:new THREE.Color()},fogN:{value:FOGN},fogF:{value:FOGF},wN:{value:null},wOn:{value:0}};(window.SB_MAT||(window.SB_MAT={})).seaU=seaU;
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:seaU,
 vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-fragmentShader:`uniform float t,fogN,fogF;uniform vec3 sunDir,sunC,hor,zen,deep,fogC;uniform sampler2D dTex;uniform vec4 dBox;uniform vec2 dSize;varying vec3 vW;
+fragmentShader:`uniform float t,fogN,fogF,wOn;uniform vec3 sunDir,sunC,hor,zen,deep,fogC;uniform sampler2D dTex,wN;uniform vec4 dBox;uniform vec2 dSize;varying vec3 vW;
 float H(vec2 p){return sin(p.x*.045+t*.8)*.9+sin(p.y*.06-t*1.)*.8+sin((p.x+p.y)*.13+t*1.6)*.35+sin((p.x-p.y*.7)*.31-t*2.3)*.18+sin(p.x*.9+p.y*.4+t*3.)*.05;}
 void main(){vec2 p=vW.xz;vec2 du=((p-dBox.xy)/dBox.zw+.5)/dSize;float dep=25.5;if(du.x>0.&&du.x<1.&&du.y>0.&&du.y<1.)dep=texture2D(dTex,du).r*25.5;
 float amp=clamp(dep/5.,.3,1.);float e=.6;float h0=H(p);vec3 n=normalize(vec3(-(H(p+vec2(e,0.))-h0)/e*.35*amp,1.,-(H(p+vec2(0.,e))-h0)/e*.35*amp));
+float cd=length(cameraPosition.xz-p);float wk=wOn*exp(-cd/350.);float fz=.5;
+if(wk>.001){vec3 d1=texture2D(wN,p/31.+t*vec2(.011,.006)).rgb*2.-1.;vec3 d2=texture2D(wN,p/9.7-t*vec2(.017,-.009)).rgb*2.-1.;vec2 nd=d1.xy*.65+d2.xy*.45;n=normalize(vec3(n.x+nd.x*.55*wk,1.,n.z+nd.y*.55*wk));fz=clamp(.5+(d1.x+d2.y)*.6,0.,1.);}
 vec3 v=normalize(cameraPosition-vW);float fr=.03+.97*pow(1.-max(dot(n,v),0.),5.);
 vec3 r=reflect(-v,n);vec3 sk=mix(hor,zen,clamp(r.y*1.6,0.,1.));float light=.35+.75*clamp(sunDir.y*2.,0.,1.);
 vec3 shallow=vec3(.03,.36,.38)*light;vec3 wc=mix(deep,shallow,exp(-dep*.22));
 float sd=max(dot(r,sunDir),0.);vec3 col=mix(wc,sk,fr*(.6+.4*clamp(dep/3.,0.,1.)))+sunC*(pow(sd,250.)*5.+pow(sd,18.)*.18);
 float nz=sin(p.x*.35+t)*sin(p.y*.31-t*.7)*.5+.5;float nz2=sin(p.x*1.7-t*1.3)*sin(p.y*1.3+t)*.5+.5;
 float band=smoothstep(.72,1.,sin(dep*1.7-t*1.5+nz*1.8))*exp(-dep*.4)*step(dep,8.);
-float foam=max(band,smoothstep(1.,.12,dep))*(.6+.4*nz2);
+float foam=max(band,smoothstep(.55,.06,dep))*(.6+.4*nz2);foam*=mix(1.,smoothstep(.25,.75,fz)*1.3,wOn);
 vec3 fc=mix(hor,vec3(1.),.6)*light*1.1;col=mix(col,fc,clamp(foam,0.,1.)*.9);
 float f=smoothstep(fogN,fogF,length(cameraPosition-vW));gl_FragColor=vec4(mix(col,fogC,f),1.);
 #include <tonemapping_fragment>
@@ -315,7 +317,7 @@ function buildTerrain(){
       float rip=sin(vTP.x*1.1+sin(vTP.z*.17)*3.+vTP.z*.3)*.5+.5;
       diffuseColor.rgb*=.92+.08*g1+.05*(g2-.5);diffuseColor.rgb*=1.-.07*rip*sandy;
       diffuseColor.rgb*=mix(1.,.72,smoothstep(.9,.1,vTP.y)*sandy);`)};
-  const m=new THREE.Mesh(g,tm);m.receiveShadow=true;scene.add(m);
+  const m=new THREE.Mesh(g,tm);m.receiveShadow=true;scene.add(m);(window.SB_MAT||(window.SB_MAT={})).terrain=tm;
   const dd=new Uint8Array(N);for(let k=0;k<N;k++)dd[k]=Math.round(clamp(-HG[k],0,25.5)*10);
   const dTex=new THREE.DataTexture(dd,TNX,TNZ,THREE.RedFormat,THREE.UnsignedByteType);dTex.magFilter=dTex.minFilter=THREE.LinearFilter;dTex.needsUpdate=true;
   seaU.dTex.value=dTex;seaU.dBox.value.set(TX0,TZ0,TS,TS);seaU.dSize.value.set(TNX,TNZ);
@@ -423,7 +425,7 @@ function finishRoads(){crosswalks();const g=new THREE.BufferGeometry();g.setAttr
       else if(distance(vc0,cProm)<.02||distance(vc0,cProm2)<.02){ // baldosas de la costanera
         vec2 q=rp/.4;vec2 f=fract(q);float r=rh(floor(q));float j=smoothstep(0.,.05,f.x)*smoothstep(1.,.95,f.x)*smoothstep(0.,.05,f.y)*smoothstep(1.,.95,f.y);j=mix(1.,j,sbAA(rp*4.));
         diffuseColor.rgb=vc0*(.88+.12*r)*(.9+.2*sbN(rp*9.))*mix(.7,1.,j)*(.9+.2*pa);}`)};
-  const m=new THREE.Mesh(g,rm);m.receiveShadow=true;scene.add(m)}
+  const m=new THREE.Mesh(g,rm);m.receiveShadow=true;scene.add(m);(window.SB_MAT||(window.SB_MAT={})).road=rm}
 
 let BAQ_END=0;
 const costaPts=[];
@@ -751,7 +753,7 @@ vec3 sbRoom(vec2 pw,vec3 d,float r,float D,float wd){
       diffuseColor.rgb=bc;
       float rs=hq(floor(uq.xx/4.6)+floor(vInfo.y)*.37+3.1);float lit=win*step(1.-uNight*.5,rq)*(.6+.4*rq)*(.75+.25*sbN(uq*3.))+shop*step(.9,uNight)*step(.35,rs)*(.1+.2*smoothstep(3.,.3,hy))*(.6+.5*rs);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.66,.36)*lit*1.15;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07+.08*rq,winG+shop*.7);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.55,winG+shop*.5);')};
   return m}
-function instancedB(list){const g=BOX.clone();const inf=new Float32Array(list.length*3);list.forEach((b,i)=>{inf[i*3]=b[8];inf[i*3+1]=b[9];inf[i*3+2]=b[10]});g.setAttribute('aInfo',new THREE.InstancedBufferAttribute(inf,3));return instanced(list,g,bldMaterial())}
+function instancedB(list){const SM=(window.SB_MAT||(window.SB_MAT={}));const g=BOX.clone();const inf=new Float32Array(list.length*3);list.forEach((b,i)=>{inf[i*3]=b[8];inf[i*3+1]=b[9];inf[i*3+2]=b[10]});g.setAttribute('aInfo',new THREE.InstancedBufferAttribute(inf,3));const bm=bldMaterial();(SM.bld||(SM.bld=[])).push(bm);return instanced(list,g,bm)}
 function instanced(list,geo,mat,shadow=true){
   const im=new THREE.InstancedMesh(geo,mat,list.length);const o=new THREE.Object3D(),c=new THREE.Color();
   list.forEach((b,i)=>{o.position.set(b[0],b[1],b[2]);o.rotation.set(0,b[7]||0,0);o.scale.set(b[3],b[4],b[5]);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.set(b[6]))});
@@ -1662,7 +1664,7 @@ async function build(){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;'+SBNZ).replace('#include <color_fragment>',`#include <color_fragment>
       float tsz=mix(.5,1.2,step(.6,diffuseColor.r));vec2 tq=fract(vSP.xz/tsz);float gl=smoothstep(.925,.96,max(tq.x,tq.y))*sbAA(vSP.xz/tsz*1.1);diffuseColor.rgb*=(.95+.1*(sbN(vSP.xz*6.)-.5)*sbAA(vSP.xz*6.)+.1*(sbF(vSP.xz*.3)-.5))*(1.-.12*smoothstep(.6,.8,sbF(vSP.xz*.5+3.)));float tn=fract(sin(dot(floor(vSP.xz/tsz),vec2(12.9,78.2)))*43758.5);
       diffuseColor.rgb*=(.92+.08*tn)*(1.-gl*.3);float gum=step(.985,fract(sin(dot(floor(vSP.xz*7.),vec2(41.3,17.9)))*9631.7))*sbAA(vSP.xz*7.);diffuseColor.rgb*=1.-gum*.35;`)};
-   instanced(slabs,BOX,sm)}instanced(props,BOX,new THREE.MeshLambertMaterial({color:0xffffff}));
+   instanced(slabs,BOX,sm);(window.SB_MAT||(window.SB_MAT={})).slab=sm}instanced(props,BOX,new THREE.MeshLambertMaterial({color:0xffffff}));
   buildCavancha();buildZofriMall();buildTerminal();scatterPalms();finishRoads();
   await step('Calles con vida…');buildTraffic();buildPeds();buildGym();buildLamps();buildFurniture();
   try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))])}catch(_){}
@@ -1837,6 +1839,7 @@ window.__game={MIS,peds,costX,coastX,GYM,camera,scene,player,cars,cam,keys,get s
 <script type="module" src="js/human.js"></script>
 <script type="module" src="js/kine.js"></script>
 <script type="module" src="js/foliage.js"></script>
+<script type="module" src="js/pbr.js"></script>
 <script type="module" src="js/save.js"></script>
 <script type="module" src="js/vitals.js"></script>
 <script type="module" src="js/combat.js"></script>
