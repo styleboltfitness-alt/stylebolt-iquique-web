@@ -4,7 +4,7 @@
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
 // ningún sistema y, si algo falla, el juego sigue con el aspecto anterior.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
-await new Promise(r => { const w = () => { const M = window.SB_MAT; if (M && M.road && M.slab && M.terrain && M.bld && SB.started) r(); else setTimeout(w, 300); }; w(); });
+await new Promise(r => { const w = () => { const M = window.SB_MAT; if (M && M.road && M.slab && M.terrain && M.bld && (SB.started || !document.getElementById('go').disabled)) r(); else setTimeout(w, 300); }; w(); });
 const { THREE } = SB, SMALL = SB.TOUCH || SB.Q === 'baja';
 const NAMES = ['asfalto', 'baldosa', 'adoquin', 'madera', 'arena', 'estuco', 'roca'];
 const KEY = { asfalto: 'A', baldosa: 'B', adoquin: 'Q', madera: 'W', arena: 'S', estuco: 'E', roca: 'R' };
