@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · v1.9 · inicio de sesión
+// STYLE.BOLT: Iquique · start.js 1.2 (v3.4) · inicio de sesión
 // Punto de aparición elegible, amanecer progresivo, condiciones distintas cada sesión
 // y creador de personaje (hombre/mujer, peinado, piel, ropa y colores) guardado en este navegador.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -10,18 +10,24 @@ const saveOpt = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opt))
 
 /* ---------- puntos de aparición ---------- */
 const SPAWNS = [
-  { id: 'auto', n: 'Donde quedé', f: () => null },
-  { id: 'casa', n: 'Mi casa (Sector Héroes)', f: () => SB.home ? [SB.home.x, SB.home.z, SB.home.face] : null },
-  { id: 'sb', n: 'Style.Bolt Focus Club', f: () => [SB.GYM.x + 22, SB.GYM.z + 6, -Math.PI / 2] },
-  { id: 'kine', n: 'El Kine Tostado (Paseo Baquedano)', f: () => { const k = SB.kine; return k ? [k.CX + 4, k.CZ + 3, Math.atan2(-4, -3)] : [-50, 125, 0]; } },
-  { id: 'plaza', n: 'Plaza Prat', f: () => [18, 40, Math.PI] },
-  { id: 'cav', n: 'Playa Cavancha', f: () => [SB.costX(2114) - 24, 2114, -Math.PI / 2] },
-  { id: 'zofri', n: 'Mall ZOFRI', f: () => [1300, -1700, Math.PI] },
-  { id: 'term', n: 'Terminal Rodoviario', f: () => { const p = SB.POIS.find(p => p.n === 'Terminal Rodoviario'); return p ? [p.x, -650, Math.PI] : null; } },
-  { id: 'heroes', n: 'Av. Héroes de la Concepción', f: () => [SB.cityEast(2400) + 16, 2400, Math.PI] },
+  { id: 'auto', n: 'Donde quedé', d: 'Retoma la partida en el punto exacto donde la guardaste.', f: () => null },
+  { id: 'plaza', n: 'Plaza Prat', z: 'Centro histórico', d: 'La Torre del Reloj, el Teatro Municipal y el Casino Español. El corazón de Iquique.', f: () => [18, 40, Math.PI] },
+  { id: 'kine', n: 'Paseo Baquedano', z: 'Barrio histórico', d: 'Casonas de madera y la vereda de tablas. Aquí atiende El Kine Tostado con su carro.', f: () => { const k = SB.kine; return k ? [k.CX + 4, k.CZ + 3, Math.atan2(-4, -3)] : [-50, 125, 0]; } },
+  { id: 'centro', n: 'Centro comercial', z: 'Amunátegui con Thompson', d: 'Calles con tiendas, semáforos, micros y colectivos. Ideal para salir manejando.', f: () => [141.5, 100, 0] },
+  { id: 'muelle', n: 'Muelle Prat', z: 'Costanera norte', d: 'Frente a la bahía, junto al muelle de pasajeros y los lobos marinos.', f: () => [-700, -475, -Math.PI / 2] },
+  { id: 'zofri', n: 'Mall ZOFRI', z: 'Zona Franca', d: 'El gran centro comercial de la Zona Franca. Tienda de equipo y estacionamientos.', f: () => [1300, -1700, Math.PI] },
+  { id: 'term', n: 'Terminal Rodoviario', z: 'Centro norte', d: 'Buses que llegan y salen de la ciudad. Buen punto para misiones de reparto.', f: () => { const p = SB.POIS.find(p => p.n === 'Terminal Rodoviario'); return p ? [p.x, -650, Math.PI] : null; } },
+  { id: 'bella', n: 'Playa Bellavista', z: 'El Morro', d: 'Playa tranquila al sur del centro, junto a la costanera.', f: () => [SB.costX(950) - 22, 950, -Math.PI / 2] },
+  { id: 'cav', n: 'Playa Cavancha', z: 'Cavancha', d: 'La playa más conocida de Iquique: arena clara, palmeras y la Picada El Chumbeque.', f: () => [SB.costX(2114) - 24, 2114, -Math.PI / 2] },
+  { id: 'pen', n: 'Península de Cavancha', z: 'Cavancha', d: 'La punta con hoteles y vista a toda la bahía.', f: () => [SB.coastX(2470) + 120, 2470, -Math.PI / 2] },
+  { id: 'brava', n: 'Playa Brava', z: 'Sector sur', d: 'Oleaje fuerte, bodyboard y el paseo largo de la costanera sur.', f: () => [SB.costX(3800) - 26, 3800, -Math.PI / 2] },
+  { id: 'sb', n: 'Style.Bolt Focus Club', z: 'Mar Egeo, Playa Brava', d: 'Tu gimnasio y el dojo. Entrena, haz sparring y entra al torneo.', f: () => [SB.GYM.x + 22, SB.GYM.z + 6, -Math.PI / 2] },
+  { id: 'casa', n: 'Mi casa', z: 'Sector Héroes', d: 'Tu departamento frente al Homecenter: dormir, guardar y tu auto propio.', f: () => SB.home ? [SB.home.x, SB.home.z, SB.home.face] : null },
+  { id: 'heroes', n: 'Av. Héroes de la Concepción', z: 'Al pie del Dragón', d: 'La avenida larga junto al Cerro Dragón, con los gimnasios Box Dragón y Hierro Norte.', f: () => [SB.cityEast(2400) + 16, 2400, Math.PI] },
 ];
 // busca un punto libre cerca (sin edificios, sobre tierra)
-function safe(x, z) {
+function safe(x, z, jit = 0) {
+  if (jit) { const a = Math.random() * 6.28, d = Math.random() * jit; x += Math.cos(a) * d; z += Math.sin(a) * d; }
   for (let r = 0; r < 60; r += 3) for (let k = 0; k < (r ? 12 : 1); k++) {
     const a = k / 12 * Math.PI * 2, p = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
     const q = { x: p.x, z: p.z }; SB.collide(q, .45);
@@ -45,7 +51,9 @@ addEventListener('sb-restored', e => {
   // aparición
   let sp = opt.spawn;
   if (sp === 'auto' && !had) sp = 'cav';
-  if (sp !== 'auto') { const S = SPAWNS.find(s => s.id === sp); const p = S && S.f(); if (p) { const [x, z] = safe(p[0], p[1]); SB.respawn(x, z, p[2]); } }
+  let at = null;
+  if (sp !== 'auto') { const S = SPAWNS.find(s => s.id === sp); const p = S && S.f(); if (p) { const [x, z] = safe(p[0], p[1], 2.5); SB.respawn(x, z, p[2]); at = [x, z]; } }
+  if (sp !== 'auto') { opt.last = sp; saveOpt(); }
   // hora: amanecer progresivo (5:30–6:30, varía cada sesión), hora real de Chile o la guardada
   if (opt.hora === 'amanecer') SB.setClock(6.05 + Math.random() * .45);
   else if (opt.hora === 'real') SB.setClock(chileHour());
@@ -56,7 +64,7 @@ addEventListener('sb-restored', e => {
   const L = SB.getLook(), S = SPAWNS.find(s => s.id === sp);
   setTimeout(() => SB.showZone(ev.n, ev.d), had && sp === 'auto' ? 2600 : 200);
   if (S && sp !== 'auto') setTimeout(() => SB.showZone('Hola, ' + L.name, S.n), 5200);
-  SB.session = { spawn: sp, event: ev.n, hora: opt.hora };
+  SB.session = { spawn: sp, event: ev.n, hora: opt.hora, at: at || [SB.player.x, SB.player.z] };
 });
 
 /* ---------- UI en la pantalla de inicio ---------- */

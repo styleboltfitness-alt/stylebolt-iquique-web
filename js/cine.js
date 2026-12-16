@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · v3.2 · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
+// STYLE.BOLT: Iquique · cine.js 1.2 (v3.4: selector de inicio + barra de carga) · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
 // Mientras el jugador está en el menú, una cámara de cine recorre Iquique en tomas aéreas encadenadas
 // (Cavancha, Playa Brava, Plaza Prat, Paseo Baquedano, Cerro Dragón, el puerto), con barras de cine y títulos.
 // Menú: Continuar, Iniciar partida, Modo online, Personaje y Opciones. Al empezar, la cámara baja desde el aire
@@ -45,6 +45,7 @@ css.textContent = `
 #cineM button{all:unset;cursor:pointer;text-align:right;font:600 clamp(19px,3vw,26px)/1.1 "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border-right:3px solid transparent;color:rgba(255,255,255,.82);text-shadow:0 2px 10px rgba(0,0,0,.7);transition:all .2s;min-height:30px}
 #cineM button:hover,#cineM button:focus-visible,#cineM button.main{color:#fff;border-right-color:#fff;background:linear-gradient(270deg,rgba(0,0,0,.45),transparent)}
 #cineM button:disabled{opacity:.35;cursor:default}
+#cineM .pbar{height:3px;background:rgba(255,255,255,.2);margin:6px 0 2px auto;width:min(260px,60vw);border-radius:2px;overflow:hidden}#cineM .pbar i{display:block;height:100%;background:#fff;transition:width .4s}#cineM .pc{font-size:13px;opacity:.7}
 #cineM .load{text-align:right;font:500 16px "Barlow Condensed";letter-spacing:.1em;opacity:.8;margin-top:6px}
 #cineO{position:absolute;right:6vw;bottom:13vh;background:rgba(8,8,10,.88);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:12px 14px;pointer-events:auto;display:none;max-width:min(360px,88vw)}
 #cineO.on{display:block}#cineO #sbStart{display:flex!important;flex-direction:column;gap:8px}
@@ -69,7 +70,9 @@ function refresh() {
   const b = k => M.querySelector(`[data-a="${k}"]`);
   b('cont').style.display = save ? '' : 'none'; b('new').classList.toggle('main', !save); b('cont').classList.toggle('main', save);
   for (const k of ['cont', 'new', 'online']) b(k).disabled = !ready;
-  M.querySelector('.load').textContent = ready ? '' : go.textContent;
+  { const L = M.querySelector('.load'), steps = ['marca', 'costa', 'calles', 'barrios', 'Plaza', 'vida', 'mapa'], t = go.textContent || '';
+    const i = steps.findIndex(k => t.includes(k)), pc = ready ? 100 : Math.round(((i < 0 ? 0 : i) + .5) / (steps.length + .5) * 100);
+    L.innerHTML = ready ? '' : `<div>${t}</div><div class="pbar"><i style="width:${pc}%"></i></div><div class="pc">${pc}%</div>`; }
   const ng = $('newg'); if (ng && ng.parentElement !== O) { ng.textContent = 'Borrar partida y empezar de cero'; O.appendChild(ng); }
 }
 const refT = setInterval(() => { if (SB.started) { clearInterval(refT); return; } refresh(); }, 400); refresh();
@@ -103,22 +106,25 @@ addEventListener('pointerdown', ambience, { once: true }); addEventListener('key
 
 /* ======================= EMPEZAR: del aire al personaje ======================= */
 let pend = null;
-function begin(mode) {
+function begin(mode, picked) {
   if (leaving || go.disabled) return; ambience();
+  // v3.4: antes de entrar se elige el punto de inicio (spawnsel.js); __noPick lo salta en pruebas antiguas
+  if (!picked && SB.spawnSel && !window.__noPick) { SB.spawnSel.open(mode, id => begin(mode, id)); return; }
   const o = SB.start.opt; pend = { mode, keep: { spawn: o.spawn, hora: o.hora } };
-  if (mode === 'cont') { o.spawn = 'auto'; o.hora = 'guardada'; }
+  if (picked === 'auto' || (!picked && mode === 'cont')) { o.spawn = 'auto'; o.hora = 'guardada'; pend.restore = true; }
+  else if (picked) { o.spawn = picked; pend.keep.spawn = picked; }
   leaving = true; fade.style.opacity = 1; T.classList.remove('on');
   setTimeout(() => go.click(), 900);
 }
 // cualquier forma de empezar (menú, Enter, "Borrar partida", tests con __game.go) pasa por aquí
 function onStart() {
   if (onStart.done) return; onStart.done = true; leaving = true;
-  if (SB.HOOKS.preview === cine) SB.HOOKS.preview = null;
+  SB.HOOKS.preview = null; const ui0 = $('cineUI'); if (ui0) ui0.classList.remove('pick');
   if (clockSave && SB.CLK) SB.CLK.mode = clockSave.mode;
   ui.classList.add('out'); T.classList.remove('on');
   const mode = pend ? pend.mode : 'new';
   addEventListener('sb-restored', () => {
-    if (pend && mode === 'cont') { SB.start.opt.spawn = pend.keep.spawn; SB.start.opt.hora = pend.keep.hora; }
+    if (pend && pend.restore) { SB.start.opt.spawn = pend.keep.spawn; SB.start.opt.hora = pend.keep.hora; }
     setTimeout(() => descend(), 60);
     if (mode === 'online' && SB.net) setTimeout(() => SB.net.openPanel(true), 2600);
   }, { once: true });
@@ -140,5 +146,5 @@ M.addEventListener('click', e => { const b = e.target.closest('button'); if (!b 
   else if (a === 'cc') { O.classList.remove('on'); SB.start.openCC(); }
   else if (a === 'opt') O.classList.toggle('on');
   else if (a === 'code') { O.classList.remove('on'); SB.xfer && SB.xfer.open(); } });
-addEventListener('keydown', e => { if (SB.started || leaving) return; if (e.code === 'Enter' && !go.disabled) begin(hasSave() ? 'cont' : 'new'); });
+addEventListener('keydown', e => { if (SB.started || leaving) return; if (SB.spawnSel && SB.spawnSel.isOpen) return; if (e.code === 'Enter' && !go.disabled) begin(hasSave() ? 'cont' : 'new'); });
 SB.cine = { begin, jump(i, k = 0) { if (!S) return; startShot(i); st = S[si].d * k; }, get shot() { return S && S[si] && S[si].t; }, shots: () => S };

@@ -1,4 +1,4 @@
-// arch.js 1.0 (juego 3.4.0) · ARQUITECTURA CON DETALLE REAL
+// arch.js 1.1 (juego 3.4.0) · ARQUITECTURA CON DETALLE REAL
 // Sobre los edificios existentes (lista SB.bld, mismas cajas y mismas colisiones) agrega geometría de verdad:
 //  · marcos de ventana con alféizar, alineados a la grilla de ventanas del shader (3,4 m × 3,3 m)
 //  · balcones con losa y baranda en torres y edificios residenciales altos
@@ -61,6 +61,16 @@ const GEO = {
   step: merge([[BX(2.1, .16, .55), M4(0, .08, .275)]], true),
   lamp: merge([[BX(.22, .3, .16), M4(0, 0, .08)]], true),
   sign: merge([[BX(3.7, .66, .1), M4(0, 0, .05)]], true),
+  // corredor de madera del centro histórico (casas georgianas de Iquique): por vano de 3,4 m, instancia en el 2º piso
+  gal: merge([
+    [BX(3.4, .16, 1.5), M4(0, -.08, .75)], [BX(3.4, .22, .05), M4(0, -.2, 1.5)],
+    [BX(.14, 3.3, .14), M4(-1.63, -1.65, 1.42)], [BX(.12, 2.9, .12), M4(-1.63, 1.45, 1.42)],
+    [BX(3.4, .08, 1.62), M4(0, 2.95, .81)], [BX(3.4, .16, .05), M4(0, 2.84, 1.6)],
+  ], true),
+  galRail: merge([
+    [BX(3.4, .06, .07), M4(0, 1.0, 1.44)], [BX(3.4, .05, .05), M4(0, .14, 1.44)],
+    ...[-1.3, -.95, -.6, -.25, .1, .45, .8, 1.15].map(x => [BX(.04, .84, .04), M4(x, .57, 1.44)]),
+  ], true),
   cornice: new THREE.BoxGeometry(1, 1, 1),
   tank: new THREE.CylinderGeometry(.62, .62, 1.5, 10),
   ac: new THREE.BoxGeometry(1, .7, .8),
@@ -73,6 +83,7 @@ const MAT = {
   door: STD(0xd8d2c6, .6), leaf: STD(0x4a3020, .55),
   step: STD(0xa8a49b, .9),
   lamp: STD(0x1d1d1d, .5, .3, { emissive: new THREE.Color(1, .78, .5), emissiveIntensity: 0 }),
+  gal: STD(0xf1ece2, .7), galRail: STD(0x2f5a52, .6),
   cornice: STD(0xffffff, .8), tank: STD(0x2b2d30, .6, .2), ac: STD(0xc9cbcc, .5, .4),
 };
 if (SB.Q === 'media' || SB.TOUCH) MAT.glass.visible = false; // celular: baranda sin vidrio (menos transparencias)
@@ -113,13 +124,14 @@ const bldIdx = new Map();
 SB.bld.forEach((b, i) => { const k = Math.floor(b[0] / CH) + ',' + Math.floor(b[2] / CH); (bldIdx.get(k) || bldIdx.set(k, []).get(k)).push(i); });
 
 function plan(list) { // lista de instancias por tipo para un trozo
-  const P = { frame: [], frameDark: [], slab: [], rail: [], glass: [], door: [], leaf: [], step: [], lamp: [], sign: [], signFace: [] };
+  const P = { frame: [], frameDark: [], slab: [], rail: [], glass: [], door: [], leaf: [], step: [], lamp: [], sign: [], signFace: [], gal: [], galRail: [] };
   for (const bi of list) {
     const b = SB.bld[bi]; const F4 = facades(b); if (!F4) continue;
     const g0 = b[8], H = b[9] - g0, com = b[10] || 0, thr = com ? 4.4 : .9;
     if (H < 3.5) continue;
     const tower = com && H > 24, tall = H > 9.5;
-    const dark = hq(bi, 3.3) < (tower ? .7 : .25); // carpintería de aluminio oscuro o blanca
+    const dark = hq(bi, 3.3) < (tower ? .7 : .25);
+    const gal = !tower && H > 5.5 && H <= 10.5 && Math.abs(b[0]) < 560 && b[2] > -450 && b[2] < 800 && (!com || hq(bi, 9.1) < .5);  // carpintería de aluminio oscuro o blanca
     // puerta: fachada que mira a la calle más cercana (borde de la manzana de 100 m)
     const bx = Math.round(b[0] / 100) * 100, bz = Math.round(b[2] / 100) * 100;
     let best = null, bd = 1e9;
@@ -145,7 +157,9 @@ function plan(list) { // lista de instancias por tipo para un trozo
           P.door.push([...pos(f, u, g0), ry]); P.leaf.push([...pos(f, u, g0), ry]); P.step.push([...pos(f, u, g0 - .02), ry]); P.lamp.push([...pos(f, u + 1.15, g0 + 2.35), ry]);
         }
       }
-      if (com && len > 5) { // letreros sobre los locales (celdas de 4,6 m del shader)
+      const galF = gal && f === best && bd < 14;
+      if (galF) for (let k = k0; k <= k1; k++) { const u = (k + .5) * 3.4; P.gal.push([...pos(f, u, g0 + 3.3), ry]); P.galRail.push([...pos(f, u, g0 + 3.3), ry]); }
+      if (com && len > 5 && !galF) { // letreros sobre los locales (celdas de 4,6 m del shader)
         const s0 = Math.ceil((f.u0 + .2) / 4.6), s1 = Math.floor((f.u1 - .2) / 4.6) - 1;
         for (let s = s0; s <= s1; s++) {
           const h = hq(s * 3.1 + bi, f.s.charCodeAt(0) * .7); if (h > .62) continue;
@@ -167,7 +181,7 @@ const chunks = new Map();
 const keys = new Set(bldIdx.keys());
 function build(k) {
   const P = plan(bldIdx.get(k)); const grp = new THREE.Group(); grp.name = 'arch:' + k; const own = [];
-  for (const t of ['frame', 'frameDark', 'slab', 'rail', 'glass', 'door', 'leaf', 'step', 'lamp', 'sign']) {
+  for (const t of ['frame', 'frameDark', 'slab', 'rail', 'glass', 'door', 'leaf', 'step', 'lamp', 'sign', 'gal', 'galRail']) {
     if (!P[t].length) continue;
     const geo = t === 'frameDark' ? GEO.frame : GEO[t];
     const im = inst(geo, MAT[t], P[t]); if (t === 'glass') im.renderOrder = 2; grp.add(im);
@@ -177,7 +191,7 @@ function build(k) {
     const g = merge(parts, false); own.push(g); const me = new THREE.Mesh(g, MSIGN); me.matrixAutoUpdate = false; grp.add(me);
   }
   grp.matrixAutoUpdate = false; scene.add(grp);
-  const n = { grp, own, P: { f: P.frame.length + P.frameDark.length, b: P.slab.length, d: P.door.length, s: P.sign.length } };
+  const n = { grp, own, P: { f: P.frame.length + P.frameDark.length, b: P.slab.length, d: P.door.length, s: P.sign.length, g: P.gal.length } };
   chunks.set(k, n); ST.built++; return n;
 }
 function free(k) { const n = chunks.get(k); if (!n) return; scene.remove(n.grp); n.grp.children.forEach(c => c.isInstancedMesh && c.dispose()); n.own.forEach(g => g.dispose()); chunks.delete(k); ST.freed++; }
