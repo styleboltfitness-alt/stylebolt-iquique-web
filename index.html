@@ -189,7 +189,7 @@ function terrainH0(x,z){
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 const QL=['baja','media','alta','ultra'];
-let Q=(()=>{try{const v=localStorage.getItem('sb_q');return QL.includes(v)?v:null}catch(_){return null}})()||(TOUCH?'media':'alta');
+let Q=(()=>{try{let v=localStorage.getItem('sb_q');if(TOUCH&&v==='baja'&&!localStorage.getItem('sb_q34')){v='media';localStorage.setItem('sb_q','media')}localStorage.setItem('sb_q34','1');return QL.includes(v)?v:null}catch(_){return null}})()||(TOUCH?'media':'alta');
 const HIQ=()=>Q==='alta'||Q==='ultra';
 const DPR=devicePixelRatio||1;
 const prFor=()=>Q==='ultra'?Math.min(TOUCH?DPR:Math.max(DPR*1.5,2),3):Q==='alta'?Math.min(DPR,TOUCH?3:2.5):Q==='media'?Math.min(DPR,TOUCH?2.25:2):Math.min(DPR,1.75);
@@ -1833,7 +1833,7 @@ function loop(){
   drawMini(px,pz,cam.yaw,player.car?player.car.h:player.face);
   // rendimiento adaptativo
   fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT>2){const fps=fpsN/fpsAcc;$('fps').textContent=Math.round(fps)+' fps';
-    if(fps<26&&!window.__noAuto){lowFps++;hiFps=0;if(lowFps===1&&gtao.enabled){AO=false;gtao.enabled=false}else if(lowFps===2&&Q!=='baja'){Q=QL[QL.indexOf(Q)-1];applyQuality();showZone('Calidad '+Q,'Ajuste automático por rendimiento')}else if(lowFps>=4&&PR>(TOUCH?Math.min(DPR,1.5):1)){PR=Math.max(TOUCH?Math.min(DPR,1.5):1,PR*.88);setPR()}}else{lowFps=Math.max(0,lowFps-1);if(fps>50&&PR<prFor()-.01&&++hiFps>=3){hiFps=0;PR=Math.min(prFor(),PR*1.1);setPR()}}
+    if(fps<(TOUCH?22:26)&&!window.__noAuto){lowFps++;hiFps=0;const pm=TOUCH?Math.min(DPR,2):1;if(lowFps===1&&gtao.enabled){AO=false;gtao.enabled=false}else if(PR>pm+.01){PR=Math.max(pm,PR*.88);setPR()}else if(lowFps>=6&&Q!=='baja'&&!(TOUCH&&Q==='media')){Q=QL[QL.indexOf(Q)-1];applyQuality();showZone('Calidad '+Q,'Ajuste automático por rendimiento')}}else{lowFps=Math.max(0,lowFps-1);if(fps>50&&PR<prFor()-.01&&++hiFps>=3){hiFps=0;PR=Math.min(prFor(),PR*1.1);setPR()}}
     fpsAcc=fpsN=fpsT=0}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);gradeRes();if(mapOpen)drawBig()});
@@ -1847,7 +1847,7 @@ function respawn(x,z,face=0){if(player.seq)player.seq=null;if(player.car){const 
   nico.root.visible=true;player.x=x;player.z=z;player.y=groundAt(x,z);player.vy=0;player.face=face;player.crouch=0;player.crouchOn=false;cam.init=false;cam.dist=4.8;cam.yaw=face+Math.PI}
 const API={get pedIM(){return pedIM},shake:v=>{shake=Math.max(shake,v)},joy,renderer,get Q(){return Q},carGeo,CARM,CAR_MODELS,buildGoku,animGoku,getLook,setLook,lookFix,PAL,LOOK_DEF,RESV,spawnCar:(...a)=>{const c=new Car(...a);cars.push(c);return c},cityEast,duneX,cliffX,coastX,blocks,mapRoads,drawBig,get mapOpen(){return mapOpen},toggleMap,drawMini,zoneAt,MX0,MZ0,MS,respawn,HOOKS,addColC,platforms,keys,cam,nearestCar,TOUCH,angDiff,get LOGO(){return LOGO},get LOGO_IMG(){return LOGO_IMG},canvasTex,toggleCar,THREE,scene,camera,player,cars,MIS,peds,POIS,showZone,say,groundAt,collide,get nico(){return nico},get timeIdx(){return timeIdx},setTime(i){timeIdx=i;CLK.mode=0;setClock(CLK_H[i])},setClock(h){CLK.mode=0;setClock(h)},CLK,get clock(){return CLK.h},sigState,inSig,get started(){return started},sfx,$,rr,pick,clamp,lerp,costX,GYM};
 // registro de versiones: global del juego, canal y versión de cada componente (ver panel de control del desarrollo)
-API.VERSION={juego:'3.3.0',canal:'estable',fecha:'2026-12-16',componentes:{'index.html':'3.3','js/combat.js':'3.0','js/net.js':'1.3','js/cine.js':'1.0','js/pbr.js':'1.1','js/foliage.js':'1.0','js/gfx.js':'1.0','js/human.js':'1.0','js/dojo.js':'1.0','js/dojo2.js':'1.0','js/quests.js':'1.0','js/kine.js':'1.0','js/locals.js':'1.0','js/places.js':'1.0','js/city.js':'1.1','js/street.js':'1.1','js/gps.js':'1.0','js/paraglide.js':'1.0','js/start.js':'1.0','js/save.js':'1.0','js/vitals.js':'1.0','js/mqroom.js':'1.0','models':'1.0','tex':'1.0'}};
+API.VERSION={juego:'3.3.1',canal:'estable',fecha:'2026-12-16',componentes:{'index.html':'3.3','js/combat.js':'3.0','js/net.js':'1.3','js/cine.js':'1.0','js/pbr.js':'1.1','js/foliage.js':'1.0','js/gfx.js':'1.0','js/human.js':'1.0','js/dojo.js':'1.0','js/dojo2.js':'1.0','js/quests.js':'1.0','js/kine.js':'1.0','js/locals.js':'1.0','js/places.js':'1.0','js/city.js':'1.1','js/street.js':'1.1','js/gps.js':'1.0','js/paraglide.js':'1.0','js/start.js':'1.0','js/save.js':'1.0','js/vitals.js':'1.0','js/mqroom.js':'1.0','models':'1.0','tex':'1.0'}};
 {const v=document.getElementById('sbVer');if(v)v.textContent='Iquique · v'+API.VERSION.juego+(API.VERSION.canal==='estable'?'':' ('+API.VERSION.canal+')')}
 window.SB=API;window.dispatchEvent(new Event('sb-ready'));
 window.__game={MIS,peds,costX,coastX,GYM,camera,scene,player,cars,cam,keys,get started(){return started},set started(v){started=v},go:()=>go.onclick(),toggleCar,applyTime,groundAt};
@@ -1873,5 +1873,6 @@ window.__game={MIS,peds,costX,coastX,GYM,camera,scene,player,cars,cam,keys,get s
 <script type="module" src="js/paraglide.js"></script>
 <script type="module" src="js/locals.js"></script>
 <script type="module" src="js/street.js"></script>
+<script type="module" src="js/hud.js"></script>
 </body>
 </html>
