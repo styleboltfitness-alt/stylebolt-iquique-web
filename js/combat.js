@@ -161,9 +161,9 @@ const tz=document.getElementById('touch');const mkBtn=(id,t)=>{const b=document.
 const bP=mkBtn('bPunch','GOLPE'),bK=mkBtn('bKick','PATADA'),bW=mkBtn('bWeap','ARMA'),bB=mkBtn('bBlock','BLOQ'),bD=mkBtn('bDodge','ESQUIVA');
 bB.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();PA.block=true;PA.blockT=now()},{passive:false});bB.addEventListener('touchend',e=>{e.preventDefault();PA.block=false},{passive:false});bB.addEventListener('touchcancel',()=>PA.block=false);
 const tapB=(b,f)=>{b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();f()},{passive:false});b.addEventListener('mousedown',e=>{e.stopPropagation();f()})};
-tapB(bP,()=>attack('p'));bK.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();kPress()},{passive:false});bK.addEventListener('touchend',e=>{e.preventDefault();kRelease()},{passive:false});bK.addEventListener('touchcancel',()=>kRelease());tapB(bW,()=>cycle(1));tapB(bD,()=>dodge());
+tapB(bP,()=>attack('p'));bK.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();kPress()},{passive:false});bK.addEventListener('touchend',e=>{e.preventDefault();kRelease()},{passive:false});bK.addEventListener('touchcancel',()=>kRelease());tapB(bD,()=>dodge());
 // ayuda
-const help=document.getElementById('help');if(help)help.insertAdjacentHTML('beforeend','<br><b>J</b>/clic golpe (jab, recto, gancho, uppercut) · <b>K</b>/clic der. patada: frontal → circular → giratoria · <b>A/D+K</b> lateral · <b>S+K</b> atrás · <b>C+K</b> baja · <b>mantén K</b> descendente · golpes+<b>K</b> combo · corriendo+<b>K</b> rodillazo · <b>L</b> bloquear (justo a tiempo: parada) · <b>R</b> esquivar · <b>1-6</b>/rueda armas');
+const help=document.getElementById('help');if(help)help.insertAdjacentHTML('beforeend','<br><b>J</b>/clic golpe (jab, recto, gancho, uppercut) · <b>K</b>/clic der. patada: frontal → circular → giratoria · <b>A/D+K</b> lateral · <b>S+K</b> atrás · <b>C+K</b> baja · <b>mantén K</b> descendente · golpes+<b>K</b> combo · corriendo+<b>K</b> rodillazo · <b>L</b> bloquear (justo a tiempo: parada) · <b>R</b> esquivar · <b>1-6</b> armas · mantén <b>TAB</b> rueda de armas');
 
 /* ---------- ataque del jugador ---------- */
 const PA={a:null,t:0,combo:0,lastP:-9,lastK:-9,guard:0,lastFight:-99,block:false,cd:0,blockT:-9,freeze:0,dg:null,kc:0};
@@ -184,7 +184,7 @@ function chooseKick(t,mode){const fast=P.speedNow>4.6;
   if(r.mag&&Math.abs(r.l)>.6)return{name:'side'};
   if(t-PA.lastP<.8){if(PA.combo>=1){PA.combo=0;return{name:'round',fin:'1-2 + circular'}}return{name:'low',fin:'Jab + patada baja'}}
   PA.kc=(t-PA.lastK<.95&&PA.lastKn&&PA.lastKn!=='axe')?Math.min(2,(PA.kc||0)+1):0;return{name:['front','round','spin'][PA.kc],fin:PA.kc===2?'Cadena de patadas':null}}
-function attack(kind){if(!canFight())return;const S=stats(),w=S.sel,t=now();PA.lastFight=t;
+function attack(kind){if(PA.drawing&&kind==='p'&&stats().sel!=='fists')return;if(!canFight())return;const S=stats(),w=S.sel,t=now();PA.lastFight=t;
   if(w==='paint'||w==='taser'){shoot(w);return}
   if(PA.a&&PA.a.u<(PA.a.kd?.74:.6))return;let name,fin=null;
   if(kind==='k'||kind==='axe'){const c=chooseKick(t,kind==='axe'?'axe':null);name=c.name;fin=c.fin||null;PA.lastK=t;PA.lastKn=name}
@@ -375,4 +375,4 @@ SB.HOOKS.world.push((dt,t)=>{updateEnemies(dt,t);updateSpots(dt);
   if(ctT>0){ctT-=dt;if(ctT<=0)ct.style.opacity=0}
   const show=SB.started&&!P.car;inv.style.display=show?'flex':'none';
   if(SB.TOUCH){bP.style.display=bK.style.display=bW.style.display=show?'flex':'none';bB.style.display=bD.style.display=show&&(now()-PA.lastFight<6||enemies.some(e=>e.state==='fight'))?'flex':'none';const w=WEAP[stats().sel],am=w.ammo?' '+stats().ammo[w.ammo]:'';const lbl=w.icon+am;if(bW.textContent!==lbl)bW.textContent=lbl}});
-SB.combat={spawnEnemy,enemies,attack,select,stats,addXP,pay,toast,drawInv,WEAP,hurtEnemy,PA};
+SB.combat={held,cycle,ORDER,spawnEnemy,enemies,attack,select,stats,addXP,pay,toast,drawInv,WEAP,hurtEnemy,PA};

@@ -54,7 +54,7 @@ document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'cineUI';
 ui.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div id="cineT"><b></b><span></span></div>
 <div id="cineM"><img class="logo" alt="STYLE.BOLT Focus Club"><div class="sub">IQUIQUE</div>
-<button data-a="cont" class="main">Continuar</button><button data-a="new">Iniciar partida</button><button data-a="online">Modo online</button><button data-a="cc">Personaje</button><button data-a="opt">Opciones</button><div class="load"></div></div>
+<button data-a="cont" class="main">Continuar</button><button data-a="new">Iniciar partida</button><button data-a="online">Modo online</button><button data-a="cc">Personaje</button><button data-a="opt">Opciones</button><button data-a="code">Código de partida</button><div class="load"></div></div>
 <div id="cineO"></div>`;
 document.body.appendChild(ui);
 const fade = document.createElement('div'); fade.id = 'cineFade'; document.body.appendChild(fade);
@@ -138,6 +138,7 @@ function descend() {
 M.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.a;
   if (a === 'cont' || a === 'new' || a === 'online') begin(a);
   else if (a === 'cc') { O.classList.remove('on'); SB.start.openCC(); }
-  else if (a === 'opt') O.classList.toggle('on'); });
+  else if (a === 'opt') O.classList.toggle('on');
+  else if (a === 'code') { O.classList.remove('on'); SB.xfer && SB.xfer.open(); } });
 addEventListener('keydown', e => { if (SB.started || leaving) return; if (e.code === 'Enter' && !go.disabled) begin(hasSave() ? 'cont' : 'new'); });
 SB.cine = { begin, jump(i, k = 0) { if (!S) return; startShot(i); st = S[si].d * k; }, get shot() { return S && S[si] && S[si].t; }, shots: () => S };

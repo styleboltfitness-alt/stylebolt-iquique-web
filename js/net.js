@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · net.js 1.3 (juego 3.3.0) · MULTIJUGADOR
+// STYLE.BOLT: Iquique · net.js 1.4 (juego 3.4.0) · MULTIJUGADOR
 // Usa el canal en tiempo real del propio artifact (capability "room"): sin servidor ni cuentas extra.
 // Cada sala es un room con nombre ("sb-xxxxxx"). Todo viaja por presencia (estado absoluto ~10 veces por segundo):
 // posición, look del personaje, auto que maneja, pasajero, misión en equipo (la publica el anfitrión), emotes.
@@ -123,11 +123,12 @@ function dropRemote(k) {
   for (const o of [R.av && R.av.root, R.car, R.tag, R.bub]) if (o) { o.parent && o.parent.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material.map) m.material.map.dispose(); }); }
   if (ride && ride.peer === k) stopRide();
 }
+const warnV = new Set();
 function roomChange(ch) {
   const seen = new Set();
   for (const p of ch.peers) {
     if (p.isMe || p.kind !== 'viewer') continue; seen.add(p.peer);
-    const pr = p.presence || {}; if (pr.v !== 1 || !Array.isArray(pr.p)) continue;
+    const pr = p.presence || {}; if (pr.v !== 1 || !Array.isArray(pr.p)) { if (pr.v && pr.v !== 1 && !warnV.has(p.peer)) { warnV.add(p.peer); SB.showZone('Otro jugador tiene otra versión', 'Que recargue la página del juego'); } continue; }
     let R = remote.get(p.peer);
     const lookKey = JSON.stringify(pr.lk), name = clean(pr.n) || 'Jugador';
     if (!R) { R = { peer: p.peer, x: num(pr.p[0]), y: num(pr.p[1]), z: num(pr.p[2]), f: num(pr.p[3]), cx: 0, cz: 0, ch: 0 }; remote.set(p.peer, R); SB.showZone(name + ' entró', 'Sala ' + (ME.code || '').toUpperCase()); }
@@ -341,12 +342,13 @@ SB.net = { joinRoom, leaveRoom, remote, get room() { return ME.R; }, get code() 
 (async () => {
   try {
     if (window.claude && window.claude.use) room = await window.claude.use('room');
-    else if (window.SB_MQTT) { const { makeMqttRoom } = await import('./mqroom.js'); room = await makeMqttRoom(window.SB_MQTT === true ? {} : window.SB_MQTT); RATE = 150; MAX = 20; }
+    else if (window.SB_MQTT) { const { makeMqttRoom } = await import('./mqroom.js'); room = await makeMqttRoom(window.SB_MQTT === true ? {} : window.SB_MQTT); RATE = 150; MAX = 8; } // 8 por sala: no subir sin prueba de carga real (ver panel de control)
     else if (/^(localhost|127\.)/.test(location.hostname)) room = mockRoom();
   } catch (_) { room = null; }
   avail = room ? 'ok' : 'no'; ui();
   if (room) {
     try { room.onPeers(lobbyChange, () => {}); } catch (_) {}
+    try { let off = false; room.onConnection(v => { if (!v && !off) { off = true; if (ME.R) SB.showZone('Conexión perdida', 'Reconectando automáticamente…'); } else if (v && off) { off = false; if (ME.R) { SB.showZone('Conectado de nuevo', 'Sala ' + (ME.code || '').toUpperCase()); send(true); } } }); } catch (_) {}
     const c = urlCode() || (sessionStorage.getItem('sb_mp_auto') && localStorage.getItem('sb_mp_last'));
     if (c) { const go = () => joinRoom(c, false); if (SB.started) go(); else { const iv = setInterval(() => { if (SB.started) { clearInterval(iv); setTimeout(go, 1500); } }, 400); } }
   }

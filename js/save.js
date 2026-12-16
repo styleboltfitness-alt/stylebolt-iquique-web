@@ -10,7 +10,7 @@ let data=read(),loaded=false,last=0;
 
 function snapshot(){const p=SB.player,c=p.car;return{v:1,ts:Date.now(),x:c?c.x:p.x,z:c?c.z:p.z,face:c?c.h:p.face,
   money:SB.MIS.money,time:SB.timeIdx,clock:SB.clock,hp:p.hp??100,stats:p.stats||{}}}
-function save(){if(!SB.started||!SB.nico||SB.player.seq)return;data=snapshot();write(data)}
+function save(){if(window.__sbNoSave)return;if(!SB.started||!SB.nico||SB.player.seq)return;data=snapshot();write(data)}
 function restore(){loaded=true;if(!data)return;
   SB.respawn(data.x,data.z,data.face||0);
   if(typeof data.money==='number'){SB.MIS.money=Math.max(SB.MIS.money,data.money);const m=document.getElementById('money');if(m)m.textContent='$'+SB.MIS.money.toLocaleString('es-CL')}

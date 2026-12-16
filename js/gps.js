@@ -263,7 +263,7 @@ body.gpson #garrow{display:none!important}
     if (setDest(s.x, s.z, nm)) { SB.drawBig(); showInfo(); }
   });
   function fillList() {
-    const pri = ['Mi casa', 'Style.Bolt Focus Club', 'Dojo STYLE.BOLT'];
+    const pri = ['Mi casa', 'Style.Bolt Focus Club', 'El Kine Tostado', 'Dojo STYLE.BOLT'];
     const items = SB.POIS.filter(p => !p.mis && !/Cerro Drag|Alto Hosp/.test(p.n)).sort((a, b) => ((pri.indexOf(a.n) + 1) || 99) - ((pri.indexOf(b.n) + 1) || 99));
     list.innerHTML = '<h3>GPS</h3><div class="hint">Toca cualquier calle del mapa o elige un destino.</div>' +
       (G.r ? '<button class="clr" data-c="1">Quitar ruta</button>' : '') +

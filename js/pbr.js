@@ -1,11 +1,11 @@
-// STYLE.BOLT: Iquique · v3.1 · MATERIALES FOTOGRÁFICOS (etapa 1 del plan profesional)
+// STYLE.BOLT: Iquique · pbr.js 1.2 (juego 3.4.0) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
 // ningún sistema y, si algo falla, el juego sigue con el aspecto anterior.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
 await new Promise(r => { const w = () => { const M = window.SB_MAT; if (M && M.road && M.slab && M.terrain && M.bld && (SB.started || !document.getElementById('go').disabled)) r(); else setTimeout(w, 300); }; w(); });
-const { THREE } = SB, SMALL = SB.TOUCH || SB.Q === 'baja';
+const { THREE } = SB, SMALL = SB.Q === 'baja' || (SB.TOUCH && SB.Q === 'media'); // v3.4: celular en alta/ultra usa texturas completas
 const NAMES = ['asfalto', 'baldosa', 'adoquin', 'madera', 'arena', 'estuco', 'roca'];
 const KEY = { asfalto: 'A', baldosa: 'B', adoquin: 'Q', madera: 'W', arena: 'S', estuco: 'E', roca: 'R' };
 const loader = new THREE.TextureLoader(), U = {}, P = { loaded: 0, ok: false };

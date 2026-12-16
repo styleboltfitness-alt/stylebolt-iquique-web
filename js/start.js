@@ -13,6 +13,7 @@ const SPAWNS = [
   { id: 'auto', n: 'Donde quedé', f: () => null },
   { id: 'casa', n: 'Mi casa (Sector Héroes)', f: () => SB.home ? [SB.home.x, SB.home.z, SB.home.face] : null },
   { id: 'sb', n: 'Style.Bolt Focus Club', f: () => [SB.GYM.x + 22, SB.GYM.z + 6, -Math.PI / 2] },
+  { id: 'kine', n: 'El Kine Tostado (Paseo Baquedano)', f: () => { const k = SB.kine; return k ? [k.CX + 4, k.CZ + 3, Math.atan2(-4, -3)] : [-50, 125, 0]; } },
   { id: 'plaza', n: 'Plaza Prat', f: () => [18, 40, Math.PI] },
   { id: 'cav', n: 'Playa Cavancha', f: () => [SB.costX(2114) - 24, 2114, -Math.PI / 2] },
   { id: 'zofri', n: 'Mall ZOFRI', f: () => [1300, -1700, Math.PI] },

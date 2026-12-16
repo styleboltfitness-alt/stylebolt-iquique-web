@@ -1,4 +1,6 @@
-// STYLE.BOLT: Iquique · v2.8 · EL KINE TOSTADO
+// STYLE.BOLT: Iquique · kine.js 2.0 (juego 3.4.0) · EL KINE TOSTADO
+// 3.4: faro visible de lejos + icono en el mapa y primer lugar del GPS, oferta de encargo al llegar (Aceptar / Ahora no)
+// y tercer encargo "Ruta de la pausa activa" (3 entregas con consejo de kine en cada una).
 // Vendedor ambulante de pan tostado en el Paseo Baquedano, vestido con ambo de kinesiólogo.
 // Prepara, tuesta (el pan cambia de color en la plancha y se da vuelta), entrega y cobra a cada cliente.
 // Vecinos NPC hacen fila para comprarle, el jugador puede comprar, conversar y aceptar dos encargos.
@@ -147,7 +149,7 @@ function ui() {
     ITEMS.map((it, i) => `<div class="it"><span>${esc(it.n)}<small>${esc(it.d)}</small></span><button data-i="${i}" ${pending >= 2 ? 'disabled' : ''}>$${it.p}</button></div>`).join('') +
     (pending ? `<small style="margin-top:6px">Tienes ${pending} pedido(s) en la plancha…</small>` : '') +
     `<div class="row"><button data-a="talk">Conversar</button>` +
-    (mis ? `<button data-a="abort">Dejar encargo</button>` : `<button data-a="m1">Encargo: reparto a la Plaza</button>` + `<button data-a="m2" ${S.t < 2 ? 'disabled' : ''}>Encargo: pan perdido${S.t < 2 ? ' (confianza 2)' : ''}</button>`) +
+    (mis ? `<button data-a="abort">Dejar encargo</button>` : `<button data-a="m1">Encargo: reparto a la Plaza</button>` + `<button data-a="m2" ${S.t < 2 ? 'disabled' : ''}>Encargo: pan perdido${S.t < 2 ? ' (confianza 2)' : ''}</button>` + `<button data-a="m3" ${S.t < 4 ? 'disabled' : ''}>Ruta de la pausa activa${S.t < 4 ? ' (confianza 4)' : ''}</button>`) +
     `</div><div class="row"><button class="x" data-a="x">Cerrar</button></div><small>Confianza con el Kine: ${S.t}</small>`;
 }
 function openP() { open = true; try { document.exitPointerLock && document.exitPointerLock(); } catch (_) {} ui(); panel.style.display = 'block'; }
@@ -173,7 +175,7 @@ function talk() { const S = ST(); const [a, b] = TALK[S.tk = ((S.tk ?? -1) + 1) 
   K.talkT = 7.5; }
 panel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.i != null) { if (buy(ITEMS[+b.dataset.i])) closeP(); else ui(); return; }
-  const a = b.dataset.a; if (a === 'x') closeP(); else if (a === 'talk') talk(); else if (a === 'm1') { startM1(); closeP(); } else if (a === 'm2') { startM2(); closeP(); } else if (a === 'abort') { endMis(false, 'Encargo cancelado'); closeP(); } });
+  const a = b.dataset.a; if (a === 'x') closeP(); else if (a === 'talk') talk(); else if (a === 'm1') { startM1(); closeP(); } else if (a === 'm2') { startM2(); closeP(); } else if (a === 'm3') { startM3(); closeP(); } else if (a === 'abort') { endMis(false, 'Encargo cancelado'); closeP(); } });
 addEventListener('keydown', e => { if (e.code === 'Escape' && open) closeP(); });
 SB.HOOKS.interact.push(() => { if (nearKine()) { openP(); return true; } if (MIS.cur && MIS.cur.onE && MIS.cur.onE()) return true; return false; });
 SB.HOOKS.post.push(() => { const pr = $('prompt'); if (!pr) return; const tag = SB.TOUCH ? 'Toca <b>AUTO</b>: ' : '<b>E</b> ';
@@ -268,7 +270,7 @@ SB.HOOKS.world.push((dt, t) => {
   // jugador: tiempo de encargos
   const m = MIS.cur;
   if (m) { m.T -= dt; hud.style.display = 'block'; hud.textContent = '🍞 ' + m.label + ' · ' + Math.floor(Math.max(0, m.T) / 60) + ':' + String(Math.floor(Math.max(0, m.T) % 60)).padStart(2, '0');
-    ring.rotation.y += dt * .6; ringM.opacity = .4 + Math.sin(t * 3) * .15; if (m.T <= 0) endMis(false, m.id === 'm1' ? 'Las tostadas se enfriaron… ¡otra vez será!' : 'Se puso dura la marraqueta. ¡Otra vez será!'); }
+    ring.rotation.y += dt * .6; ringM.opacity = .4 + Math.sin(t * 3) * .15; if (m.T <= 0) endMis(false, m.id === 'm3' ? 'Se acabó la pausa activa… ¡la próxima con más ritmo!' : m.id === 'm1' ? 'Las tostadas se enfriaron… ¡otra vez será!' : 'Se puso dura la marraqueta. ¡Otra vez será!'); }
   // máquina de estados del Kine (corre aunque esté lejos, así la fila avanza)
   K.t += dt; if (K.talkT > 0) K.talkT -= dt;
   if (K.ph === 'idle') { if (orders.length && !(K.talkT > 0)) { K.cur = orders.shift(); K.ph = 'prep'; K.t = 0; K.bread = makeBread(); holdIn(kine, K.bread); } }
@@ -310,4 +312,61 @@ SB.HOOKS.world.push((dt, t) => {
   }
 });
 
-SB.kine = { K, orders, buyers, line, ITEMS, buy, openP, talk, startM1, startM2, MIS, get myBuys() { return myBuys; }, kine, cart, CX, CZ, KX, KZ };
+SB.kine = { startM3, offer, get offerOpen() { return offerOpen; }, get dbg() { return { upT, wasNear, offerCool, open }; }, ST, K, orders, buyers, line, ITEMS, buy, openP, talk, startM1, startM2, MIS, get myBuys() { return myBuys; }, kine, cart, CX, CZ, KX, KZ };
+
+
+/* ======================= 3.4: FARO, OFERTA DE ENCARGO Y RUTA DE LA PAUSA ACTIVA ======================= */
+// Encargo 3: repartir tostadas a 3 vecinos del paseo; en cada entrega el Kine (por radio) da un consejo de postura.
+const ROUTE = [[-51, 48, 'Sra. Inés (Teatro)', 'Gracias, mijo. Dígale al Kine que ya no me duele la cadera… cuando me siento.'], [-36, 196, 'Pato el lustrabotas', '¡Buena! Con esta aguanto hasta las seis. Y ojo, que lustro agachado pero con la espalda recta.'], [-52, 300, 'Guardia del tranvía', 'Llegó justo. El Kine dice que estire la pantorrilla cada hora. Yo la estiro… hacia el pan.']];
+const TIPS = ['Consejo del Kine: hombros abajo, cuello largo. ¡Corre como modelo!', 'Consejo del Kine: respira por la nariz, el pan se huele mejor.', 'Consejo del Kine: la última entrega con rodillas suaves. ¡Vamos!'];
+function startM3() {
+  const pts = ROUTE.map(([x, z, n, l]) => { const [tx, tz] = SB.start.safe(x, z); return { x: tx, z: tz, n, l }; });
+  const bag = new THREE.Group(); bag.add(new THREE.Mesh(new THREE.BoxGeometry(.3, .2, .2), M(0xc9a777, .95))); holdIn(SB.nico, bag);
+  const npcs = pts.map((p, i) => { const a = SB.buildGoku(LOOKS(), { noShadow: true, noLogo: true }); a.root.position.set(p.x, SB.groundAt(p.x, p.z), p.z); a.root.rotation.y = Math.atan2(CX - p.x, CZ - p.z); return a; });
+  const m = MIS.cur = { id: 'm3', T: 200, i: 0, label: 'Ruta de la pausa activa', carry: bag, objs: npcs.map(a => a.root),
+    hint: () => { const p = pts[m.i]; return p && !P.car && Math.hypot(P.x - p.x, P.z - p.z) < 3.6 ? 'Entregar tostada a ' + p.n : null; },
+    onE: () => { const p = pts[m.i]; if (!p || P.car || Math.hypot(P.x - p.x, P.z - p.z) > 3.6) return false;
+      SB.say(() => [p.x, SB.groundAt(p.x, p.z) + 2.1, p.z], p.l, 3.6); const a = npcs[m.i]; a.aR.sh.rotation.x = -1; m.i++;
+      if (m.i >= pts.length) { endMis(true, 'Ruta de la pausa activa completa', 300); P.stam = 1; return true; }
+      const q = pts[m.i]; setRing(q.x, q.z, 2.6); SB.gps && SB.gps.setDest(q.x, q.z, q.n); C.toast(TIPS[m.i - 1]); m.T += 25; return true; } };
+  setRing(pts[0].x, pts[0].z, 2.6); SB.gps && SB.gps.setDest(pts[0].x, pts[0].z, pts[0].n);
+  say('Tres vecinos esperan su tostada por el paseo. ¡Calentamiento y partimos!', 4);
+}
+// Faro: columna de luz suave y letrero flotante, visibles de lejos para encontrar el puesto
+const beacon = new THREE.Group(); SB.scene.add(beacon);
+const beamM = new THREE.MeshBasicMaterial({ color: 0x4fc0c8, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 60, 16, 1, true), beamM); beam.position.y = 34; beacon.add(beam);
+const tagT = canvasTex(512, 160, (g, w, h) => { g.fillStyle = 'rgba(12,40,44,.88)'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 34); g.fill(); g.strokeStyle = '#4fc0c8'; g.lineWidth = 8; g.stroke();
+  g.fillStyle = '#fff'; g.font = '700 58px "Barlow Condensed",sans-serif'; g.textAlign = 'center'; g.fillText('🍞 EL KINE TOSTADO', w / 2, 76); g.font = '600 34px "Barlow Condensed",sans-serif'; g.fillStyle = '#bff4f7'; g.fillText('Tostadas y pausas activas', w / 2, 126); });
+const tagS = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagT, transparent: true, depthWrite: false, fog: false })); tagS.scale.set(9, 2.8, 1); tagS.position.y = 9; beacon.add(tagS);
+beacon.position.set(CX, SB.groundAt(CX, CZ), CZ);
+// Oferta al llegar: el Kine propone su encargo y el jugador acepta o no
+const offerEl = document.createElement('div'); offerEl.id = 'kineOffer'; document.body.appendChild(offerEl);
+const ocss = document.createElement('style'); ocss.textContent = `#kineOffer{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:34;display:none;width:min(420px,92vw);background:rgba(10,30,33,.94);border:2px solid #4fc0c8;border-radius:12px;padding:12px 14px;color:#fff;font:500 16px "Barlow Condensed",system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#kineOffer b{font:400 21px Anton,Impact,sans-serif;letter-spacing:.03em;color:#bff4f7}#kineOffer p{margin:6px 0 10px;line-height:1.3}#kineOffer .r{display:flex;gap:8px}#kineOffer button{flex:1;min-height:46px;border-radius:8px;font:700 16px "Barlow Condensed",system-ui;cursor:pointer;border:1px solid #4fc0c8;background:#4fc0c8;color:#062326}#kineOffer button.no{background:none;color:#fff;border-color:#888}`;
+document.head.appendChild(ocss);
+for (const ev of ['pointerdown', 'touchstart', 'mousedown']) offerEl.addEventListener(ev, e => e.stopPropagation());
+let offerOpen = false, offerCool = 0, offerId = null;
+const OFFERS = { m1: ['Reparto a la Plaza', 'Llévale tres tostadas calientes a Don Ramón en la Plaza Prat. Paga $150.'], m2: ['Pan perdido', 'Se me quedó la bolsa de marraquetas junto al tranvía. ¿Me la traes? Paga $90 y una de palta.'], m3: ['Ruta de la pausa activa', 'Reparte tostadas a 3 vecinos del paseo, con consejo de kine incluido. Paga $300.'] };
+function nextOffer() { const S = ST(); const av = ['m1', ...(S.t >= 2 ? ['m2'] : []), ...(S.t >= 4 ? ['m3'] : [])]; return av.sort((a, b) => (S[a] || 0) - (S[b] || 0))[0]; }
+function offer(id = nextOffer()) {
+  if (MIS.cur || offerOpen) return; offerId = id; offerOpen = true; const [t, d] = OFFERS[id];
+  offerEl.innerHTML = `<b>EL KINE TOSTADO · ENCARGO</b><p>"${esc(d)}"</p><div class="r"><button data-o="si">Aceptar: ${esc(t)}</button><button class="no" data-o="no">Ahora no</button></div>`;
+  offerEl.style.display = 'block'; try { document.exitPointerLock && document.exitPointerLock(); } catch (_) {}
+  say(pick(['¡' + nm() + '! Justo a ti te necesitaba.', 'Oye, ¿andas con las piernas buenas? Tengo un encargo.', 'Te veo con buena postura. ¿Me haces un favor?']), 3);
+}
+function closeOffer(acc) { offerEl.style.display = 'none'; offerOpen = false; offerCool = acc ? 30 : 150;
+  if (acc) ({ m1: startM1, m2: startM2, m3: startM3 })[offerId](); else say(pick(['Tranqui, aquí estaré tostando.', 'Otro día entonces. ¡Estira antes de irte!']), 2.6); }
+offerEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) closeOffer(b.dataset.o === 'si'); });
+addEventListener('keydown', e => { if (!offerOpen) return; if (e.code === 'KeyY' || e.code === 'Enter') closeOffer(true); else if (e.code === 'KeyN' || e.code === 'Escape') closeOffer(false); });
+let wasNear = false, upT = 0;
+SB.HOOKS.world.push((dt, t) => {
+  const cam = SB.camera.position, d = Math.hypot(cam.x - CX, cam.z - CZ);
+  beacon.visible = d > 22 && d < (SB.TOUCH ? 900 : 1400); const f = Math.min(1, (d - 22) / 40);
+  beamM.opacity = .3 * f + Math.sin(t * 2) * .05 * f; tagS.material.opacity = f; const s = Math.min(4, Math.max(1, d / 70)); tagS.scale.set(9 * s, 2.8 * s, 1); tagS.position.y = 9 + (s - 1) * 4;
+  if (offerCool > 0) offerCool -= dt; if (!SB.started) upT = 0; else if (!upT) upT = performance.now();
+  const near = upT && performance.now() - upT > 2500 && !P.car && Math.hypot(P.x - CX, P.z - CZ) < 7;
+  if (near && !wasNear && !MIS.cur && !open && offerCool <= 0) offer();
+  if (offerOpen && (!near || MIS.cur)) { offerEl.style.display = 'none'; offerOpen = false; offerCool = 20; }
+  wasNear = near;
+});
