@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · módulo de combate, armas e inventario
+// STYLE.BOLT: Iquique · combat.js 3.0 (juego 3.3.0) · combate, 7 patadas, combos, reacciones, armas e inventario
 // Combate cuerpo a cuerpo (golpes, patadas, combinaciones, bloqueo), rivales callejeros ficticios,
 // inventario con armas de juego (bastón, nunchaku, bate, marcadora de paintball y táser) y tienda.
 // Sin violencia gráfica: los rivales quedan K.O., se levantan y se rinden. Los peatones nunca son objetivo.
@@ -43,10 +43,15 @@ function buildFighter(o){const G=()=>new THREE.Group();const root=G(),hips=G();h
 
 /* ---------- poses: guardia, golpes, patadas, armas, reacción y K.O. ---------- */
 const ATK={
-  jab:{d:.32,hit:.38,range:1.35,dmg:7,kind:'p'},cross:{d:.38,hit:.42,range:1.45,dmg:10,kind:'p'},hook:{d:.42,hit:.45,range:1.25,dmg:13,kind:'p'},
-  front:{d:.5,hit:.45,range:1.7,dmg:12,kind:'k'},round:{d:.6,hit:.5,range:1.6,dmg:17,kind:'k'},
-  upper:{d:.46,hit:.5,range:1.2,dmg:16,kind:'p',kd:1},spin:{d:.78,hit:.58,range:1.95,dmg:25,kind:'k',kd:1},knee:{d:.62,hit:.42,range:1.9,dmg:22,kind:'k',kd:1},
-  staff:{d:.55,hit:.45,range:2.2,dmg:16,kind:'w'},nunchaku:{d:.4,hit:.45,range:1.7,dmg:13,kind:'w'},bat:{d:.6,hit:.45,range:1.9,dmg:19,kind:'w'}};
+  jab:{d:.32,hit:.38,range:1.35,dmg:7,kind:'p',re:'head',tn:'Jab'},cross:{d:.38,hit:.42,range:1.45,dmg:10,kind:'p',re:'head',tn:'Recto'},hook:{d:.42,hit:.45,range:1.25,dmg:13,kind:'p',re:'head',tn:'Gancho'},
+  front:{d:.5,hit:.45,range:1.7,dmg:12,kind:'k',re:'body',push:1.4,tn:'Patada frontal'},round:{d:.6,hit:.5,range:1.6,dmg:17,kind:'k',re:'head',tn:'Patada circular'},
+  upper:{d:.46,hit:.5,range:1.2,dmg:16,kind:'p',kd:1,re:'head',tn:'Uppercut'},spin:{d:.8,hit:.6,range:1.95,dmg:25,kind:'k',kd:1,re:'head',tn:'Patada giratoria de gancho'},knee:{d:.62,hit:.42,range:1.9,dmg:22,kind:'k',kd:1,re:'body',tn:'Rodillazo volador'},
+  side:{d:.62,hit:.52,range:1.9,dmg:18,kind:'k',re:'body',push:2.6,tn:'Patada lateral'},
+  back:{d:.72,hit:.56,range:1.95,dmg:22,kind:'k',kd:1,re:'body',push:2.4,tn:'Patada hacia atrás'},
+  axe:{d:.84,hit:.63,range:1.65,dmg:24,kind:'k',kd:1,re:'down',gb:1,tn:'Patada descendente'},
+  low:{d:.42,hit:.5,range:1.5,dmg:10,kind:'k',re:'leg',ub:1,tn:'Patada baja'},
+  staff:{d:.55,hit:.45,range:2.2,dmg:16,kind:'w',re:'head',tn:'Bastón'},nunchaku:{d:.4,hit:.45,range:1.7,dmg:13,kind:'w',re:'head',tn:'Nunchaku'},bat:{d:.6,hit:.45,range:1.9,dmg:19,kind:'w',re:'body',tn:'Bate'}};
+const ph=(u,a,b)=>sm(clamp((u-a)/(b-a),0,1));
 const env=u=>u<.4?sm(u/.4):1-sm((u-.4)/.6);
 // aplica la pose de combate sobre una figura (Goku o rival). a = {name,u} ataque en curso, g = guardia 0..1
 function poseCombat(F,g,a,block){const L=F.aL,R=F.aR;
@@ -61,7 +66,21 @@ function poseCombat(F,g,a,block){const L=F.aL,R=F.aR;
     case'front':{const ch=a.u<.4?sm(a.u/.4):1;F.lR.th.rotation.x=-1.55*e;F.lR.kn.rotation.x=a.u<.35?1.9*ch:lerp(1.9,.08,sm(clamp((a.u-.35)/.15,0,1)))*(e>.05?1:0);F.spine.rotation.x=-.2*e;break}
     case'round':F.hips.rotation.y=-1.1*e;F.hips.rotation.z=.45*e;F.lR.th.rotation.x=-1.0*e;F.lR.th.rotation.z=1.25*e;F.lR.kn.rotation.x=a.u<.4?1.6*sm(a.u/.4):lerp(1.6,.1,sm(clamp((a.u-.4)/.15,0,1)));F.spine.rotation.z=-.3*e;break;
     case'upper':{const d=a.u<.35?sm(a.u/.35):1;R.sh.rotation.x=lerp(-.5,-2.7,e*(a.u>.3?1:0))+(-.3*d*(a.u<=.3?1:0));R.el.rotation.x=lerp(-2.3,-1.2,e);R.sh.rotation.z=lerp(.3,.05,e);F.hips.position.y-=.12*(a.u<.35?d:1-e);F.spine.rotation.x=lerp(.25,-.3,e);F.spine.rotation.y=lerp(.2,-.45,e);F.lL.kn.rotation.x+=.4*(1-e);F.lR.kn.rotation.x+=.4*(1-e);break}
-    case'spin':{const r=sm(clamp(a.u/.8,0,1));F.hips.rotation.y=-Math.PI*2*r;const ext=a.u>.35&&a.u<.8?sm(clamp((a.u-.35)/.15,0,1))*(1-sm(clamp((a.u-.7)/.1,0,1))):0;F.lR.th.rotation.x=-.9*ext;F.lR.th.rotation.z=1.35*ext;F.lR.kn.rotation.x=lerp(1.4,.05,ext)*(ext>0?1:0);F.spine.rotation.z=-.4*ext;F.lL.kn.rotation.x+=.25;L.sh.rotation.z=-.9*ext;R.sh.rotation.z=.9*ext;break}
+    case'spin':{const r=sm(clamp(a.u/.8,0,1));F.hips.rotation.y=-Math.PI*2*r;const ext=a.u>.35&&a.u<.8?sm(clamp((a.u-.35)/.15,0,1))*(1-sm(clamp((a.u-.7)/.1,0,1))):0;const hk=ph(a.u,.56,.68);
+      F.lR.th.rotation.x=-1.05*ext;F.lR.th.rotation.z=1.35*ext;F.lR.kn.rotation.x=ext>0?lerp(lerp(1.4,.05,ext),1.6,hk):0;F.spine.rotation.z=-.45*ext;F.lL.kn.rotation.x+=.25;L.sh.rotation.z=-.9*ext;R.sh.rotation.z=.9*ext;F.head.rotation.y=.5*ext;break}
+    case'side':{const tu=ph(a.u,0,.22)*(1-ph(a.u,.8,1)),ch=ph(a.u,.04,.3),ex=ph(a.u,.34,.5)*(1-ph(a.u,.62,.86));
+      F.hips.rotation.y=-1.45*tu;F.lR.th.rotation.z=lerp(.5*ch,1.5,ex);F.lR.th.rotation.x=lerp(-1.35*ch*(1-ph(a.u,.8,1)),-.12,ex);F.lR.kn.rotation.x=lerp(2.25*ch*(1-ph(a.u,.82,1)),.04,ex);
+      F.spine.rotation.z=-.55*ex-.1*tu;F.lL.kn.rotation.x+=.18*tu;F.head.rotation.z=.3*ex;R.sh.rotation.z=lerp(R.sh.rotation.z,.9,ex);R.sh.rotation.x=lerp(R.sh.rotation.x,-.3,ex);break}
+    case'back':{const tu=ph(a.u,0,.3),bk=ph(a.u,.74,1),ch=ph(a.u,.18,.4),ex=ph(a.u,.44,.58)*(1-ph(a.u,.66,.86));
+      F.hips.rotation.y=-Math.PI*tu-Math.PI*bk;F.lR.th.rotation.x=lerp(-1.1*ch*(1-bk),1.35,ex);F.lR.kn.rotation.x=lerp(2.1*ch*(1-bk),.05,ex);
+      F.spine.rotation.x=.5*ex+.12*ch*(1-bk);F.head.rotation.y=-1.1*(tu-bk>0?Math.min(1,tu-bk):0);F.head.rotation.x=-.35*ex;F.lL.kn.rotation.x+=.3*ch*(1-bk);F.hips.position.y-=.06*ch*(1-bk);break}
+    case'axe':{const ra=ph(a.u,.05,.5),dr=ph(a.u,.55,.68),rc=ph(a.u,.72,1),up=ra*(1-dr);
+      F.lR.th.rotation.x=-2.45*up-.35*dr*(1-rc);F.lR.th.rotation.z=.65*Math.sin(Math.PI*ra)*(1-dr);F.lR.kn.rotation.x=.35*(1-ra)*(1-dr)+.08+.5*dr*(1-rc)*0;
+      F.spine.rotation.x=-.28*up+.38*dr*(1-rc);F.hips.position.y+=.07*up-.12*dr*(1-rc);F.lL.kn.rotation.x+=.15*up+.55*dr*(1-rc);F.lL.th.rotation.x+=-.25*dr*(1-rc);
+      L.sh.rotation.z=lerp(L.sh.rotation.z,-.75,up);R.sh.rotation.z=lerp(R.sh.rotation.z,.6,up);break}
+    case'low':{const ch=ph(a.u,0,.3),ex=ph(a.u,.3,.48)*(1-ph(a.u,.6,1)),rc=1-ph(a.u,.6,1);
+      F.hips.rotation.y=-.85*ex-.2*ch*rc;F.lR.th.rotation.z=.8*ex;F.lR.th.rotation.x=-.5*ex+.25*ch*(1-ex)*rc;F.lR.kn.rotation.x=lerp(.95*ch*rc,.22,ex);
+      F.hips.position.y-=.12*ch*rc;F.lL.kn.rotation.x+=.35*ch*rc;F.spine.rotation.z=-.22*ex;F.spine.rotation.y+=.45*ex;break}
     case'knee':{const j=Math.sin(Math.PI*clamp(a.u/.85,0,1));F.hips.position.y+=.55*j;F.lR.th.rotation.x=-1.7*e;F.lR.kn.rotation.x=2.3*e;F.lL.th.rotation.x=.35*j;F.lL.kn.rotation.x=.9*j;L.sh.rotation.x=lerp(-1.15,-2.2,e);L.el.rotation.x=-1.4;R.sh.rotation.x=lerp(-.95,-2.2,e);R.el.rotation.x=-1.4;F.spine.rotation.x=.3*e;break}
     case'dodge':{const c=Math.sin(Math.PI*a.u);F.hips.position.y-=.35*c;F.spine.rotation.x=.55*c;F.lL.kn.rotation.x+=1.1*c;F.lR.kn.rotation.x+=1.1*c;F.lL.th.rotation.x-=.6*c;F.lR.th.rotation.x-=.3*c;L.sh.rotation.x=-1.3;R.sh.rotation.x=-1.2;L.el.rotation.x=-2.2;R.el.rotation.x=-2.2;F.spine.rotation.z=(a.side||0)*.35*c;break}
     case'staff':case'bat':R.sh.rotation.x=lerp(-2.7,-.7,sm(a.u));R.el.rotation.x=-.25;L.sh.rotation.x=lerp(-2.5,-.9,sm(a.u));L.el.rotation.x=-.6;F.spine.rotation.y=lerp(.5,-.5,sm(a.u));break;
@@ -107,14 +126,23 @@ const css=document.createElement('style');css.textContent=`
 #shop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(12,12,16,.95);border:2px solid #fff;border-radius:10px;padding:16px 18px;color:#fff;font:500 16px "Barlow Condensed",sans-serif;display:none;min-width:280px;z-index:5}
 #shop h3{margin:0 0 8px;font:400 26px Anton,Impact,sans-serif}#shop button{display:block;width:100%;margin:6px 0;padding:10px;background:#222;color:#fff;border:1px solid #555;border-radius:6px;font:600 16px "Barlow Condensed",sans-serif;text-align:left;cursor:pointer;min-height:44px}
 #shop button:disabled{opacity:.4}
-.tb#bPunch{right:max(178px,calc(env(safe-area-inset-right) + 178px));bottom:72px;width:60px;height:60px;display:none}
-.tb#bKick{right:max(250px,calc(env(safe-area-inset-right) + 250px));bottom:110px;width:56px;height:56px;display:none;font-size:13px}
-.tb#bWeap{right:max(250px,calc(env(safe-area-inset-right) + 250px));bottom:40px;width:50px;height:50px;display:none;font-size:12px}
+/* controles táctiles v3.3: botones grandes agrupados para el pulgar derecho (mín. 60 px) */
+#touch .tb{font-size:15px}
+#touch .tb#bJump{right:max(16px,env(safe-area-inset-right));bottom:96px;width:70px;height:70px}
+#touch .tb#bPunch{right:max(98px,calc(env(safe-area-inset-right) + 98px));bottom:16px;width:80px;height:80px;display:none;font-size:16px}
+#touch .tb#bKick{right:max(190px,calc(env(safe-area-inset-right) + 190px));bottom:44px;width:80px;height:80px;display:none;font-size:16px}
+#touch .tb#bRun{right:max(98px,calc(env(safe-area-inset-right) + 98px));bottom:106px;width:62px;height:62px}
+#touch .tb#bBlock{right:max(16px,env(safe-area-inset-right));bottom:176px;width:60px;height:60px;display:none;font-size:13px}
+#touch .tb#bDodge{right:max(190px,calc(env(safe-area-inset-right) + 190px));bottom:138px;width:64px;height:64px;display:none;font-size:13px}
+#touch .tb#bCar{right:max(16px,env(safe-area-inset-right));bottom:16px;width:66px;height:66px}
+#touch .tb#bCrouch{right:max(98px,calc(env(safe-area-inset-right) + 98px));bottom:178px;width:56px;height:56px;font-size:13px}
+#touch .tb#bTalk{right:max(270px,calc(env(safe-area-inset-right) + 270px));bottom:140px;width:62px;height:62px;font-size:13px}
+#touch .tb#bWeap{right:max(280px,calc(env(safe-area-inset-right) + 280px));bottom:16px;width:58px;height:58px;display:none;font-size:13px}
 body.touch #inv{display:none!important}
-.tb#bBlock{right:max(110px,calc(env(safe-area-inset-right) + 110px));bottom:150px;width:52px;height:52px;display:none;font-size:12px}
-.tb#bDodge{right:max(318px,calc(env(safe-area-inset-right) + 318px));bottom:74px;width:54px;height:54px;display:none;font-size:11px}
-@media (orientation:portrait){.tb#bBlock{right:max(20px,env(safe-area-inset-right));bottom:300px}.tb#bDodge{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:300px}}
+#touch .tb:active{transform:scale(.93);background:rgba(255,255,255,.35)}
+@media (orientation:portrait){#touch .tb#bBlock{bottom:270px}#touch .tb#bDodge{right:max(98px,calc(env(safe-area-inset-right) + 98px));bottom:270px}#touch .tb#bCrouch{right:max(180px,calc(env(safe-area-inset-right) + 180px));bottom:270px}#touch .tb#bTalk{right:max(260px,calc(env(safe-area-inset-right) + 260px));bottom:200px}#touch .tb#bWeap{right:max(16px,env(safe-area-inset-right));bottom:350px}}
 #cmbHud{position:absolute;right:max(24px,env(safe-area-inset-right));top:40%;font:700 22px/1 'Barlow Condensed',sans-serif;color:#fff;text-align:right;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s,transform .09s;pointer-events:none}
+#techHud{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);font:700 24px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-align:center;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}#techHud small{font-size:15px;opacity:.85}
 #cmbHud b{font-size:46px}#cmbHud small{font-size:16px;letter-spacing:.08em}
 @media (max-width:700px){#inv .sl{width:40px;height:40px;font-size:15px}#inv .sl small{display:none}}`;
 document.head.appendChild(css);
@@ -133,26 +161,47 @@ const tz=document.getElementById('touch');const mkBtn=(id,t)=>{const b=document.
 const bP=mkBtn('bPunch','GOLPE'),bK=mkBtn('bKick','PATADA'),bW=mkBtn('bWeap','ARMA'),bB=mkBtn('bBlock','BLOQ'),bD=mkBtn('bDodge','ESQUIVA');
 bB.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();PA.block=true;PA.blockT=now()},{passive:false});bB.addEventListener('touchend',e=>{e.preventDefault();PA.block=false},{passive:false});bB.addEventListener('touchcancel',()=>PA.block=false);
 const tapB=(b,f)=>{b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();f()},{passive:false});b.addEventListener('mousedown',e=>{e.stopPropagation();f()})};
-tapB(bP,()=>attack('p'));tapB(bK,()=>attack('k'));tapB(bW,()=>cycle(1));tapB(bD,()=>dodge());
+tapB(bP,()=>attack('p'));bK.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();kPress()},{passive:false});bK.addEventListener('touchend',e=>{e.preventDefault();kRelease()},{passive:false});bK.addEventListener('touchcancel',()=>kRelease());tapB(bW,()=>cycle(1));tapB(bD,()=>dodge());
 // ayuda
-const help=document.getElementById('help');if(help)help.insertAdjacentHTML('beforeend','<br><b>J</b>/clic golpe (x4: jab, recto, gancho, uppercut) · <b>K</b> patada (x3: frontal, circular, giratoria; corriendo: rodillazo) · golpes + <b>K</b>: remate · <b>L</b> bloquear (justo a tiempo: parada) · <b>R</b> esquivar · <b>1-6</b>/rueda armas');
+const help=document.getElementById('help');if(help)help.insertAdjacentHTML('beforeend','<br><b>J</b>/clic golpe (jab, recto, gancho, uppercut) · <b>K</b>/clic der. patada: frontal → circular → giratoria · <b>A/D+K</b> lateral · <b>S+K</b> atrás · <b>C+K</b> baja · <b>mantén K</b> descendente · golpes+<b>K</b> combo · corriendo+<b>K</b> rodillazo · <b>L</b> bloquear (justo a tiempo: parada) · <b>R</b> esquivar · <b>1-6</b>/rueda armas');
 
 /* ---------- ataque del jugador ---------- */
 const PA={a:null,t:0,combo:0,lastP:-9,lastK:-9,guard:0,lastFight:-99,block:false,cd:0,blockT:-9,freeze:0,dg:null,kc:0};
 function canFight(){return SB.started&&!P.car&&!P.seq&&SB.nico&&!shopOpen&&!SB.dojoBusy}
+// dirección pedida por el jugador, relativa hacia donde mira (adelante/atrás/lado)
+function inputRel(){const k=SB.keys,j=SB.joy;let ix=0,iy=0;if(k.KeyW||k.ArrowUp)iy+=1;if(k.KeyS||k.ArrowDown)iy-=1;if(k.KeyD||k.ArrowRight)ix+=1;if(k.KeyA||k.ArrowLeft)ix-=1;
+  if(j&&j.id!==null){ix=j.x;iy=j.y}const mag=Math.hypot(ix,iy);if(mag<.45)return{f:0,l:0,mag:0};
+  const yaw=SB.cam.yaw,fx=-Math.sin(yaw),fz=-Math.cos(yaw);const mx=fx*iy+(-fz)*ix,mz=fz*iy+fx*ix;const sx=Math.sin(P.face),sz=Math.cos(P.face);
+  return{f:(mx*sx+mz*sz)/mag,l:(mx*sz-mz*sx)/mag,mag}}
+// objetivo más cercano para apuntado suave y para encarar al rival
+function nearTarget(maxD=6){let best=null,bd=maxD;for(const T of targets()){const d=Math.hypot(T.x-P.x,T.z-P.z);if(T.e&&T.e.state!=='fight'&&d>3)continue;if(d<bd){bd=d;best=T}}return best?{T:best,d:bd}:null}
+function chooseKick(t,mode){const fast=P.speedNow>4.6;
+  if(mode==='axe')return{name:'axe'};
+  if(fast)return{name:'knee'};
+  if(P.crouchOn||P.crouch>.5)return{name:'low'};
+  const r=PA.lock?inputRel():{f:0,l:0,mag:0};
+  if(r.mag&&r.f<-.55)return{name:'back'};
+  if(r.mag&&Math.abs(r.l)>.6)return{name:'side'};
+  if(t-PA.lastP<.8){if(PA.combo>=1){PA.combo=0;return{name:'round',fin:'1-2 + circular'}}return{name:'low',fin:'Jab + patada baja'}}
+  PA.kc=(t-PA.lastK<.95&&PA.lastKn&&PA.lastKn!=='axe')?Math.min(2,(PA.kc||0)+1):0;return{name:['front','round','spin'][PA.kc],fin:PA.kc===2?'Cadena de patadas':null}}
 function attack(kind){if(!canFight())return;const S=stats(),w=S.sel,t=now();PA.lastFight=t;
   if(w==='paint'||w==='taser'){shoot(w);return}
-  if(PA.a&&PA.a.u<.6)return;let name;
-  let fin=false;
-  if(kind==='k'){const fast=P.speedNow>4.6;
-    if(fast)name='knee';
-    else if(t-PA.lastP<.8&&PA.combo>=1){name='round';fin=true;PA.combo=0}
-    else{PA.kc=(t-PA.lastK<.95)?Math.min(2,(PA.kc||0)+1):0;name=['front','round','spin'][PA.kc]}PA.lastK=t}
+  if(PA.a&&PA.a.u<(PA.a.kd?.74:.6))return;let name,fin=null;
+  if(kind==='k'||kind==='axe'){const c=chooseKick(t,kind==='axe'?'axe':null);name=c.name;fin=c.fin||null;PA.lastK=t;PA.lastKn=name}
   else if(w==='staff'||w==='bat'||w==='nunchaku')name=w;
-  else{PA.combo=(t-PA.lastP<.7)?(PA.combo+1)%4:0;PA.lastP=t;name=['jab','cross','hook','upper'][PA.combo]}
-  if(P.stam<.06&&kind==='k'){toast('Sin energía');return}
-  P.stam=Math.max(0,P.stam-(kind==='k'?.07:.03));
-  PA.a={...ATK[name],name,u:0,hit:false,fin};if(fin)PA.a.dmg*=1.35;SB.dojoHook&&SB.dojoHook('attack',name)}
+  else{if(t-PA.lastK<.7&&PA.lastKn&&PA.lastKn!=='axe'&&PA.combo===0&&PA.lastP<PA.lastK){name='cross';fin='Patada + recto';PA.combo=1}else{PA.combo=(t-PA.lastP<.7)?(PA.combo+1)%4:0;name=['jab','cross','hook','upper'][PA.combo]}PA.lastP=t}
+  const isK=ATK[name].kind==='k';
+  if(P.stam<.06&&isK){toast('Sin energía');return}
+  P.stam=Math.max(0,P.stam-(isK?(ATK[name].kd?.09:.06):.03));
+  // apuntado suave: gira hacia el rival si está cerca y más o menos al frente
+  const nt=nearTarget(ATK[name].range+1.6);if(nt){const want=Math.atan2(nt.T.x-P.x,nt.T.z-P.z);const d=SB.angDiff(want,P.face);if(Math.abs(d)<2.2)P.face+=d}
+  PA.a={...ATK[name],name,u:0,hit:false,fin:!!fin};if(fin)PA.a.dmg*=1.3;showTech(ATK[name].tn,fin);SB.dojoHook&&SB.dojoHook('attack',name)}
+// nombre de la técnica en pantalla (ayuda a aprender los movimientos)
+const tech=document.createElement('div');tech.id='techHud';hud.appendChild(tech);let techT=0;
+// patada: toque = patada según dirección/combo; mantener 0,3 s = patada descendente
+function kPress(){if(PA.kDown==null){PA.kDown=now();PA.axeDone=false}}
+function kRelease(){if(PA.kDown==null)return;PA.kDown=null;if(!PA.axeDone)attack('k');PA.axeDone=false}
+function showTech(n,fin){if(!n)return;tech.innerHTML=(fin?`<small>${fin}</small><br>`:'')+n;tech.style.opacity=1;techT=now()}
 function dmgMul(){const S=stats();return 1+S.str*.02}
 function frontTargets(x,z,face,range){const fx=Math.sin(face),fz=Math.cos(face),out=[];
   for(const T of targets()){const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz);if(d<range+T.r&&(dx*fx+dz*fz)>-.2*d)out.push({T,d})}
@@ -161,7 +210,7 @@ function frontTargets(x,z,face,range){const fx=Math.sin(face),fz=Math.cos(face),
 const extraTargets=[];SB.addTarget=t=>extraTargets.push(t);
 function targets(){return[...enemies.filter(e=>e.state!=='ko'&&e.state!=='gone').map(e=>({x:e.x,z:e.z,r:.35,e})),...extraTargets.filter(t=>t.active!==false)]}
 function landHit(a){const hits=frontTargets(P.x,P.z,P.face,a.range);
-  if(hits.length){const h=hits[0].T;const dmg=a.dmg*dmgMul();if(h.e){const bl=h.e.blocking;hurtEnemy(h.e,dmg,a.kind,P.x,P.z);if(a.kd&&!bl&&h.e.state!=='ko'){h.e.kx*=1.9;h.e.kz*=1.9;h.e.stun=Math.max(h.e.stun||0,1.1)}}else if(h.onHit)h.onHit(a,dmg);
+  if(hits.length){const h=hits[0].T;const dmg=a.dmg*dmgMul();if(h.e){const bl=h.e.blocking&&!a.ub&&!a.gb;hurtEnemy(h.e,dmg,a.kind,P.x,P.z,a);if(a.kd&&!bl&&h.e.state!=='ko'){h.e.kx*=1.9;h.e.kz*=1.9;h.e.stun=Math.max(h.e.stun||0,1.1)}}else if(h.onHit)h.onHit(a,dmg);
     SB.sfx.crash&&SB.sfx.crash(a.kd?.2:.12);impact(h,a);return}
   // reacción de peatones cercanos: se asustan, nunca reciben daño
   for(const p of SB.peds){if(p.x===undefined)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<a.range+.5){p.scare=5;if(Math.random()<.5)SB.say(()=>[p.x,SB.groundAt(p.x,p.z)+2.1,p.z],pick(['¡Oye, qué te pasa!','¡Ya po, tranquilo!','¡Ándate pa otro lado!']),2.2);break}}}
@@ -211,18 +260,24 @@ const GIVEUP=['¡Ya, ya, me rindo!','¡Pucha, pegai fuerte!','¡Ok, ok, tú gana
 function spawnEnemy(x,z,o={}){const F=buildFighter({_gang:1,skin:pick(GANG.skin),top:o.top??pick(GANG.top),bottom:o.bottom??pick(GANG.bottom),shoe:0x222222,hair:pick(GANG.hair),belt:o.belt,gi:o.gi,glove:o.glove});
   const e={F,x,z,y:SB.groundAt(x,z),face:0,hp:o.hp??60,max:o.hp??60,state:'idle',a:null,cd:rr(.8,1.6),hitT:0,koT:0,stun:0,spar:!!o.spar,lvl:o.lvl??1,name:o.name||'Rival',onKO:o.onKO,home:[x,z],mode:o.mode};
   enemies.push(e);return e}
-function hurtEnemy(e,dmg,kind,fx,fz){if(e.state==='ko')return;
+function hurtEnemy(e,dmg,kind,fx,fz,a){if(e.state==='ko')return;
   if(e.spar&&e.mode==='taekwondo'){dmg*=kind==='k'?1.6:.5}
-  if(e.blocking&&kind!=='r')dmg*=.3;
-  e.hp-=dmg;e.hitT=.35;e.a=null;const dx=e.x-fx,dz=e.z-fz,d=Math.hypot(dx,dz)||1;e.kx=dx/d*2.2;e.kz=dz/d*2.2;
+  let guard=e.blocking&&kind!=='r';
+  if(guard&&a&&a.ub)guard=false; // la patada baja pasa por debajo de la guardia
+  if(guard&&a&&a.gb){guard=false;e.blocking=false;e.stun=Math.max(e.stun||0,.9);dmg*=.8;toast('¡Rompiste la guardia!')} // la descendente la rompe
+  if(guard)dmg*=.3;
+  const re=guard?'block':(a&&a.re)||(kind==='k'?'body':'head');
+  e.hp-=dmg;e.re=re;e.reSide=Math.random()<.5?-1:1;e.hitT={head:.4,body:.45,leg:.55,down:.75,block:.25}[re]||.35;e.hit0=e.hitT;e.a=null;
+  const dx=e.x-fx,dz=e.z-fz,d=Math.hypot(dx,dz)||1,pu=2.2*(guard?.6:(a&&a.push)||1);e.kx=dx/d*pu;e.kz=dz/d*pu;
+  if(re==='leg')e.slow=1.6;
   if(e.state==='idle'){e.state='fight'}
-  if(e.hp<=0){e.state='ko';e.koT=e.spar?4:7;addXP(e.spar?30:25,e.spar?'Sparring':'Rival');if(!e.spar){S0().wins++;pay(400);toast('¡K.O.! +$400')}
+  if(e.hp<=0){e.state='ko';e.koA=0;e.koT=e.spar?4:7;addXP(e.spar?30:25,e.spar?'Sparring':'Rival');if(!e.spar){S0().wins++;pay(400);toast('¡K.O.! +$400')}
     SB.say(()=>[e.x,e.y+1.2,e.z],pick(['¡Uff!','¡Auch!','¡Ya, para!']),1.4);e.onKO&&e.onKO(e)}}
 const S0=stats;
 function updateEnemies(dt,t){const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
   for(const e of enemies){if(e.state==='gone')continue;const F=e.F;const dx=px-e.x,dz=pz-e.z,dist=Math.hypot(dx,dz);
     const far=dist>160;F.root.visible=!far;if(far&&!e.spar){if(e.state==='flee'||dist>260){e.state='gone';scene.remove(F.root)}continue}
-    e.stun=Math.max(0,e.stun-dt);
+    e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,(e.slow||0)-dt);
     if(e.hitT>0){e.hitT-=dt;e.x+=e.kx*dt;e.z+=e.kz*dt;e.kx*=.85;e.kz*=.85}
     let sp=0;
     if(e.state==='ko'){e.koT-=dt;if(e.koT<=0){if(e.spar){e.state='done'}else{e.state='flee';SB.say(()=>[e.x,e.y+2,e.z],pick(GIVEUP),2.5)}}}
@@ -230,10 +285,10 @@ function updateEnemies(dt,t){const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
     else if(e.state==='idle'){if(dist<(e.spar?30:16)&&!P.car){e.state='fight';if(!e.spar)SB.say(()=>[e.x,e.y+2.1,e.z],pick(TAUNT),3)}}
     else if(e.state==='fight'&&e.stun<=0&&e.hitT<=0){e.face=Math.atan2(dx,dz);
       if(P.car||dist>25){if(!e.spar)e.state='idle'}
-      else if(dist>1.25&&!e.a){sp=dist>4?3.4:1.6;e.x+=Math.sin(e.face)*sp*dt;e.z+=Math.cos(e.face)*sp*dt}
+      else if(dist>1.25&&!e.a){sp=(dist>4?3.4:1.6)*(e.slow>0?.45:1);e.x+=Math.sin(e.face)*sp*dt;e.z+=Math.cos(e.face)*sp*dt}
       else if(dist<.9){e.x-=Math.sin(e.face)*dt*1.5;e.z-=Math.cos(e.face)*dt*1.5}
       e.cd-=dt;e.blocking=PA.a&&PA.a.u<.3&&Math.random()<.02*e.lvl?true:(e.blocking&&Math.random()<.97);
-      if(!e.a&&e.cd<=0&&dist<1.8){const nm=pick(e.spar&&e.mode==='taekwondo'?['front','round','round','jab','spin']:['jab','cross','jab','hook','front']);e.a={...ATK[nm],name:nm,u:0,hit:false};e.cd=rr(1.1,2.0)/e.lvl}}
+      if(!e.a&&e.cd<=0&&dist<1.8){const nm=pick(e.spar&&e.mode==='taekwondo'?['front','round','side','jab','spin','low','back']:e.spar?['jab','cross','low','round','front','hook']:['jab','cross','jab','hook','front','low']);e.a={...ATK[nm],name:nm,u:0,hit:false};e.cd=rr(1.1,2.0)/e.lvl}}
     // ataque del rival
     if(e.a&&!(PA.freeze>0)){e.a.u+=dt/e.a.d;if(!e.a.hit&&e.a.u>=ATK[e.a.name].hit){e.a.hit=true;const ex=Math.sin(e.face),ez=Math.cos(e.face);const ahead=dx*ex+dz*ez;
         if(!P.car&&dist<e.a.range+.3&&ahead>0){if(PA.dg){toast('¡Esquivado!');addXP(2,'Esquive')}else if(PA.block&&now()-PA.blockT<.32){e.stun=1.4;e.a=null;e.hitT=.25;const q=Math.hypot(dx,dz)||1;e.kx=-dx/q*2;e.kz=-dz/q*2;toast('¡PARADA PERFECTA! Contraataca');PA.freeze=.08;SB.shake&&SB.shake(.12);addXP(4,'Parada');SB.dojoHook&&SB.dojoHook('parry',e)}else{let dmg=e.a.dmg*.55*(e.spar?.6:1);if(PA.block){dmg*=.2;toast('¡Bloqueado!')}else{P.flinch=Math.max(P.flinch,.5)}SB.damage&&SB.damage(dmg,'golpe');SB.dojoHook&&SB.dojoHook('hitPlayer',e)}}}
@@ -243,9 +298,18 @@ function updateEnemies(dt,t){const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
     e.y=SB.groundAt(e.x,e.z);
     // pose
     F.root.position.set(e.x,e.y,e.z);F.root.rotation.set(0,e.face,0);
-    if(e.state==='ko'||e.state==='done'){F.root.rotation.x=-1.45;F.root.position.y=e.y+.2;poseWalk(F,0,dt);F.aL.sh.rotation.z=-1.2;F.aR.sh.rotation.z=1.2}
+    if(e.state==='ko'||e.state==='done'){e.koA=Math.min(1,(e.koA??1)+dt*2.2);const k=sm(e.koA);poseWalk(F,0,dt);
+      if(k<1){F.lL.kn.rotation.x=1.2*Math.sin(Math.PI*k);F.lR.kn.rotation.x=1.0*Math.sin(Math.PI*k);F.hips.position.y=1-.35*Math.sin(Math.PI*k*.5)}
+      F.root.rotation.x=-1.45*k;F.root.position.y=e.y+.2*k;F.aL.sh.rotation.z=-1.2*k;F.aR.sh.rotation.z=1.2*k}
     else if(e.state==='flee')poseWalk(F,4.5,dt);
-    else if(e.state==='fight'){poseStance(F,t,dt,sp);poseCombat(F,1,e.a,e.blocking);if(e.hitT>0){F.spine.rotation.x=-.45*e.hitT/.35;F.head.rotation.x=-.4}if(e.stun>0){F.spine.rotation.z=Math.sin(t*20)*.1;F.head.rotation.z=Math.sin(t*14)*.2}}
+    else if(e.state==='fight'){poseStance(F,t,dt,sp);poseCombat(F,1,e.a,e.blocking);if(e.hitT>0){const k=sm(clamp(e.hitT/(e.hit0||.35),0,1)),sd=e.reSide||1;
+        switch(e.re){
+          case'head':F.head.rotation.x=-.6*k;F.head.rotation.z=.4*k*sd;F.spine.rotation.x=-.3*k;F.spine.rotation.z=.25*k*sd;break;
+          case'body':F.spine.rotation.x=.6*k;F.hips.position.y-=.08*k;F.aL.sh.rotation.x=lerp(F.aL.sh.rotation.x,-.5,k);F.aR.sh.rotation.x=lerp(F.aR.sh.rotation.x,-.5,k);F.head.rotation.x=.3*k;break;
+          case'leg':F.lR.kn.rotation.x+=1.1*k;F.lL.kn.rotation.x+=.3*k;F.hips.position.y-=.2*k;F.hips.rotation.z=.22*k*sd;F.spine.rotation.z=-.2*k*sd;break;
+          case'down':F.hips.position.y-=.5*k;F.lL.kn.rotation.x+=1.4*k;F.lR.kn.rotation.x+=1.4*k;F.lL.th.rotation.x-=.7*k;F.lR.th.rotation.x-=.5*k;F.spine.rotation.x=.55*k;F.head.rotation.x=.3*k;break;
+          default:F.spine.rotation.x=-.15*k}}
+      if(e.slow>0&&!(e.hitT>0)){F.lR.kn.rotation.x+=.25;F.hips.rotation.z=.06}if(e.stun>0){F.spine.rotation.z=Math.sin(t*20)*.1;F.head.rotation.z=Math.sin(t*14)*.2}}
     else poseStance(F,t,dt,0)}
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].state==='gone')enemies.splice(i,1)}
 
@@ -278,12 +342,13 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&shopOpen)closeShop()});
 
 /* ---------- entrada ---------- */
 addEventListener('keydown',e=>{if(!SB.started||e.repeat)return;
-  if(e.code==='KeyJ')attack('p');if(e.code==='KeyK')attack('k');
+  if(e.code==='KeyJ')attack('p');if(e.code==='KeyK')kPress();
   const n=+e.key;if(n>=1&&n<=6&&!P.car)select(ORDER[n-1]);
   if(e.code==='KeyL'){PA.block=true;PA.blockT=now()}
   if(e.code==='KeyR')dodge()});
-addEventListener('keyup',e=>{if(e.code==='KeyL')PA.block=false});
-addEventListener('mousedown',e=>{if(!SB.started||SB.TOUCH)return;if(document.pointerLockElement){if(e.button===0)attack('p');if(e.button===2)attack('k')}});
+addEventListener('keyup',e=>{if(e.code==='KeyL')PA.block=false;if(e.code==='KeyK')kRelease()});
+addEventListener('mousedown',e=>{if(!SB.started||SB.TOUCH)return;if(document.pointerLockElement){if(e.button===0)attack('p');if(e.button===2)kPress()}});
+addEventListener('mouseup',e=>{if(e.button===2)kRelease()});
 addEventListener('contextmenu',e=>{if(document.pointerLockElement)e.preventDefault()});
 addEventListener('wheel',e=>{if(SB.started&&!P.car&&document.pointerLockElement)cycle(e.deltaY>0?1:-1)},{passive:true});
 SB.HOOKS.interact.push(code=>{if(Math.hypot(P.x-SHOP.x,P.z-(SHOP.z+3))<4){shopOpen?closeShop():openShop();return true}return false});
@@ -293,6 +358,9 @@ SB.HOOKS.post.push((dt,carNear)=>{const t=now();equipVisual();
   const S=stats(),ranged=S.sel==='paint'||S.sel==='taser';
   const fighting=t-PA.lastFight<4||PA.block||enemies.some(e=>e.state==='fight'&&Math.hypot(e.x-P.x,e.z-P.z)<6);
   PA.guard=lerp(PA.guard,fighting&&!ranged&&S.sel==='fists'?1:0,Math.min(1,dt*8));
+  if(PA.kDown!=null&&!PA.axeDone&&now()-PA.kDown>.3){PA.axeDone=true;attack('axe')}
+  if(techT&&now()-techT>1.3){tech.style.opacity=0;techT=0}
+  { const nt=(!P.car&&!ranged&&S.sel==='fists'&&P.speedNow<4.6)?nearTarget(5.5):null; PA.lock=nt&&(fighting||nt.d<2.6)?nt.T:null; P.lockFace=PA.lock?Math.atan2(PA.lock.x-P.x,PA.lock.z-P.z):null; P.lockPt=PA.lock?{x:PA.lock.x,z:PA.lock.z}:null; }
   updateFX(dt);updateDodge(dt);if(PA.freeze>0){PA.freeze-=dt}else if(PA.a){PA.a.u+=dt/PA.a.d;if(!PA.a.hit&&PA.a.u>=(ATK[PA.a.name]?.hit??1)){PA.a.hit=true;landHit(PA.a)}if(PA.a.u>=1)PA.a=null}
   P.moveMul=PA.dg?0:PA.a&&PA.a.name==='knee'?.9:PA.a&&PA.a.name!=='shoot'?.25:(PA.block?.35:1);
   if(ranged&&(t-PA.lastFight<2))P.face=SB.cam.yaw+Math.PI;

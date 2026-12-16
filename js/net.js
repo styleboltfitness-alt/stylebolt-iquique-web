@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · v2.0 · MULTIJUGADOR
+// STYLE.BOLT: Iquique · net.js 1.3 (juego 3.3.0) · MULTIJUGADOR
 // Usa el canal en tiempo real del propio artifact (capability "room"): sin servidor ni cuentas extra.
 // Cada sala es un room con nombre ("sb-xxxxxx"). Todo viaja por presencia (estado absoluto ~10 veces por segundo):
 // posición, look del personaje, auto que maneja, pasajero, misión en equipo (la publica el anfitrión), emotes.
@@ -89,11 +89,20 @@ function lobbyChange(ch) {
 }
 
 /* ---------------- envío de mi estado ---------------- */
+// v3.3: golpes y patadas visibles para los demás jugadores (solo animación, sin daño entre jugadores)
+function netAtk() { const C = SB.combat; if (!C || !C.PA) return 0; const A = C.PA; const a = A.a && A.a.name !== 'shoot' && A.a.name !== 'dodge' ? A.a : null;
+  if (!a && A.guard < .3 && !A.block) return 0; return [a ? a.name : '', a ? Math.round(a.u * 100) / 100 : 0, Math.round((A.guard || 0) * 10) / 10, A.block ? 1 : 0]; }
+function recvAtk(R, at) { if (!Array.isArray(at)) { R.atk = null; R.gd = 0; R.bl = 0; return; } const ATK = SB.fighter && SB.fighter.ATK, nm = typeof at[0] === 'string' ? at[0] : '';
+  R.gd = Math.max(0, Math.min(1, num(at[2]))); R.bl = at[3] ? 1 : 0;
+  if (nm && ATK && ATK[nm]) { const u = Math.max(0, Math.min(1, num(at[1]))); if (!R.atk || R.atk.name !== nm || u < R.atk.u - .3) R.atk = { name: nm, u, d: ATK[nm].d }; } else R.atk = null; }
+function poseAtk(R, dt) { const F = SB.fighter; if (!F || (!R.atk && !R.gd && !R.bl)) return; if (R.atk) { R.atk.u += dt / R.atk.d; if (R.atk.u >= 1) R.atk = null; }
+  try { F.poseCombat(R.av, R.gd || 0, R.atk, !!R.bl); } catch (_) {} }
+
 function send(force) {
   if (!ME.R) return; const P = SB.player, c = P.car, t = performance.now();
   const nP = ME.R ? ME.R.peers().length : 1; if (!force && t - sendT < RATE * Math.max(1, nP / 6)) return; sendT = t;
   const st = { v: 1, n: clean(L().name), lk: packLook(L()), since: ME.since, hp: Math.round(num(P.hp, 100)),
-    p: [r2(P.x), r2(P.y), r2(P.z), r2(P.face)], s: r2(num(P.speedNow)), cr: P.crouch ? 1 : 0,
+    p: [r2(P.x), r2(P.y), r2(P.z), r2(P.face)], s: r2(num(P.speedNow)), cr: P.crouch ? 1 : 0, at: netAtk(),
     c: c ? [c.model, c.bodyC | 0, c.accC | 0, r2(c.x), r2(c.z), r2(c.h), r2(c.speed), c.taxi ? 1 : 0] : 0,
     r: ride ? ride.peer : 0, e: emote, d: myDone };
   for (const f of SB.HOOKS.netOut || []) try { f(st); } catch (_) {}
@@ -125,7 +134,7 @@ function roomChange(ch) {
     if (R.lookKey !== lookKey) { if (R.av) { R.av.root.parent.remove(R.av.root); } R.av = SB.buildGoku(unpackLook(pr.lk), { noShadow: LOW }); R.lookKey = lookKey; }
     const host = hostPeer(), isH = host && host.peer === p.peer;
     if (R.name !== name || R.isH !== isH) { if (R.tag) R.tag.parent && R.tag.parent.remove(R.tag); R.tag = tagSprite(name, isH); SB.scene.add(R.tag); R.name = name; R.isH = isH; }
-    R.tx = num(pr.p[0]); R.ty = num(pr.p[1]); R.tz = num(pr.p[2]); R.tf = num(pr.p[3]); R.sp = num(pr.s); R.cr = pr.cr ? 1 : 0; R.hp = num(pr.hp, 100);
+    R.tx = num(pr.p[0]); R.ty = num(pr.p[1]); R.tz = num(pr.p[2]); R.tf = num(pr.p[3]); R.sp = num(pr.s); R.cr = pr.cr ? 1 : 0; recvAtk(R, pr.at); R.hp = num(pr.hp, 100);
     for (const f of SB.HOOKS.netIn || []) try { f(R, pr); } catch (_) {}
     R.rideOn = typeof pr.r === 'string' ? pr.r : 0; R.done = typeof pr.d === 'string' ? pr.d : null;
     const c = Array.isArray(pr.c) && SB.CAR_MODELS[pr.c[0]] ? pr.c : null;
@@ -211,7 +220,7 @@ SB.HOOKS.world.push((dt, t) => {
     const inCar = !!R.car || !!R.rideOn;
     if (R.car) { const fc = Math.hypot(R.tcx - R.cx, R.tcz - R.cz) > 40; R.cx = fc ? R.tcx : R.cx + (R.tcx - R.cx) * k; R.cz = fc ? R.tcz : R.cz + (R.tcz - R.cz) * k; R.ch += SB.angDiff(R.tch, R.ch) * k;
       R.car.position.set(R.cx, SB.groundAt(R.cx, R.cz), R.cz); R.car.rotation.y = R.ch; }
-    if (R.av) { const d2 = (R.x - cam.x) ** 2 + (R.z - cam.z) ** 2, vis = (LOW ? 220 : 400) ** 2; R.av.root.visible = !inCar && d2 < vis; if (R.av.root.visible) { R.av.root.position.set(R.x, R.y, R.z); R.av.root.rotation.y = R.f; if (d2 < 160 * 160) SB.animGoku(R.av, dt, { speed: R.sp, crouch: R.cr, air: false, turn: 0, t, flinch: 0 }); } }
+    if (R.av) { const d2 = (R.x - cam.x) ** 2 + (R.z - cam.z) ** 2, vis = (LOW ? 220 : 400) ** 2; R.av.root.visible = !inCar && d2 < vis; if (R.av.root.visible) { R.av.root.position.set(R.x, R.y, R.z); R.av.root.rotation.y = R.f; if (d2 < 160 * 160) SB.animGoku(R.av, dt, { speed: R.sp, crouch: R.cr, air: false, turn: 0, t, flinch: 0 }); poseAtk(R, dt); } }
     if (R.tag) { const hx = R.car ? R.cx : R.x, hz = R.car ? R.cz : R.z, hy = R.car ? R.car.position.y + 2.2 : R.y + 2.15; R.tag.position.set(hx, hy, hz); const d = Math.hypot(hx - cam.x, hz - cam.z); const s = Math.max(1, d / 14); R.tag.scale.set(1.4 * s, .35 * s, 1); R.tag.visible = d < 600; }
   }
 });
