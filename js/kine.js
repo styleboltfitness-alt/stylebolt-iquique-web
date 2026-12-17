@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · kine.js 2.0 (juego 3.4.0) · EL KINE TOSTADO
+// STYLE.BOLT: Iquique · kine.js 2.1 (juego 3.4.0-beta.8: carro en el Paseo Baquedano real) · EL KINE TOSTADO
 // 3.4: faro visible de lejos + icono en el mapa y primer lugar del GPS, oferta de encargo al llegar (Aceptar / Ahora no)
 // y tercer encargo "Ruta de la pausa activa" (3 entregas con consejo de kine en cada una).
 // Vendedor ambulante de pan tostado en el Paseo Baquedano, vestido con ambo de kinesiólogo.
@@ -14,7 +14,7 @@ const ST = () => { const s = C.stats(); s.npc ??= {}; s.npc.kine ??= { t: 0, m1:
 const nm = () => SB.getLook().name || 'Goku';
 
 /* ======================= LUGAR ======================= */
-const CX = -54.6, CZ = 122;                 // carro (lado poniente del paseo, cerca de Plaza Prat)
+const CX = SB.centro && SB.centro.blocks.length ? 32.6 : -54.6, CZ = SB.centro && SB.centro.blocks.length ? 132 : 122; // carro (lado poniente del Paseo Baquedano real, cerca de Plaza Prat)
 const GY = SB.groundAt(CX, CZ);
 const KX = CX - 1.05, KZ = CZ;              // donde está parado el Kine (detrás del carro, mirando al oriente)
 const FACE_CART = Math.PI / 2;

@@ -1,7 +1,8 @@
-// STYLE.BOLT: Iquique · v2.5 · CALLES CON VIDA
+// STYLE.BOLT: Iquique · street.js 1.2 (juego 3.4.0-beta.8) · CALLES CON VIDA
 // Mobiliario urbano en las veredas (árboles con alcorque, basureros, bolardos, bancas, paraderos con techo),
 // tapas de alcantarilla y sumideros en el asfalto, y autos estacionados junto a la solera.
 // Todo con InstancedMesh (pocas llamadas de dibujo) y colisiones simples para que no se atraviesen.
+// v3.4.0-beta.8: también mobiliario, faroles y autos estacionados en las calles reales del centro (OpenStreetMap)
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
 await new Promise(r => { const w = () => { if (SB.blocks && SB.blocks.size && SB.mapRoads.length && SB.nico) r(); else setTimeout(w, 300); }; w(); });
 const { THREE } = SB;
@@ -58,6 +59,43 @@ for (const b of SB.blocks.values()) {
   }
 }
 
+// ---------- centro histórico real (calles de OpenStreetMap): mobiliario por cada vereda ----------
+const CD = window.SB_CENTRO_DATA, CEN = SB.centro && SB.centro.blocks.length ? SB.centro : null;
+L.lamp = [];
+if (CD && CEN) {
+  const offP = (P, i, o) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; return [-dz / l * o, dx / l * o, dx / l, dz / l]; };
+  const nearOther = (s, x, z) => CD.streets.some(t => t !== s && t.n !== s.n && t.pts.some((p, i) => { if (i === 0) return false; const a = t.pts[i - 1]; const ex = p[0] - a[0], ez = p[1] - a[1], L2 = ex * ex + ez * ez || 1; const u = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / L2)); return Math.hypot(a[0] + ex * u - x, a[1] + ez * u - z) < t.w / 2 + 5.5; }));
+  const along = (P, step, fn) => { let acc = step * rnd(); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); while (acc < l) { const t = acc / l; fn(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / l, (b[1] - a[1]) / l); acc += step * (.8 + .4 * rnd()); } acc -= l; } };
+  for (const s of CD.streets) {
+    const P = s.pts;
+    if (s.k === 'car') {
+      for (const sd of [-1, 1]) {
+        // árboles, basureros, bancas en la vereda (a 0,9 m de la solera)
+        along(P, 13, (x, z, dx, dz) => { const nx = -dz * sd, nz = dx * sd, o = s.w / 2 + .9, px = x + nx * o, pz = z + nz * o; if (SB.cenTopAt(px, pz) === null || nearOther(s, px, pz)) return;
+          const y = SB.cenTopAt(px, pz), k = rnd(), ry = Math.atan2(dx, dz);
+          if (k < .42) { if (free(px, pz, 1.2)) { L.tree.push([px, y, pz, rr(.8, 1.15), rnd() * 6.28]); L.grate.push([px, y, pz, 1, ry]); SB.addColC(px, pz, .5, .5); } }
+          else if (k < .55) { if (free(px, pz, .6)) { L.bin.push([px, y, pz, 1, ry]); SB.addColC(px, pz, .55, .55); } }
+          else if (k < .6) { if (free(px, pz, 1.2)) { L.bench.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, 1, 1); } } });
+        // faroles cada ~30 m, alternados
+        along(P, 30, (x, z, dx, dz) => { const nx = -dz * sd, nz = dx * sd, o = s.w / 2 + .45, px = x + nx * o, pz = z + nz * o; const y = SB.cenTopAt(px, pz); if (y === null || nearOther(s, px, pz) || !free(px, pz, .5)) return; L.lamp.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3); });
+      }
+      // tapas y sumideros
+      along(P, 38, (x, z, dx, dz) => { L.man.push([x + dx * rr(-2, 2), SB.groundAt(x, z), z, 1, 0]); for (const sd of [-1, 1]) { const px = x - dz * sd * (s.w / 2 - .25), pz = z + dx * sd * (s.w / 2 - .25); L.drain.push([px, SB.groundAt(px, pz), pz, 1, Math.atan2(dx, dz)]); } });
+      // autos estacionados a la derecha de las calles de un sentido
+      if (s.ow) along(P, 11, (x, z, dx, dz) => { if (rnd() < .45) return; const o = s.w / 2 - 1.1, px = x - dz * o, pz = z + dx * o; if (nearOther(s, px, pz)) return;
+        const p = { x: px, z: pz }; if (SB.collide(p, 1.3) || !FAR_POI(px, pz)) return;
+        const mk = pick(['sedan', 'sedan', 'hatch', 'hatch', 'suv', 'pickup']), colr = pick([0xd8d8d8, 0x1d1d1f, 0x8a8f96, 0xf2f2ee, 0x7a1515, 0x1f3b63, 0x3e4a3c, 0xb7a68b]);
+        (L.car[mk] ||= []).push([px, SB.groundAt(px, pz), pz, 1, Math.atan2(dx, dz) + (rnd() < .1 ? Math.PI : 0), colr]);
+        const M = SB.CAR_MODELS[mk]; SB.addColC(px, pz, 2.2, 2.2); SB.addColC(px + dx * 1.3, pz + dz * 1.3, 1.6, 1.6); SB.addColC(px - dx * 1.3, pz - dz * 1.3, 1.6, 1.6); });
+    } else {
+      // paseos peatonales: faroles ornamentales y bancas a ambos lados
+      for (const sd of [-1, 1]) along(P, s.k === 'baq' ? 24 : 20, (x, z, dx, dz) => { const nx = -dz * sd, nz = dx * sd, o = s.k === 'baq' ? 4.6 : s.w / 2 - 1, px = x + nx * o, pz = z + nz * o; if (!free(px, pz, .6)) return; const y = SB.groundAt(px, pz);
+        L.lamp.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3);
+        if (rnd() < .45) { const bx = px + dx * 3, bz = pz + dz * 3; if (free(bx, bz, 1)) { L.bench.push([bx, y, bz, 1, Math.atan2(-nx, -nz)]); SB.addColC(bx, bz, 1, 1); } } });
+    }
+  }
+  console.info('[street] centro real', { faroles: L.lamp.length });
+}
 // ---------- geometrías ----------
 const G = {};
 G.trunk = new THREE.CylinderGeometry(.11, .17, 3.4, 7).translate(0, 1.7, 0);
@@ -94,7 +132,12 @@ function fuse(parts) { const gs = parts.map(([g, c, m]) => { const q = paint(g, 
   for (const g of gs) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
   const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3)); r.setAttribute('color', new THREE.BufferAttribute(C, 3)); return r; }
 const T = (x, y, z, ry = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1));
+G.lampPole = new THREE.CylinderGeometry(.07, .11, 4.6, 8).translate(0, 2.3, 0);
+G.lampArm = new THREE.BoxGeometry(.07, .07, .9).translate(0, 4.55, .42);
+G.lampHead = new THREE.CylinderGeometry(.16, .26, .3, 10).translate(0, 4.45, .86);
+G.lampBase = new THREE.CylinderGeometry(.18, .22, .5, 8).translate(0, .25, 0);
 const TYPES = {
+  lamp: { geo: fuse([[G.lampPole, 0x1d2022], [G.lampArm, 0x1d2022], [G.lampHead, 0x22262a], [G.lampBase, 0x1d2022]]), list: L.lamp },
   tree: { geo: fuse([[G.trunk, 0x5a4632], [G.crown, 0xffffff], [G.grate, 0x2a2a2a]]), list: L.tree, sc: true, tint: true },
   bin: { geo: fuse([[G.binBody, 0x1f4a33], [G.binLid, 0x222428]]), list: L.bin },
   bol: { geo: fuse([[G.bol, 0x2c2f33]]), list: L.bol },

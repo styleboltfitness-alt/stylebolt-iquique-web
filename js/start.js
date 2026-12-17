@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · start.js 1.2 (v3.4) · inicio de sesión
+// STYLE.BOLT: Iquique · start.js 1.3 (v3.4.0-beta.8) · inicio de sesión
 // Punto de aparición elegible, amanecer progresivo, condiciones distintas cada sesión
 // y creador de personaje (hombre/mujer, peinado, piel, ropa y colores) guardado en este navegador.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -13,7 +13,7 @@ const SPAWNS = [
   { id: 'auto', n: 'Donde quedé', d: 'Retoma la partida en el punto exacto donde la guardaste.', f: () => null },
   { id: 'plaza', n: 'Plaza Prat', z: 'Centro histórico', d: 'La Torre del Reloj, el Teatro Municipal y el Casino Español. El corazón de Iquique.', f: () => [18, 40, Math.PI] },
   { id: 'kine', n: 'Paseo Baquedano', z: 'Barrio histórico', d: 'Casonas de madera y la vereda de tablas. Aquí atiende El Kine Tostado con su carro.', f: () => { const k = SB.kine; return k ? [k.CX + 4, k.CZ + 3, Math.atan2(-4, -3)] : [-50, 125, 0]; } },
-  { id: 'centro', n: 'Centro comercial', z: 'Amunátegui con Thompson', d: 'Calles con tiendas, semáforos, micros y colectivos. Ideal para salir manejando.', f: () => [141.5, 100, 0] },
+  { id: 'centro', n: 'Centro comercial', z: 'Thompson con Patricio Lynch', d: 'Calles reales del centro con tiendas, micros y colectivos. Ideal para salir manejando.', f: () => SB.centro && SB.centro.blocks.length ? [150, 75, Math.PI / 2] : [141.5, 100, 0] },
   { id: 'muelle', n: 'Muelle Prat', z: 'Costanera norte', d: 'Frente a la bahía, junto al muelle de pasajeros y los lobos marinos.', f: () => [-700, -475, -Math.PI / 2] },
   { id: 'zofri', n: 'Mall ZOFRI', z: 'Zona Franca', d: 'El gran centro comercial de la Zona Franca. Tienda de equipo y estacionamientos.', f: () => [1300, -1700, Math.PI] },
   { id: 'term', n: 'Terminal Rodoviario', z: 'Centro norte', d: 'Buses que llegan y salen de la ciudad. Buen punto para misiones de reparto.', f: () => { const p = SB.POIS.find(p => p.n === 'Terminal Rodoviario'); return p ? [p.x, -650, Math.PI] : null; } },

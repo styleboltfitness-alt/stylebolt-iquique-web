@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · pbr.js 1.2 (juego 3.4.0) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 1.3 (juego 3.4.0-beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
@@ -71,7 +71,7 @@ function inject(mat, kind) {
 }
 if (P.ok) {
   const M = window.SB_MAT;
-  inject(M.road, 'road'); inject(M.slab, 'slab'); inject(M.terrain, 'terrain');
+  inject(M.road, 'road'); inject(M.slab, 'slab'); inject(M.slab2, 'slab'); inject(M.terrain, 'terrain');
   if (SB.Q !== 'baja') for (const b of M.bld) if (b.isMeshStandardMaterial) inject(b, 'bld');
 }
 try { const SU = window.SB_MAT.seaU; if (SU) { SU.wN.value = await load('tex/agua_n.webp', false); SU.wOn.value = 1; } } catch (e) { console.warn('pbr: agua', e); }

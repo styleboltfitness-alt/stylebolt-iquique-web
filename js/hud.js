@@ -1,4 +1,6 @@
-// hud.js 1.0 (juego 3.4.0) · PANTALLA ORDENADA EN CELULAR
+// hud.js 1.1 (juego 3.4.0-beta.8) · PANTALLA ORDENADA EN CELULAR
+// 1.1: celular en HORIZONTAL como modo principal: minimapa arriba a la izquierda, objetivos compactos al lado,
+//      zona del pulgar izquierdo libre (con guía del joystick), calidad como ⚙; en vertical, aviso para girar el teléfono.
 // En celular vertical cada elemento tiene su zona fija y nada se encima:
 //  arriba   : MISIONES · MULTI · dinero | calidad · reloj · calle | HORA y MAPA en columna a la derecha
 //  objetivo : un solo bloque a la izquierda (entrega + GPS, o encargo del Kine, o historia; la historia se
@@ -25,14 +27,36 @@ body.hudP #prompt{bottom:auto!important;top:50%!important;max-width:min(300px,76
 body.hudP #bKick{bottom:calc(${BOT} + 160px)!important;right:calc(${R} + 88px)!important;left:auto!important}
 body.hudP.driving #speed{left:calc(${L} + 156px)!important;right:auto!important;bottom:calc(${BOT} + 6px)!important;font-size:38px!important}
 body.driving #bCrouch,body.driving #bWeap,body.driving #bTalk,body.driving #bBlock,body.driving #bDodge,body.driving #bPunch,body.driving #bKick{display:none!important}
-body.hudL #zone{top:52%!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;text-align:center!important;font-size:28px!important;max-width:52vw!important;width:max-content}
+body.hudL #zone{top:37%!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;text-align:center!important;font-size:20px!important;max-width:52vw!important;width:max-content}
 body.hudL #fps{display:none!important}
 body.hudL #clk{top:calc(${S} + 42px)!important}
-body.hudL #street{left:calc(${L} + 206px)!important;bottom:calc(${BOT} + 2px)!important}
+body.hudL #street{left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(${BOT} + 2px)!important;top:auto!important;white-space:nowrap}
+body.hudL #mini{top:${S}!important;bottom:auto!important;left:${L}!important;width:124px!important;height:124px!important;pointer-events:none}
+body.hudL #qLv{top:calc(${S} + 130px)!important;bottom:auto!important;width:124px!important;font-size:12px!important}
+body.hudL #vit{top:calc(${S} + 150px)!important;bottom:auto!important;width:124px!important}
+body.hudL .hudObjL{left:calc(${L} + 136px)!important;right:auto!important;transform:none!important;max-width:min(300px,calc(100vw - 560px))!important;min-width:0!important;white-space:normal!important;text-align:left!important;box-sizing:border-box}
+body.hudL #mis.hudObjL{padding:4px 10px!important}body.hudL #misT{font-size:15px!important}body.hudL #misS{font-size:12px!important}
+body.hudL #gps.hudObjL{font-size:12px!important;padding:4px 8px!important}
+body.hudL #bQ{top:${S}!important;bottom:auto!important;left:auto!important;right:calc(${R} + 316px)!important;transform:none!important;width:40px!important;height:40px!important;min-height:0!important;padding:0!important;font-size:0!important;display:flex;align-items:center;justify-content:center}
+body.hudL #bQ::after{content:'⚙';font-size:20px}
+#joyGhost{position:absolute;left:calc(${L} + 46px);bottom:calc(${BOT} + 26px);width:120px;height:120px;border-radius:50%;border:2px dashed rgba(255,255,255,.28);pointer-events:none;display:none;font:600 11px "Barlow Condensed",sans-serif;color:rgba(255,255,255,.5);text-align:center;line-height:120px;letter-spacing:.08em}
+body.hudL #joyGhost{display:block}body.hudL.joyOn #joyGhost{display:none}
+#rotHint{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,8,12,.72);pointer-events:auto}
+#rotHint div{background:rgba(14,16,20,.96);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:18px 20px;max-width:300px;text-align:center;color:#fff;font:500 15px system-ui,sans-serif}
+#rotHint b{display:block;font:400 26px Anton,Impact,sans-serif;letter-spacing:.03em;margin:6px 0}
+#rotHint .ic{font-size:44px;display:inline-block;animation:sbRot 1.8s ease-in-out infinite}
+@keyframes sbRot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#rotHint button{margin-top:12px;background:none;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:6px;padding:8px 14px;font:600 14px system-ui,sans-serif}
 body.hudL.driving #speed{right:calc(${R} + 156px)!important;left:auto!important;bottom:calc(${BOT} + 4px)!important;font-size:38px!important}
 body.hudL #qTrack.hudHide,body.hudP #qTrack.hudHide{display:none!important}
 `;
 document.head.appendChild(css);
+const ghost = document.createElement('div'); ghost.id = 'joyGhost'; ghost.textContent = 'MOVER'; (document.getElementById('hud') || document.body).appendChild(ghost);
+const rot = document.createElement('div'); rot.id = 'rotHint';
+rot.innerHTML = '<div><span class="ic">📱</span><b>GIRA EL CELULAR</b>En horizontal tienes más pantalla, el joystick a la izquierda y los botones a la derecha.<br><button type="button">Seguir en vertical</button></div>';
+document.body.appendChild(rot);
+let rotOff = false; try { rotOff = sessionStorage.getItem('sb_rot_off') === '1'; } catch (_) {}
+rot.querySelector('button').addEventListener('click', () => { rotOff = true; try { sessionStorage.setItem('sb_rot_off', '1'); } catch (_) {} rot.style.display = 'none'; });
 const $ = id => document.getElementById(id);
 const shown = e => e && getComputedStyle(e).display !== 'none' && e.offsetHeight > 4;
 const OBJ = ['mis', 'kineHud', 'gps', 'qTrack'];
@@ -40,20 +64,22 @@ function tick() {
   const port = SB.TOUCH && innerHeight > innerWidth;
   B.classList.toggle('hudP', port); B.classList.toggle('hudL', SB.TOUCH && !port);
   B.classList.toggle('driving', !!P.car);
+  B.classList.toggle('joyOn', !!(SB.joy && SB.joy.id !== null));
+  rot.style.display = SB.TOUCH && port && SB.started && !rotOff && !SB.mapOpen ? 'flex' : 'none';
   // historia: solo cuando no hay otro objetivo y no vas manejando (en celular)
   const q = $('qTrack');
   if (q) { const other = ['mis', 'kineHud', 'gps'].some(id => { const e = $(id); return e && e.style.display !== 'none' && getComputedStyle(e).display !== 'none'; }); q.classList.toggle('hudHide', SB.TOUCH && (other || !!P.car)); }
   // objetivos apilados uno bajo otro, a la izquierda, bajo la barra superior
   if (SB.TOUCH) {
-    let y = 0; const top0 = port ? 96 : 52;
+    let y = 0; const top0 = port ? 96 : 0;
     for (const id of OBJ) {
-      const e = $(id); if (!e) continue; e.classList.toggle('hudObj', port);
+      const e = $(id); if (!e) continue; e.classList.toggle('hudObj', port); e.classList.toggle('hudObjL', !port && id !== 'qTrack');
       if (!port && id === 'qTrack') continue; // en horizontal la historia queda a la izquierda
       if (!shown(e)) continue;
       e.style.setProperty('top', `calc(max(10px,env(safe-area-inset-top)) + ${top0 + y}px)`, 'important'); e.style.setProperty('bottom', 'auto', 'important');
       y += e.offsetHeight + 6;
     }
-  } else for (const id of OBJ) { const e = $(id); if (e && e.classList.contains('hudObj')) { e.classList.remove('hudObj'); e.style.removeProperty('top'); e.style.removeProperty('bottom'); } }
+  } else for (const id of OBJ) { const e = $(id); if (e && (e.classList.contains('hudObj') || e.classList.contains('hudObjL'))) { e.classList.remove('hudObj', 'hudObjL'); e.style.removeProperty('top'); e.style.removeProperty('bottom'); } }
 }
 SB.HOOKS.world.push(() => {
   const pr = $('prompt'); if (pr && P.car && pr.style.display !== 'none' && /Subir al auto/.test(pr.textContent)) pr.style.display = 'none'; // al manejar no se ofrece subir a otro auto

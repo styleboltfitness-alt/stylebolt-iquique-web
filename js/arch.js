@@ -1,4 +1,6 @@
-// arch.js 1.1 (juego 3.4.0) · ARQUITECTURA CON DETALLE REAL
+// arch.js 1.2 (juego 3.4.0) · ARQUITECTURA CON DETALLE REAL
+// 1.2: también sobre las huellas reales del centro (SB.centro.bld, muros en cualquier ángulo): marcos, puertas,
+//      letreros, corredores georgianos del Paseo Baquedano y cornisas por muro.
 // Sobre los edificios existentes (lista SB.bld, mismas cajas y mismas colisiones) agrega geometría de verdad:
 //  · marcos de ventana con alféizar, alineados a la grilla de ventanas del shader (3,4 m × 3,3 m)
 //  · balcones con losa y baranda en torres y edificios residenciales altos
@@ -123,9 +125,58 @@ const pos = (f, u, y, out = 0) => { const o = f.s === 'pz' || f.s === 'px' ? 1 :
 const bldIdx = new Map();
 SB.bld.forEach((b, i) => { const k = Math.floor(b[0] / CH) + ',' + Math.floor(b[2] / CH); (bldIdx.get(k) || bldIdx.set(k, []).get(k)).push(i); });
 
-function plan(list) { // lista de instancias por tipo para un trozo
-  const P = { frame: [], frameDark: [], slab: [], rail: [], glass: [], door: [], leaf: [], step: [], lamp: [], sign: [], signFace: [], gal: [], galRail: [] };
+// ---------- centro real: muros de huella libre ----------
+const CEN = SB.centro && SB.centro.bld && SB.centro.bld.length ? SB.centro : null;
+const cIdx = new Map();
+if (CEN) CEN.bld.forEach((b, i) => {
+  let cx = 0, cz = 0; for (const q of b.p) { cx += q[0]; cz += q[1]; } cx /= b.p.length; cz /= b.p.length;
+  const k = Math.floor(cx / CH) + ',' + Math.floor(cz / CH); (cIdx.get(k) || cIdx.set(k, []).get(k)).push(i);
+  // muros que dan a la calle (el punto de afuera cae en calzada, o no choca con otro edificio)
+  b.walls = [];
+  for (let j = 0; j < b.p.length; j++) {
+    const a = b.p[j], c = b.p[(j + 1) % b.p.length], dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < 2.4) continue;
+    const nx = dz / L, nz = -dx / L, mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2;
+    const out1 = SB.cenTopAt(mx + nx * 1.2, mz + nz * 1.2), out2 = SB.cenTopAt(mx + nx * 4.2, mz + nz * 4.2);
+    const own = SB.collide({ x: mx + nx * .9, z: mz + nz * .9 }, .45);
+    b.walls.push({ a, c, L, nx, nz, ry: Math.atan2(nx, nz), street: !own && (out1 === null || out2 === null) });
+  }
+});
+const STYI = { geo: 1, hist: 2, mod: 3, res: 0 };
+function planC(list, P) {
   for (const bi of list) {
+    const b = CEN.bld[bi], g0 = b.g0, H = b.yT - g0, com = b.com, sty = STYI[b.s] || 0;
+    const geo = sty === 1, bw = geo ? 2.7 : (sty === 3 ? 3.1 : 3.4), fh = b.s === 'geo' ? 4.1 : b.s === 'hist' ? 3.9 : b.s === 'mod' ? 3.15 : 3;
+    const WX0 = geo ? .3 : .2, WX1 = geo ? .7 : .8, WY0 = geo ? .14 : .3, WY1 = geo ? .9 : .85, off = com ? 1.2 : 0, thr = com ? 4.4 : .9;
+    const sx = (WX1 - WX0) * bw / WW, sy = (WY1 - WY0) * fh / WH, dark = sty === 3 && hq(bi, 3.3) < .55;
+    const tower = sty === 3 && H > 20;
+    for (const w of b.walls) {
+      if (!w.street) continue;
+      const n = Math.floor(w.L / bw); if (n < 1) continue; const m0 = (w.L - n * bw) / 2;
+      const at = (u, y, out = 0) => [w.a[0] + (w.c[0] - w.a[0]) * u / w.L + w.nx * out, y, w.a[1] + (w.c[1] - w.a[1]) * u / w.L + w.nz * out];
+      const doorK = !com ? Math.floor(n / 2) : -1;
+      for (let k = 0; k < n; k++) {
+        const u = m0 + (k + .5) * bw;
+        for (let m = 0; m < 40; m++) {
+          const yb = off + (m + WY0) * fh, yt = off + (m + WY1) * fh; if (yt > H - 1.1 + .05) break; if (yb < thr - .02) continue;
+          if (m === 0 && k === doorK) continue;
+          (dark ? P.frameDarkS : P.frameS).push([...at(u, g0 + off + (m + (WY0 + WY1) / 2) * fh), w.ry, sx, sy]);
+          if (tower && m >= 2 && hq(bi * 7 + k, m) < .3) { const yf = g0 + off + m * fh + .1; P.slab.push([...at(u, yf), w.ry]); P.rail.push([...at(u, yf), w.ry]); }
+        }
+        if (geo && H > fh * 1.6) { P.galS.push([...at(u, g0 + fh), w.ry, bw / 3.4, fh / 3.3]); P.galRailS.push([...at(u, g0 + fh), w.ry, bw / 3.4, 1]); }
+      }
+      if (doorK >= 0) { const u = m0 + (doorK + .5) * bw; P.door.push([...at(u, g0), w.ry]); P.leaf.push([...at(u, g0), w.ry]); P.step.push([...at(u, g0 - .02), w.ry]); if (!geo) P.lamp.push([...at(u + 1.15, g0 + 2.35), w.ry]); }
+      if (com && w.L > 5) {
+        const ns = Math.floor((w.L - 2 * m0) / 4.6);
+        for (let s = 0; s < ns; s++) { const h = hq(s * 3.1 + bi, w.ry * 7); if (h > .62) continue; const u = m0 + (s + .5) * 4.6, y = g0 + 3.95;
+          P.sign.push([...at(u, y), w.ry]); P.signFace.push([...at(u, y, .101), w.ry, Math.floor(hq(s, bi * .13 + 1) * NAMES.length)]); }
+      }
+    }
+  }
+  return P;
+}
+function plan(list) { // lista de instancias por tipo para un trozo
+  const P = { frame: [], frameDark: [], slab: [], rail: [], glass: [], door: [], leaf: [], step: [], lamp: [], sign: [], signFace: [], gal: [], galRail: [], frameS: [], frameDarkS: [], galS: [], galRailS: [] };
+  for (const bi of list || []) {
     const b = SB.bld[bi]; const F4 = facades(b); if (!F4) continue;
     const g0 = b[8], H = b[9] - g0, com = b[10] || 0, thr = com ? 4.4 : .9;
     if (H < 3.5) continue;
@@ -172,26 +223,27 @@ function plan(list) { // lista de instancias por tipo para un trozo
   return P;
 }
 const _o = new THREE.Object3D();
-function inst(geo, mat, arr) {
+function inst(geo, mat, arr, sc) {
   const im = new THREE.InstancedMesh(geo, mat, arr.length);
-  arr.forEach((a, i) => { _o.position.set(a[0], a[1], a[2]); _o.rotation.set(0, a[3], 0); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix); });
+  arr.forEach((a, i) => { _o.position.set(a[0], a[1], a[2]); _o.rotation.set(0, a[3], 0); if (sc) _o.scale.set(a[4] || 1, a[5] || 1, 1); else _o.scale.set(1, 1, 1); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix); });
   im.computeBoundingSphere(); im.castShadow = false; im.receiveShadow = true; im.matrixAutoUpdate = false; return im;
 }
 const chunks = new Map();
-const keys = new Set(bldIdx.keys());
+const keys = new Set([...bldIdx.keys(), ...cIdx.keys()]);
 function build(k) {
-  const P = plan(bldIdx.get(k)); const grp = new THREE.Group(); grp.name = 'arch:' + k; const own = [];
-  for (const t of ['frame', 'frameDark', 'slab', 'rail', 'glass', 'door', 'leaf', 'step', 'lamp', 'sign', 'gal', 'galRail']) {
+  const P = plan(bldIdx.get(k)); if (CEN && cIdx.has(k)) planC(cIdx.get(k), P); const grp = new THREE.Group(); grp.name = 'arch:' + k; const own = [];
+  for (const t of ['frame', 'frameDark', 'slab', 'rail', 'glass', 'door', 'leaf', 'step', 'lamp', 'sign', 'gal', 'galRail', 'frameS', 'frameDarkS', 'galS', 'galRailS']) {
     if (!P[t].length) continue;
-    const geo = t === 'frameDark' ? GEO.frame : GEO[t];
-    const im = inst(geo, MAT[t], P[t]); if (t === 'glass') im.renderOrder = 2; grp.add(im);
+    const sc = t.endsWith('S'), tt = sc ? t.slice(0, -1) : t;
+    const geo = tt === 'frameDark' ? GEO.frame : GEO[tt];
+    const im = inst(geo, MAT[tt], P[t], sc); if (t === 'glass') im.renderOrder = 2; grp.add(im);
   }
   if (P.signFace.length) { // caras con texto: una malla unida por trozo
     const parts = P.signFace.map(a => [signFace(a[4]), new THREE.Matrix4().compose(new THREE.Vector3(a[0], a[1], a[2]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a[3]), new THREE.Vector3(1, 1, 1))]);
     const g = merge(parts, false); own.push(g); const me = new THREE.Mesh(g, MSIGN); me.matrixAutoUpdate = false; grp.add(me);
   }
   grp.matrixAutoUpdate = false; scene.add(grp);
-  const n = { grp, own, P: { f: P.frame.length + P.frameDark.length, b: P.slab.length, d: P.door.length, s: P.sign.length, g: P.gal.length } };
+  const n = { grp, own, P: { f: P.frame.length + P.frameDark.length + P.frameS.length + P.frameDarkS.length, b: P.slab.length, d: P.door.length, s: P.sign.length, g: P.gal.length + P.galS.length } };
   chunks.set(k, n); ST.built++; return n;
 }
 function free(k) { const n = chunks.get(k); if (!n) return; scene.remove(n.grp); n.grp.children.forEach(c => c.isInstancedMesh && c.dispose()); n.own.forEach(g => g.dispose()); chunks.delete(k); ST.freed++; }
@@ -211,6 +263,11 @@ function free(k) { const n = chunks.get(k); if (!n) return; scene.remove(n.grp);
       }
     }
   });
+  if (CEN) CEN.bld.forEach((b, i) => { const H = b.yT - b.g0; if (H < 3.5) return; const ht = b.s === 'geo' || b.s === 'hist' ? .55 : .32, o = b.s === 'geo' ? .32 : .2;
+    for (const w of b.walls) { const mx = (w.a[0] + w.c[0]) / 2 + w.nx * o / 2, mz = (w.a[1] + w.c[1]) / 2 + w.nz * o / 2; corn.push([mx, b.yT - ht / 2, mz, w.L + o * 1.1, ht, o + .02, w.ry, b.c]); }
+    if (H > 7) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of b.p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+      const n = 1 + Math.floor(hq(i, 19) * 2); for (let j = 0; j < n; j++) { const wx = x0 + (x1 - x0) * (.35 + .3 * hq(i, j + 31)), wz = z0 + (z1 - z0) * (.35 + .3 * hq(i, j + 37));
+        if (hq(i, j + 41) < .4) tank.push([wx, b.yT + .75, wz]); else ac.push([wx, b.yT + .35, wz, hq(i, 3) * 3]); } } });
   const cm = new THREE.InstancedMesh(GEO.cornice, MAT.cornice, corn.length);
   corn.forEach((a, i) => { _o.position.set(a[0], a[1], a[2]); _o.rotation.set(0, a[6], 0); _o.scale.set(a[3], a[4], a[5]); _o.updateMatrix(); cm.setMatrixAt(i, _o.matrix); c.set(a[7]); c.offsetHSL(0, -.05, .06); cm.setColorAt(i, c); });
   cm.receiveShadow = true; cm.computeBoundingSphere(); scene.add(cm);
