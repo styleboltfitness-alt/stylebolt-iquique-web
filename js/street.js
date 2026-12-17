@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · street.js 1.2 (juego 3.4.0-beta.8) · CALLES CON VIDA
+// STYLE.BOLT: Iquique · street.js 1.3 (juego 3.4.0-beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
 // Mobiliario urbano en las veredas (árboles con alcorque, basureros, bolardos, bancas, paraderos con techo),
 // tapas de alcantarilla y sumideros en el asfalto, y autos estacionados junto a la solera.
 // Todo con InstancedMesh (pocas llamadas de dibujo) y colisiones simples para que no se atraviesen.
@@ -104,7 +104,7 @@ function blob(r, x, y, z) { let g = new THREE.IcosahedronGeometry(r, LOW ? 1 : 2
   g.computeVertexNormals(); g.translate(x, y, z); return g.toNonIndexed(); }
 G.crown = fuseRaw([blob(1.6, 0, 4.5, 0), blob(1.2, .9, 4.1, .5), blob(1.15, -.8, 4.3, -.6), blob(1.0, .1, 5.5, -.2)]);
 function fuseRaw(gs) { const n = gs.reduce((t, g) => t + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3); let o = 0; for (const g of gs) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; } const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return r; }
-G.grate = new THREE.BoxGeometry(1.3, .05, 1.3).translate(0, .03, 0);
+G.grate = new THREE.BoxGeometry(1.05, .03, 1.05).translate(0, .015, 0);
 G.binBody = new THREE.CylinderGeometry(.3, .27, .95, 12).translate(0, .5, 0);
 G.binLid = new THREE.CylinderGeometry(.33, .33, .07, 12).translate(0, 1.0, 0);
 G.bol = new THREE.CylinderGeometry(.09, .11, .9, 8).translate(0, .45, 0);
@@ -138,7 +138,7 @@ G.lampHead = new THREE.CylinderGeometry(.16, .26, .3, 10).translate(0, 4.45, .86
 G.lampBase = new THREE.CylinderGeometry(.18, .22, .5, 8).translate(0, .25, 0);
 const TYPES = {
   lamp: { geo: fuse([[G.lampPole, 0x1d2022], [G.lampArm, 0x1d2022], [G.lampHead, 0x22262a], [G.lampBase, 0x1d2022]]), list: L.lamp },
-  tree: { geo: fuse([[G.trunk, 0x5a4632], [G.crown, 0xffffff], [G.grate, 0x2a2a2a]]), list: L.tree, sc: true, tint: true },
+  tree: { geo: fuse([[G.trunk, 0x5a4632], [G.crown, 0xffffff], [G.grate, 0x4b453d]]), list: L.tree, sc: true, tint: true },
   bin: { geo: fuse([[G.binBody, 0x1f4a33], [G.binLid, 0x222428]]), list: L.bin },
   bol: { geo: fuse([[G.bol, 0x2c2f33]]), list: L.bol },
   bench: { geo: fuse([[G.benchSeat, 0x8a5a35], [G.benchBack, 0x8a5a35], [G.benchLeg, 0x50555b, T(-.75, 0, 0)], [G.benchLeg, 0x50555b, T(.75, 0, 0)]]), list: L.bench },

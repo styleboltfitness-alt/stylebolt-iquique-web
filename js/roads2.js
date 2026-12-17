@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · roads2.js 1.0 (v3.4) · DEMARCACIÓN Y SEÑALÉTICA DE CALLES
+// STYLE.BOLT: Iquique · roads2.js 1.1 (v3.4.0-beta.9) · DEMARCACIÓN Y SEÑALÉTICA · 1.1: pasos de cebra y líneas de detención en los cruces reales (OSM)
 // Sobre la red de calles real del juego (SB.mapRoads, nombres de calles de Iquique):
 //  - en cada cruce: líneas de detención, flechas de dirección por pista, "PARE" pintado y disco PARE
 //    donde no hay semáforo, letrero con el nombre de ambas calles en la esquina;
@@ -15,6 +15,7 @@ const IN = (x, z) => z > -2300 && z < 4700 && x > -1300 && x < (LOW ? 1500 : 260
 const G = (x, z) => SB.groundAt(x, z);
 // altura real del asfalto: index.html arma cada calle con muestras cada 12,5 m a lo largo del eje (misma altura a lo ancho)
 function roadY(x, z) {
+  if (SB.inRZ && SB.inRZ(x, z, -3)) return SB.terrainH(x, z) + .2;
   let y = G(x, z) + .2;
   const xc = 50 + 100 * Math.round((x - 50) / 100), zc = 50 + 100 * Math.round((z - 50) / 100);
   if (Math.abs(x - xc) < 7.6) { const z0 = 50 + 100 * Math.floor((z - 50) / 100), k = Math.floor((z - z0) / 12.5), za = z0 + k * 12.5, t = (z - za) / 12.5; y = Math.max(y, G(xc, za) * (1 - t) + G(xc, za + 12.5) * t + .2); }
@@ -153,6 +154,28 @@ for (const c of X) {
       SB.addColC(sx, sz, .18, .18); nSign++; }
   }
 }
+/* ---------------- centro real (OSM): pasos de cebra y líneas de detención en cada cruce ---------------- */
+let nZebra = 0, nStop = 0;
+const CN = SB.centro && SB.centro.nodes;
+function pAt(t, s) { const P = t.pts, c = t.c; s = Math.max(0, Math.min(c[c.length - 1], s)); let i = 1; while (i < c.length - 1 && c[i] < s) i++; const a = P[i - 1], b = P[i], L = (c[i] - c[i - 1]) || 1, u = (s - c[i - 1]) / L; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, (b[0] - a[0]) / L, (b[1] - a[1]) / L]; }
+if (CN) for (const n of CN) {
+  for (const r of n.arms) {
+    const t = r.t; if (t.syn || t.k !== 'car') continue; const L = t.c[t.c.length - 1];
+    const o = Math.max(...n.arms.filter(q => q.t !== t).map(q => q.t.w)) / 2;
+    for (const sg of [1, -1]) {
+      if (sg > 0 ? r.s + o + 9 > L : r.s - o - 9 < 0) continue;
+      const d0 = o + 1.1, zc = pAt(t, r.s + sg * (d0 + 1.5)); let dx = zc[2] * sg, dz = zc[3] * sg; // d: alejándose del cruce
+      const rx = -dz, rz = dx, wz = t.w - .9; nZebra++;
+      for (let k = 0, m = Math.floor(wz / 1); k < m; k++) { const off = -wz / 2 + .5 + k * (wz - .5) / Math.max(1, m - 1); decal(zc[0] + rx * off, zc[1] + rz * off, dx, dz, 3, .5, R.white, .21); }
+      // detención: los autos que llegan al cruce por este brazo (sentido único: solo si la calle corre hacia el nodo)
+      const inc = t.ow ? sg < 0 : true; if (!inc) continue;
+      const st = pAt(t, r.s + sg * (d0 + 3.9)); dx = st[2] * sg; dz = st[3] * sg; const ex = -dx, ez = -dz, qx = -ez, qz = ex; // e: sentido de marcha (hacia el cruce), q: derecha del conductor
+      if (t.ow) decal(st[0], st[1], ex, ez, .45, t.w - .8, R.white, .21);
+      else decal(st[0] + qx * t.w / 4, st[1] + qz * t.w / 4, ex, ez, .45, t.w / 2 - .5, R.white, .21);
+      nStop++;
+    }
+  }
+}
 // entre cruces: bordes, parches
 for (const s of NS) for (let z = s.z0; z < s.z1; z += 100) { const a = z + 14, b = Math.min(s.z1, z + 100) - 14; if (b - a < 10 || !IN(s.x, (a + b) / 2)) continue;
   for (const o of [-6.38, 6.38]) line(s.x, a, s.x, b, .13, R.white, o);
@@ -179,5 +202,5 @@ let lastC = 0; SB.HOOKS.world.push(() => { const n = performance.now(); if (n - 
 // también mientras está la intro / selector (la cámara vuela sin HOOKS.world del jugador)
 const pv = setInterval(() => { if (SB.started) { clearInterval(pv); } cull(); }, 500);
 cull();
-SB.roads2 = { ms: Math.round(performance.now() - T0), tiles, near: (x, z, r = 120) => X.filter(c => Math.hypot(c.x - x, c.z - z) < r).map(c => [c.x, c.z, c.N, c.S, c.W, c.E, SB.inSig(c.x, c.z)].join(' ')), cruces: nX, pare: nPare, letreros: nSign, nombres: NAMES.length, cuadrantes: tiles.size, draws, cull };
+SB.roads2 = { ms: Math.round(performance.now() - T0), tiles, near: (x, z, r = 120) => X.filter(c => Math.hypot(c.x - x, c.z - z) < r).map(c => [c.x, c.z, c.N, c.S, c.W, c.E, SB.inSig(c.x, c.z)].join(' ')), cruces: nX, cebras: nZebra, detencion: nStop, pare: nPare, letreros: nSign, nombres: NAMES.length, cuadrantes: tiles.size, draws, cull };
 console.log('[roads2]', JSON.stringify(SB.roads2));

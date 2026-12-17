@@ -1,4 +1,4 @@
-// arch.js 1.2 (juego 3.4.0) · ARQUITECTURA CON DETALLE REAL
+// arch.js 1.3 (juego 3.4.0-beta.9) · ARQUITECTURA CON DETALLE REAL · 1.3: toldos de tela 3D sobre las vitrinas (centro real y resto de la ciudad)
 // 1.2: también sobre las huellas reales del centro (SB.centro.bld, muros en cualquier ángulo): marcos, puertas,
 //      letreros, corredores georgianos del Paseo Baquedano y cornisas por muro.
 // Sobre los edificios existentes (lista SB.bld, mismas cajas y mismas colisiones) agrega geometría de verdad:
@@ -73,6 +73,12 @@ const GEO = {
     [BX(3.4, .06, .07), M4(0, 1.0, 1.44)], [BX(3.4, .05, .05), M4(0, .14, 1.44)],
     ...[-1.3, -.95, -.6, -.25, .1, .45, .8, 1.15].map(x => [BX(.04, .84, .04), M4(x, .57, 1.44)]),
   ], true),
+  // toldo de tela sobre vitrina: paño inclinado, faldón y dos brazos
+  awn: merge([
+    [BX(3.9, .035, 1.25), new THREE.Matrix4().makeRotationX(.42).setPosition(0, -.25, .57)],
+    [BX(3.9, .24, .03), M4(0, -.61, 1.15)],
+    [BX(.035, .035, 1.3), new THREE.Matrix4().makeRotationX(-.32).setPosition(-1.85, -.5, .55)], [BX(.035, .035, 1.3), new THREE.Matrix4().makeRotationX(-.32).setPosition(1.85, -.5, .55)],
+  ], true),
   cornice: new THREE.BoxGeometry(1, 1, 1),
   tank: new THREE.CylinderGeometry(.62, .62, 1.5, 10),
   ac: new THREE.BoxGeometry(1, .7, .8),
@@ -86,6 +92,7 @@ const MAT = {
   step: STD(0xa8a49b, .9),
   lamp: STD(0x1d1d1d, .5, .3, { emissive: new THREE.Color(1, .78, .5), emissiveIntensity: 0 }),
   gal: STD(0xf1ece2, .7), galRail: STD(0x2f5a52, .6),
+  awn0: STD(0x6e2a23, .92), awn1: STD(0x24484d, .92), awn2: STD(0x8b6c35, .92), awn3: STD(0x3a3c3f, .9),
   cornice: STD(0xffffff, .8), tank: STD(0x2b2d30, .6, .2), ac: STD(0xc9cbcc, .5, .4),
 };
 if (SB.Q === 'media' || SB.TOUCH) MAT.glass.visible = false; // celular: baranda sin vidrio (menos transparencias)
@@ -169,13 +176,14 @@ function planC(list, P) {
         const ns = Math.floor((w.L - 2 * m0) / 4.6);
         for (let s = 0; s < ns; s++) { const h = hq(s * 3.1 + bi, w.ry * 7); if (h > .62) continue; const u = m0 + (s + .5) * 4.6, y = g0 + 3.95;
           P.sign.push([...at(u, y), w.ry]); P.signFace.push([...at(u, y, .101), w.ry, Math.floor(hq(s, bi * .13 + 1) * NAMES.length)]); }
+        for (let s = 0; s < ns; s++) { const h = hq(s * 5.3 + bi, 2.1 + w.ry); if (h > .42) continue; const u = m0 + (s + .5) * 4.6; P['awn' + Math.floor(h / .42 * 4)].push([...at(u, g0 + 3.3), w.ry]); }
       }
     }
   }
   return P;
 }
 function plan(list) { // lista de instancias por tipo para un trozo
-  const P = { frame: [], frameDark: [], slab: [], rail: [], glass: [], door: [], leaf: [], step: [], lamp: [], sign: [], signFace: [], gal: [], galRail: [], frameS: [], frameDarkS: [], galS: [], galRailS: [] };
+  const P = { awn0: [], awn1: [], awn2: [], awn3: [], frame: [], frameDark: [], slab: [], rail: [], glass: [], door: [], leaf: [], step: [], lamp: [], sign: [], signFace: [], gal: [], galRail: [], frameS: [], frameDarkS: [], galS: [], galRailS: [] };
   for (const bi of list || []) {
     const b = SB.bld[bi]; const F4 = facades(b); if (!F4) continue;
     const g0 = b[8], H = b[9] - g0, com = b[10] || 0, thr = com ? 4.4 : .9;
@@ -217,6 +225,7 @@ function plan(list) { // lista de instancias por tipo para un trozo
           const u = (s + .5) * 4.6, y = g0 + 3.95;
           P.sign.push([...pos(f, u, y), ry]); P.signFace.push([...pos(f, u, y, .101), ry, Math.floor(hq(s, bi * .13 + 1) * NAMES.length)]);
         }
+        for (let s = s0; s <= s1; s++) { const h = hq(s * 5.3 + bi, 2.1 + f.s.charCodeAt(0)); if (h > .42) continue; P['awn' + Math.floor(h / .42 * 4)].push([...pos(f, (s + .5) * 4.6, g0 + 3.3), ry]); }
       }
     }
   }
@@ -232,10 +241,10 @@ const chunks = new Map();
 const keys = new Set([...bldIdx.keys(), ...cIdx.keys()]);
 function build(k) {
   const P = plan(bldIdx.get(k)); if (CEN && cIdx.has(k)) planC(cIdx.get(k), P); const grp = new THREE.Group(); grp.name = 'arch:' + k; const own = [];
-  for (const t of ['frame', 'frameDark', 'slab', 'rail', 'glass', 'door', 'leaf', 'step', 'lamp', 'sign', 'gal', 'galRail', 'frameS', 'frameDarkS', 'galS', 'galRailS']) {
+  for (const t of ['frame', 'frameDark', 'slab', 'rail', 'glass', 'door', 'leaf', 'step', 'lamp', 'sign', 'gal', 'galRail', 'frameS', 'frameDarkS', 'galS', 'galRailS', 'awn0', 'awn1', 'awn2', 'awn3']) {
     if (!P[t].length) continue;
     const sc = t.endsWith('S'), tt = sc ? t.slice(0, -1) : t;
-    const geo = tt === 'frameDark' ? GEO.frame : GEO[tt];
+    const geo = tt === 'frameDark' ? GEO.frame : tt.startsWith('awn') ? GEO.awn : GEO[tt];
     const im = inst(geo, MAT[tt], P[t], sc); if (t === 'glass') im.renderOrder = 2; grp.add(im);
   }
   if (P.signFace.length) { // caras con texto: una malla unida por trozo
