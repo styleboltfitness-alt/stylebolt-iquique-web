@@ -1,4 +1,4 @@
-// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.1 (v3.4: piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
+// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.2 (v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
 // Base humana libre MakeHuman (CC0) con esqueleto de 53 huesos (dedos incluidos), piel con rostro (labios, cejas, barba),
 // ojos con iris, pelo, ropa generada sobre el cuerpo y logo STYLE.BOLT. Lo mueve el mismo rig de poses del juego
 // (caminar, correr, combate, sentarse…), así que nada de la jugabilidad cambia: solo se reemplaza lo que se ve.
@@ -330,7 +330,7 @@ const PAL = () => SB.PAL;
 function skinMat(M, L, lod) {
   const sk = new THREE.Color(L.skinHex ?? PAL().skin[L.skin]), hr = new THREE.Color(L.hairHex ?? PAL().hairC[L.hairC]), F = M.sex === 'f';
   const hi = lod !== 'lo';
-  const m = hi ? new THREE.MeshPhysicalMaterial({ color: sk, roughness: .5, metalness: 0, envMapIntensity: .45, normalMap: poreTex(), normalScale: new THREE.Vector2(.38, .38),
+  const m = hi ? new THREE.MeshPhysicalMaterial({ color: sk, roughness: .5, metalness: 0, envMapIntensity: .45, normalMap: poreTex(), normalScale: new THREE.Vector2(.28, .28),
       sheen: .12, sheenRoughness: .45, sheenColor: sk.clone().lerp(new THREE.Color(1, .62, .52), .4), specularIntensity: .55 })
     : new THREE.MeshStandardMaterial({ color: sk, roughness: .52, metalness: 0, envMapIntensity: .5, normalMap: poreTex(), normalScale: new THREE.Vector2(.3, .3) });
   const E = M.meta.eye;
@@ -403,29 +403,63 @@ function knitTex() { if (knitN) return knitN; const S = 128, c = document.create
   const hgt = (i, j) => .5 + .25 * Math.sin(i / S * Math.PI * 2 * 16) * Math.sin(j / S * Math.PI * 2 * 32) + .1 * Math.sin((i + j) / S * Math.PI * 2 * 8);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const dx = hgt(i + 1, j) - hgt(i - 1, j), dy = hgt(i, j + 1) - hgt(i, j - 1); const k = (j * S + i) * 4; im.data[k] = 128 - dx * 90; im.data[k + 1] = 128 - dy * 90; im.data[k + 2] = 255; im.data[k + 3] = 255 }
   x.putImageData(im, 0, 0); knitN = new THREE.CanvasTexture(c); knitN.wrapS = knitN.wrapT = THREE.RepeatWrapping; knitN.repeat.set(40, 40); return knitN }
+// ---- estampado oficial STYLE.BOLT (v3.4 beta.7): se imprime EN la tela (mismo material, pliegues y luz), no es una calcomanía encima
+const printT = {};
+function printTex(light) { // light: polera clara -> tinta negra
+  if (printT[light]) return printT[light]; const W = 1024, Hh = 1024, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
+  const ink = light ? '#111111' : '#f4f4f1', img = SB.LOGO_IMG; x.clearRect(0, 0, W, Hh);
+  const logo = (cx, cy, w) => { if (!img) return; const h = w * img.height / img.width;
+    if (light) x.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+    else { // en polera oscura: el hexágono negro se funde con la tela; se imprime solo el blanco (borde y letras)
+      const o = document.createElement('canvas'); o.width = img.width; o.height = img.height; const g = o.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, o.width, o.height), a = d.data;
+      for (let i = 0; i < a.length; i += 4) { const l = (a[i] + a[i + 1] + a[i + 2]) / 765; a[i + 3] = a[i + 3] * Math.max(0, Math.min(1, (l - .35) / .3)); a[i] = a[i + 1] = a[i + 2] = 244 } g.putImageData(d, 0, 0); x.drawImage(o, cx - w / 2, cy - h / 2, w, h) } };
+  const font = (wt, px) => `${wt} ${px}px "Barlow Condensed","Arial Narrow",Arial,sans-serif`;
+  // FRENTE (mitad inferior del lienzo, v 0..0.5): logo al pecho + línea fina
+  logo(512, 250, 760);
+  x.fillStyle = ink; x.font = font(600, 38); x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = .9; x.fillText('F I T N E S S', 512, 455); x.globalAlpha = 1;
+  // ESPALDA (mitad superior, v 0.5..1): diseño propio de la marca
+  x.save(); x.translate(0, 512);
+  x.fillStyle = ink; x.font = font(700, 54); x.fillText('S T Y L E . B O L T', 512, 46);
+  x.fillRect(222, 86, 580, 4);
+  logo(512, 225, 640);
+  x.fillRect(222, 372, 580, 4);
+  x.font = font(800, 72); x.fillText('FOCUS CLUB', 512, 425);
+  x.font = font(600, 34); x.globalAlpha = .85; x.fillText('IQUIQUE  ·  CHILE', 512, 480); x.globalAlpha = 1;
+  x.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (printT[light] = t) }
+function printRect(M, kind) { const Y = M.y; // rectángulos en el espacio del cuerpo en reposo (x,y) de frente y espalda
+  const fy = kind === 'top' ? (Y.sp3 - .03 + Y.sh - .085) / 2 : Y.sp3 + (Y.sh - Y.sp3) * .5, by = Y.sp3 + (Y.sh - Y.sp3) * .3, fw = kind === 'top' ? .15 : .22, bw = kind === 'top' ? .17 : .37;
+  return { f: new THREE.Vector4(0, fy, fw, fw * .5), b: new THREE.Vector4(0, by, bw, bw * .5) } }
 const clothM = new Map();
-function clothMat(color, rough, opt = {}) { const k = color + ':' + rough + ':' + (opt.vc ? 1 : 0) + (opt.sheen ? 1 : 0) + (opt.lo ? 'l' : 'h') + (opt.kind || ''); if (clothM.has(k)) return clothM.get(k);
+function clothMat(color, rough, opt = {}) { const k = color + ':' + rough + ':' + (opt.vc ? 1 : 0) + (opt.sheen ? 1 : 0) + (opt.lo ? 'l' : 'h') + (opt.kind || '') + (opt.print ? ':pr' + opt.print.key : ''); if (clothM.has(k)) return clothM.get(k);
   const c0 = new THREE.Color(color), lum = c0.r * .3 + c0.g * .59 + c0.b * .11, knit = opt.kind === 'calza' ? 0 : 1;
   const base = { color, roughness: rough, metalness: 0, vertexColors: !!opt.vc, envMapIntensity: .35, side: opt.vc ? THREE.FrontSide : THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 };
   const m = opt.lo ? new THREE.MeshStandardMaterial(base) : new THREE.MeshPhysicalMaterial(Object.assign(base, { sheen: opt.vc ? .25 : opt.kind === 'calza' ? .45 : .9, sheenRoughness: opt.kind === 'calza' ? .35 : .75,
     sheenColor: c0.clone().lerp(new THREE.Color(1, 1, 1), lum < .1 ? .22 : .35), specularIntensity: opt.kind === 'calza' ? .6 : .25 }));
-  m.onBeforeCompile = s => { VOBJ(s);
+  const pu = opt.print ? { prT: { value: opt.print.tex }, prF: { value: opt.print.f }, prB: { value: opt.print.b } } : null;
+  m.onBeforeCompile = s => { VOBJ(s); if (pu) Object.assign(s.uniforms, pu);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float hem;attribute float lace;varying float vHem;varying float vLace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHem=hem;vLace=lace;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP;varying float vHem;varying float vLace;' + GLN)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP;varying float vHem;varying float vLace;' + (pu ? 'uniform sampler2D prT;uniform vec4 prF,prB;float sbInk=0.;' : '') + GLN)
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${opt.vc ? `diffuseColor.rgb=mix(vec3(.92,.92,.9),diffuseColor.rgb/max(vColor.rgb,vec3(.001)),step(.25,vColor.r))*mix(.85,1.,step(.75,vColor.r));
  diffuseColor.rgb=mix(diffuseColor.rgb,${lum < .45 ? 'vec3(.86,.86,.84)' : 'vec3(.12,.12,.13)'},smoothstep(.3,.7,vLace));
  diffuseColor.rgb*=.93+.1*sbn3(vObjP*260.);` :
  `{vec3 q=vObjP;float fib=sbn3(q*vec3(420.,900.,420.)),hea=sbn3(q*55.);diffuseColor.rgb*=.9+.12*fib*${knit}.+.06*hea;
   float hb=smoothstep(.62,.68,vHem);diffuseColor.rgb*=1.-hb*.12;
-  float st=smoothstep(.012,.0,abs(vHem-.56))*step(.45,fract((q.x+q.y*.7+q.z)*230.));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${lum < .1 ? '2.4+vec3(.05)' : '.62'},st*.75);}`}`)
+  float st=smoothstep(.012,.0,abs(vHem-.56))*step(.45,fract((q.x+q.y*.7+q.z)*230.));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${lum < .1 ? '2.4+vec3(.05)' : '.62'},st*.75);}`}
+${pu ? `{vec3 q=vObjP;vec4 R=q.z>0.?prF:prB;vec2 u=vec2((q.x-R.x)/R.z*(q.z>0.?1.:-1.)+.5,(q.y-R.y)/R.w+.5);
+ if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.&&abs(q.z)>.015){vec4 pc=texture2D(prT,vec2(u.x,u.y*.5+(q.z>0.?.5:0.)));
+  float a=pc.a*smoothstep(.0,.02,abs(q.z)-.015)*(.9+.1*sbn3(q*600.));sbInk=a;
+  diffuseColor.rgb=mix(diffuseColor.rgb,pc.rgb*(.92+.08*sbn3(q*vec3(900.,1800.,900.))),a*.94);}}` : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+${pu ? 'roughnessFactor=mix(roughnessFactor,.62,sbInk);' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 ${opt.vc ? `{float h=sbn3(vObjP*vec3(300.,120.,300.))*.6+smoothstep(.3,.7,vLace)*.8;normal=sbBump(normal,h,.0011,vViewPosition);}` :
  `{vec3 q=vObjP;float w1=sbn3(q*vec3(7.,22.,7.)),w2=sbn3(q*vec3(16.,48.,16.)+3.);
   float fold=w1*.65+w2*.35+.25*sin(q.y*140.+w1*7.)*smoothstep(.35,.8,w2);
   float knitH=${knit}.*.05*sin(q.x*2600.+q.z*2600.)*sin(q.y*3400.);
   float hemH=smoothstep(.6,.66,vHem)*.5;
-  normal=sbBump(normal,fold*.9+knitH+hemH,${opt.kind === 'calza' ? '.0014' : '.0028'},vViewPosition);}`}`);
+  normal=sbBump(normal,fold*.9+knitH+hemH,${opt.kind === 'calza' ? '.001' : '.0017'},vViewPosition);}`}`);
   };
   m.customProgramCacheKey = () => 'sbcloth2' + k;
   clothM.set(k, m); return m }
@@ -455,10 +489,12 @@ function buildHuman(R, lod) {
   mk(bodyGeo(M, kinds), skinMat(M, L, lod));
   const C = PAL(), TP = L.topHex ?? C.topC[L.topC], BT = L.botHex ?? C.botC[L.botC], SH = L.shoeHex ?? C.shoeC[L.shoeC];
   const lo = lod === 'lo';
-  mk(garment(M, top).geo, clothMat(TP, top === 'poleron' ? .92 : .84, { lo, kind: top }));
+  const brand = !R.opt?.noLogo && SB.LOGO_IMG; let print = null;
+  if (brand) { const c0 = new THREE.Color(TP), light = c0.r * .3 + c0.g * .59 + c0.b * .11 > .45, r = printRect(M, top); print = { tex: printTex(light), f: r.f, b: r.b, key: M.sex + top + (light ? 'L' : 'D') } }
+  mk(garment(M, top).geo, clothMat(TP, top === 'poleron' ? .92 : .84, { lo, kind: top, print }));
   mk(garment(M, bot).geo, clothMat(BT, bot === 'calza' ? .5 : .88, { lo, kind: bot }));
   if (!L.barefoot) mk(shoeGeo(M), clothMat(SH, .55, { vc: true, lo }));
-  if (!R.opt?.noLogo && SB.LOGO) { const dark = TP !== 0xf2f2ee; const lm = new THREE.MeshStandardMaterial({ map: SB.LOGO, transparent: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, color: 0xffffff });
+  if (false && !R.opt?.noLogo && SB.LOGO) { const dark = TP !== 0xf2f2ee; const lm = new THREE.MeshStandardMaterial({ map: SB.LOGO, transparent: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, color: 0xffffff });
     const ar = SB.LOGO_IMG ? SB.LOGO_IMG.height / SB.LOGO_IMG.width : .6;
     if (top !== 'top') mk(decal(M, top, true, .2), lm, false);
     mk(decal(M, top === 'top' ? 'top' : top, false, .26), lm, false) }
