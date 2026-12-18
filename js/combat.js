@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · combat.js 3.0 (juego 3.3.0) · combate, 7 patadas, combos, reacciones, armas e inventario
+// STYLE.BOLT: Iquique · combat.js 3.1.1 (juego 3.4.0-beta.10) · combate, 7 patadas, combos, reacciones, armas e inventario
 // Combate cuerpo a cuerpo (golpes, patadas, combinaciones, bloqueo), rivales callejeros ficticios,
 // inventario con armas de juego (bastón, nunchaku, bate, marcadora de paintball y táser) y tienda.
 // Sin violencia gráfica: los rivales quedan K.O., se levantan y se rinden. Los peatones nunca son objetivo.
@@ -314,7 +314,7 @@ function updateEnemies(dt,t){const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].state==='gone')enemies.splice(i,1)}
 
 // puntos donde aparecen desafíos callejeros
-const SPOTS=[{x:-210,z:-700,n:'Terminal'},{x:1230,z:-1610,n:'ZOFRI'},{x:SB.costX(2950)+30,z:2950,n:'Cavancha'},{x:-60,z:880,n:'Baquedano'}];
+const SPOTS=[{x:263,z:-600,n:'Terminal'},{x:1408,z:-918,n:'ZOFRI'},{x:SB.costX(2950)+30,z:2950,n:'Cavancha'},{x:37,z:420,n:'Baquedano'}];
 for(const s of SPOTS)s.cd=0;
 function updateSpots(dt){const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
   for(const s of SPOTS){s.cd-=dt;const d=Math.hypot(px-s.x,pz-s.z);

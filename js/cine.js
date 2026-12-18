@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · cine.js 1.2 (v3.4: selector de inicio + barra de carga) · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
+// STYLE.BOLT: Iquique · cine.js 1.2.1 (v3.4.0-beta.10: tomas del puerto y Baquedano reales) · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
 // Mientras el jugador está en el menú, una cámara de cine recorre Iquique en tomas aéreas encadenadas
 // (Cavancha, Playa Brava, Plaza Prat, Paseo Baquedano, Cerro Dragón, el puerto), con barras de cine y títulos.
 // Menú: Continuar, Iniciar partida, Modo online, Personaje y Opciones. Al empezar, la cámara baja desde el aire
@@ -22,9 +22,9 @@ function shots() {
     { a: V(cs(3200) - 60, 26, 3150), b: V(cs(3900) - 55, 34, 3850), la: V(cs(3300) + 40, 8, 3350), lb: V(cs(4050) + 30, 8, 4050), d: 8, t: 'PLAYA BRAVA', s: 'La costanera de punta a punta', h: 18.6 },
     { a: V(G.x - 70, 40, G.z - 40), b: V(G.x - 45, 22, G.z + 25), la: V(G.x, 6, G.z), lb: V(G.x + 5, 4, G.z + 5), d: 7, t: 'STYLE.BOLT FOCUS CLUB', s: 'Frente al mar, en Mar Egeo', h: 18.8 },
     { a: V(95, gy(0, 0) + 62, 120), b: V(-30, gy(0, 0) + 44, 105), la: V(0, gy(0, 0) + 12, 0), lb: V(0, gy(0, 0) + 10, 0), d: 8, t: 'PLAZA PRAT', s: 'La Torre del Reloj, desde 1878', h: 18.3 },
-    { a: V(-44, gy(-44, 300) + 8, 300), b: V(-46, gy(-46, 175) + 5.5, 175), la: V(-53, gy(-53, 120) + 2, 120), lb: V(-55, gy(-55, 110) + 1.5, 110), d: 7, t: 'PASEO BAQUEDANO', s: 'Casas de pino oregón y El Kine Tostado', h: 18.0 },
+    { a: V(37, gy(37, 300) + 8, 300), b: V(37, gy(37, 190) + 5.5, 190), la: V(35, gy(35, 120) + 2, 120), lb: V(34, gy(34, 110) + 1.5, 110), d: 7, t: 'PASEO BAQUEDANO', s: 'Casas de pino oregón y El Kine Tostado', h: 18.0 },
     { a: V(cx(1700) - 600, 260, 1500), b: V(cx(1700) - 380, 180, 2100), la: V(SB.duneX ? SB.duneX(2600) : 900, 150, 2600), lb: V(SB.duneX ? SB.duneX(2900) : 900, 160, 2900), d: 9, t: 'CERRO DRAGÓN', s: 'La duna urbana más grande del mundo', h: 18.7 },
-    { a: V(-1020, 85, -260), b: V(-905, 50, -385), la: V(-740, 6, -475), lb: V(-715, 5, -500), d: 8, t: 'PUERTO DE IQUIQUE', s: 'Muelle Prat y Zona Franca', h: 18.9 },
+    { a: V(260, 70, -330), b: V(150, 45, -420), la: V(-450, 8, -700), lb: V(-300, 6, -640), d: 8, t: 'PUERTO DE IQUIQUE', s: 'La dársena, el Muelle Prat y la Corbeta', h: 18.9 },
   ];
 }
 let S = null, si = 0, st = 0, clockSave = null, leaving = false;
