@@ -161,7 +161,7 @@ const RNZ0=-2700,RNC=[1552,1569,1566,1564,1565,1562,1551,1541,1533,1526,1520,151
 const rnAt=(A,z)=>{const t=(z-RNZ0)/RCS,i=Math.max(0,Math.min(A.length-2,Math.floor(t))),f=Math.max(0,Math.min(1,t-i));return A[i]+(A[i+1]-A[i])*f};
 const coastX=z=>z>=RCZ0?(z<=RCZ1?rcAt(RCC,z):RCC[RCC.length-1]+(coastN(z)-coastN(RCZ1))):z>=RNZ0?rnAt(RNC,z):RNC[0]+(coastN(z)-coastN(RNZ0));
 const coastRoadX=z=>(z>=RCZ0?(z<=RCZ1?rcAt(RCR,z):RCR[RCR.length-1]+(roadN(z)-roadN(RCZ1))):z>=RNZ0?rnAt(RNR,z):RNR[0]+(roadN(z)-roadN(RNZ0)))-45;
-const cliffX=interp([[-7000,1200],[-4500,1500],[-2000,2300],[0,2900],[2000,3500],[5000,3850],[8000,3550]]);
+const cliffX=interp([[-7000,1200],[-4500,1500],[-2000,2300],[0,2900],[2000,3500],[4200,3800],[5600,3550],[7000,3200],[8500,3050],[11000,3000]]);// v3.4.0-beta.11: al sur la cordillera de la costa se acerca al mar (como se ve desde Cavancha)
 const duneX=z=>2850+70*Math.sin(z/450);
 const costX=z=>coastRoadX(z)+45;
 // punto desplazado o metros en perpendicular a la costanera (sirve en los tramos diagonales del norte)
@@ -199,8 +199,8 @@ function terrainH0(x,z){
   else if(d<70){const sb=-0.6+d*0.045,rk=d<22?-0.6+d*.145:2.6+(d-22)*.001;y=lerp(rk,sb,bw)}
   else y=2.55+(d-70)*0.010;
   y+=95*sst(1500,2700,x)*sst(800,2000,z);
-  y+=560*sst(-420,140,x-cliffX(z));
-  if(z>700&&z<6500){const dx=x-duneX(z),env=sst(700,1900,z)*(1-sst(5300,6400,z));y+=215*Math.exp(-dx*dx/(300*300))*env*(0.85+0.15*Math.sin(z/260))}
+  y+=(560+420*sst(3800,7600,z))*sst(-420,140,x-cliffX(z));
+  if(z>700&&z<6500){const dx=x-duneX(z),env=sst(700,1900,z)*(1-sst(5300,6400,z));y+=300*Math.exp(-dx*dx/(320*320))*env*(0.85+0.15*Math.sin(z/260))}
   // puerto: la plataforma real se dibuja aparte; el fondo queda bajo el agua
   if(inPort(x,z))y=Math.min(y,-1.5);
   if(inPortR(x,z))y=Math.max(y,3.0);
@@ -222,7 +222,7 @@ renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1.18;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.3,14000);
-const FOGN=LOW?500:700,FOGF=LOW?3600:5200;
+const FOGN=LOW?600:1400,FOGF=LOW?5200:13000;// v3.4.0-beta.11: cerros visibles detrás de la ciudad (referencia foto Cavancha)
 scene.fog=new THREE.Fog(0xe7a37f,FOGN,FOGF);
 const hemi=new THREE.HemisphereLight(0xffc8a0,0x6a5040,0.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffa060,2.6);
@@ -287,7 +287,7 @@ vec3 shallow=vec3(.05,.30,.32)*light;vec3 wc=mix(deep,shallow,exp(-dep*.22));wc=
 float sd=max(dot(r,sunDir),0.);vec3 col=mix(wc,sk,fr*(.45+.35*clamp(dep/3.,0.,1.)))+sunC*(pow(sd,250.)*5.+pow(sd,18.)*.18);
 float nz=sin(p.x*.35+t)*sin(p.y*.31-t*.7)*.5+.5;float nz2=sin(p.x*1.7-t*1.3)*sin(p.y*1.3+t)*.5+.5;
 float band=smoothstep(.9,1.,sin(dep*2.2-t*1.5+nz*1.8))*exp(-dep*1.4)*step(dep,2.2);
-float foam=max(band,smoothstep(.3,.03,dep))*(.45+.55*nz2)*.7;foam*=mix(1.,smoothstep(.35,.8,fz)*1.25,wOn);
+float brk=smoothstep(.72,1.,sin(dep*1.25-t*.9+nz*1.4))*smoothstep(4.8,1.4,dep)*smoothstep(.25,.9,dep);float foam=max(max(band,brk*.85),smoothstep(.3,.03,dep))*(.45+.55*nz2)*.7;foam*=mix(1.,smoothstep(.35,.8,fz)*1.25,wOn);
 vec3 fc=mix(hor,vec3(1.),.6)*light*1.1;col=mix(col,fc,clamp(foam,0.,1.)*.9);
 float f=smoothstep(fogN,fogF,length(cameraPosition-vW));gl_FragColor=vec4(mix(col,fogC,f),1.);
 #include <tonemapping_fragment>
@@ -296,7 +296,7 @@ float f=smoothstep(fogN,fogF,length(cameraPosition-vW));gl_FragColor=vec4(mix(co
 scene.add(sea);
 
 /* ================= TERRENO ================= */
-const TS=LOW?36:28,TX0=-2600,TX1=6400,TZ0=-5400,TZ1=8200;
+const TS=LOW?36:28,TX0=-2600,TX1=6400,TZ0=-5400,TZ1=11000;
 const TNX=Math.round((TX1-TX0)/TS)+1,TNZ=Math.round((TZ1-TZ0)/TS)+1;
 const HG=new Float32Array(TNX*TNZ);
 function terrainHGrid(x,z){
@@ -322,7 +322,7 @@ function groundAt(x,z){
 function buildTerrain(){
   for(let j=0;j<TNZ;j++)for(let i=0;i<TNX;i++)HG[j*TNX+i]=terrainH(TX0+i*TS,TZ0+j*TS);
   const N=TNX*TNZ,pos=new Float32Array(N*3),col=new Float32Array(N*3);
-  const cRock=new THREE.Color(0x5f564c),cProm=new THREE.Color(0xa9a297),cSand=new THREE.Color(0xe2c391),cWet=new THREE.Color(0xb39a72),cCity=new THREE.Color(0xb7a68b),cCliff=new THREE.Color(0x9c6a45),cPlat=new THREE.Color(0xc79f6c),cPort=new THREE.Color(0x8f8f90),cDune=new THREE.Color(0xe8b97a),tmp=new THREE.Color();
+  const cRock=new THREE.Color(0x5f564c),cProm=new THREE.Color(0xa9a297),cSand=new THREE.Color(0xd4cec3),cWet=new THREE.Color(0x857d73),cCity=new THREE.Color(0xb7a68b),cCliff=new THREE.Color(0x8c7a67),cPlat=new THREE.Color(0xa08c74),cPort=new THREE.Color(0x8f8f90),cDune=new THREE.Color(0xd8bc93),tmp=new THREE.Color();
   for(let j=0;j<TNZ;j++)for(let i=0;i<TNX;i++){
     const k=j*TNX+i,x=TX0+i*TS,z=TZ0+j*TS,h=HG[k];
     pos[k*3]=x;pos[k*3+1]=h;pos[k*3+2]=z;
@@ -330,7 +330,7 @@ function buildTerrain(){
     const hl=HG[k+(i>0?-1:1)],hu=HG[k+(j>0?-TNX:TNX)];const slope=Math.hypot(h-hl,h-hu)/TS;
     if(inPortR(x,z))tmp.copy(cProm);
     else if(inPort(x,z)&&h>2)tmp.copy(cPort);
-    else if(d<90){const bw=beachW(z);if(bw>.5)tmp.copy(h<0.4?cWet:cSand);else tmp.copy(d<16?cRock:cProm);}
+    else if(d<90){const bw=beachW(z);if(bw>.5)tmp.copy(cSand).lerp(cWet,1-sst(-.3,1.1,h));else tmp.copy(d<16?cRock:cProm);}
     else if(z>-300&&x<costX(z)-8&&beachW(z)<.5)tmp.copy(cProm);// borde costero urbano (paseos, península)
     else if(z<=-300&&z>-2800&&x<costX(z)-10)tmp.setHex(0x938a7e);// franja costera norte (El Colorado): terreno industrial compactado
     else tmp.copy(cCity);
@@ -399,7 +399,7 @@ function collide(p,rad){let hx=0,hz=0,hit=false;const seen=new Set();
 
 const PAL_CENTRO=[0xe8c46a,0x6fa8c9,0xe59a7a,0xf2ead8,0xb5d3b0,0xd9826a,0xf0d9a8,0x8fb8d8,0xe9b8c8,0xcfc2a8];
 const PAL_RES=[0xe9dcc4,0xd8c3a0,0xc9d6dc,0xf0e2c8,0xd9b99a,0xbfcfb8,0xe6cfd0,0xcbbfae,0xf4f0e6,0x9fb7c9];
-const PAL_TOWER=[0xf2f0ea,0xe6e2d8,0xd0dae2,0xbfd2df,0xe8dccb,0xd9d9d9,0xa9c4d6];
+const PAL_TOWER=[0xf2f0ea,0xe6e2d8,0x4a362c,0x5a4336,0x3b5566,0x4f6f84,0xd9d9d9,0xcfd6dc,0x7d6a5a,0xe8dccb];// blancas, café oscuro y vidrio (foto de Cavancha)
 const PAL_IND=[0xb9bcc0,0xa8adb3,0xd0d2d4,0x9aa6b1,0xc7c2b8];
 
 /* ================= CALLES ================= */
@@ -1619,7 +1619,7 @@ let timeIdx=0;const headlight=new THREE.SpotLight(0xfff0d0,0,70,0.55,0.5,1.2);sc
 let pmrem=null,envRT=null;function skyEnv(){try{if(!pmrem)pmrem=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();const sk=new THREE.Mesh(new THREE.SphereGeometry(500,32,16),sky.material);es.add(sk);const gr=new THREE.Mesh(new THREE.CircleGeometry(400,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(hemi.groundColor).multiplyScalar(.6)}));gr.position.y=-2;es.add(gr);const rt=pmrem.fromScene(es,0.02,1,2000);if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture;sk.geometry.dispose()}catch(e){console.warn(e)}}
 const CAM=[];function buildCamanchaca(){const tex=canvasTex(256,128,(g,w,h)=>{for(let k=0;k<28;k++){const x=w*(.1+.8*Math.random()),y=h*(.45+.25*Math.random()),r=h*(.18+.25*Math.random());const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.8)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}});
   const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:.5,fog:false});
-  for(let z=-3400;z<6600;z+=320){const sp=new THREE.Sprite(mat);sp.position.set(cliffX(z)-rr(220,420),rr(430,560),z+rr(-60,60));sp.scale.set(rr(900,1300),rr(170,260),1);scene.add(sp);CAM.push(sp)}
+  for(let z=-3400;z<10600;z+=320){const sp=new THREE.Sprite(mat);sp.position.set(cliffX(z)-rr(600,780),rr(440,600)+(z>4000?260:0),z+rr(-60,60));/* delante del farellón: sin cortes rectos contra el cerro */sp.scale.set(rr(900,1300),rr(170,260),1);scene.add(sp);CAM.push(sp)}
   const mat2=mat.clone();CAM.mat2=mat2;for(let z=-3000;z<6500;z+=700){const sp=new THREE.Sprite(mat2);sp.position.set(coastX(z)-rr(1600,2600),rr(60,140),z);sp.scale.set(rr(1800,2600),rr(120,200),1);scene.add(sp);CAM.push(sp)}
   CAM.mat=mat;applyTime(timeIdx)}
 function applyTime(i){CLK.h=CLK_H[i];applyT(TIMES[i],true)}
@@ -2091,7 +2091,7 @@ function respawn(x,z,face=0){if(player.seq)player.seq=null;if(player.car){const 
   nico.root.visible=true;player.x=x;player.z=z;player.y=groundAt(x,z);player.vy=0;player.face=face;player.crouch=0;player.crouchOn=false;cam.init=false;cam.dist=4.8;cam.yaw=face+Math.PI}
 const API={centro:CEN,inRZ,cenTopAt,terrainH:terrainHGrid,get pedIM(){return pedIM},get mapC(){return mapC},bld,misStart,shake:v=>{shake=Math.max(shake,v)},joy,renderer,get Q(){return Q},carGeo,CARM,CAR_MODELS,buildGoku,animGoku,getLook,setLook,lookFix,PAL,LOOK_DEF,RESV,spawnCar:(...a)=>{const c=new Car(...a);cars.push(c);return c},cityEast,duneX,cliffX,coastX,blocks,mapRoads,drawBig,get mapOpen(){return mapOpen},toggleMap,drawMini,zoneAt,MX0,MZ0,MS,respawn,HOOKS,addColC,platforms,keys,cam,nearestCar,TOUCH,angDiff,get LOGO(){return LOGO},get LOGO_IMG(){return LOGO_IMG},canvasTex,toggleCar,THREE,scene,camera,player,cars,MIS,peds,POIS,showZone,say,groundAt,collide,get nico(){return nico},get timeIdx(){return timeIdx},setTime(i){timeIdx=i;CLK.mode=0;setClock(CLK_H[i])},setClock(h){CLK.mode=0;setClock(h)},CLK,get clock(){return CLK.h},sigState,inSig,get started(){return started},sfx,$,rr,pick,clamp,lerp,costX,GYM};
 // registro de versiones: global del juego, canal y versión de cada componente (ver panel de control del desarrollo)
-API.VERSION={juego:'3.4.0-beta.10',canal:'experimental',fecha:'2026-12-18',componentes:{'js/centro_data.js':'1.0','js/sector_cav.js':'1.0','js/hud.js':'1.1','js/spawnsel.js':'1.0','js/roads2.js':'1.1','js/arch.js':'1.3','js/transfer.js':'1.0','js/wheel.js':'1.0','index.html':'3.6.0','js/combat.js':'3.1.1','js/net.js':'1.4','js/cine.js':'1.2.1','js/pbr.js':'1.3','js/foliage.js':'1.0','js/gfx.js':'1.0','js/human.js':'1.2','js/dojo.js':'1.0','js/dojo2.js':'1.0','js/quests.js':'1.0','js/kine.js':'2.1','js/locals.js':'1.0','js/places.js':'1.0','js/city.js':'1.1','js/street.js':'1.3','js/gps.js':'1.1','js/paraglide.js':'1.0','js/start.js':'1.3.1','js/save.js':'1.1','js/vitals.js':'1.0','js/mqroom.js':'1.0','models':'1.0','tex':'1.0'}};
+API.VERSION={juego:'3.4.0-beta.11',canal:'experimental',fecha:'2026-12-18',componentes:{'js/centro_data.js':'1.0','js/sector_cav.js':'1.0','js/hud.js':'1.1','js/spawnsel.js':'1.0','js/roads2.js':'1.1','js/arch.js':'1.3','js/transfer.js':'1.0','js/wheel.js':'1.0','index.html':'3.6.1','js/combat.js':'3.1.1','js/net.js':'1.4','js/cine.js':'1.2.1','js/pbr.js':'1.3','js/foliage.js':'1.0','js/gfx.js':'1.0','js/human.js':'1.2','js/dojo.js':'1.0','js/dojo2.js':'1.0','js/quests.js':'1.0','js/kine.js':'2.1','js/locals.js':'1.0','js/places.js':'1.0','js/city.js':'1.1','js/street.js':'1.3','js/gps.js':'1.1','js/paraglide.js':'1.0','js/start.js':'1.3.1','js/save.js':'1.1','js/vitals.js':'1.0','js/mqroom.js':'1.0','models':'1.0','tex':'1.0'}};
 {const v=document.getElementById('sbVer');if(v)v.textContent='Iquique · v'+API.VERSION.juego+(API.VERSION.canal==='estable'?'':' ('+API.VERSION.canal+')')}
 window.SB=API;window.dispatchEvent(new Event('sb-ready'));
 window.__game={MIS,peds,costX,coastX,GYM,camera,scene,player,cars,cam,keys,get started(){return started},set started(v){started=v},go:()=>go.onclick(),toggleCar,applyTime,groundAt};
