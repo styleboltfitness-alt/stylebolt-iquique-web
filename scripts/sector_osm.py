@@ -6,8 +6,8 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union,polygonize
 from shapely.strtree import STRtree
 SEC,SRCS,CX,OUT=sys.argv[1:5]
-CFG={'brava':dict(n='Playa Brava interior',x1=2150,z0=2950,z1=4350,hist=0,seed=15,av={'Playa Brava','Genaro Gallo','Manuel Castro Ramos','Avenida Santiago Polanco','Tadeo Haenke','Avenida Salvador Allende Gossens','Playa Blanca','Playa El Águila'},lm={'estadio':'w38341486'}),
- 'norte':dict(n='Centro norte',x1=1350,z0=-450,z1=-150,hist=.5,seed=21,drop={'San Martín'},av={'Esmeralda','Bolívar','Sotomayor','Obispo Labbé','Eleuterio Ramírez','Barros Arana','Vivar','Héroes de la Concepción','21 de Mayo','Patricio Lynch','Juan Martínez'},lm={'catedral':'w620516809','cementerio1':'w30732404','estacion':[[338,-408],[338,-366],[425,-372],[425,-408]]})}[SEC]
+CFG={'brava':dict(n='Playa Brava interior',x1=2150,z0=2950,z1=4350,hist=0,seed=15,libre=[[[1915,3036],[2112,3005],[2112,3275],[1925,3275]]],av={'Playa Brava','Genaro Gallo','Manuel Castro Ramos','Avenida Santiago Polanco','Tadeo Haenke','Avenida Salvador Allende Gossens','Playa Blanca','Playa El Águila'},lm={'estadio':'w38341486'}),
+ 'norte':dict(n='Centro norte',x1=1350,z0=-450,z1=-150,hist=.5,seed=21,drop={'San Martín'},libre=[[[1088,-215],[1124,-204],[1156,-157],[1112,-152],[1088,-165]]],av={'Esmeralda','Bolívar','Sotomayor','Obispo Labbé','Eleuterio Ramírez','Barros Arana','Vivar','Héroes de la Concepción','21 de Mayo','Patricio Lynch','Juan Martínez'},lm={'catedral':'w620516809','cementerio1':'w30732404','estacion':[[338,-408],[338,-366],[425,-372],[425,-408]]})}[SEC]
 random.seed(CFG['seed'])
 FILES=sorted(f for d in SRCS.split(',') for f in glob.glob(d+'/*.osm'))
 la0,lo0=-20.214065585714284,-70.15240047142858;C=math.cos(math.radians(la0))
@@ -94,7 +94,7 @@ campus=area_of(lambda t:t.get('amenity') in('university','college','school') and
 PK=unary_union([p for _,p in parks+pitch+pool]) ;LM={k:Polygon([N[q] for q in W[v[1:]][1] if q in N]).buffer(0) if isinstance(v,str) else Polygon(v) for k,v in CFG['lm'].items()}
 LMU=unary_union(list(LM.values()))
 UN=[p for t,p in area_of(lambda t:'building' in t and ('UNAP' in t.get('name','') or 'Facultad' in t.get('name','') or 'Universidad' in t.get('name','')))]
-CAMP=unary_union([p for _,p in campus]+[LMU.buffer(9)]+([unary_union(UN).convex_hull.buffer(24)] if UN else []))
+CAMP=unary_union([p for _,p in campus]+[LMU.buffer(9)]+[Polygon(p) for p in CFG.get('libre',[])]+([unary_union(UN).convex_hull.buffer(24)] if UN else []))
 blocks=[];cores=[]
 for b in INT.difference(road).geoms:
   if b.area<25:continue
@@ -190,7 +190,7 @@ for f in FILES:
       if INT.contains(Point(p)) and not road.contains(Point(p)) and list(p) not in trees:trees.append(list(p))
 zona={'id':SEC,'n':CFG['n'],'x1':X1,'z0':Z0,'z1':Z1,'coast':[[round(x,1),z] for x,z in coast[::2]]}
 J=lambda o:json.dumps(o,separators=(',',':'),ensure_ascii=False)
-zona.update(fence=fence,trees=trees,lm={k:[[round(x,1),round(z,1)] for x,z in list(p.simplify(.4).exterior.coords)[:-1]] for k,p in ((k,p.intersection(INT.buffer(-3))) for k,p in LM.items())})
+zona.update(libre=CFG.get('libre',[]),fence=fence,trees=trees,lm={k:[[round(x,1),round(z,1)] for x,z in list(p.simplify(.4).exterior.coords)[:-1]] for k,p in ((k,p.intersection(INT.buffer(-3))) for k,p in LM.items())})
 HEAD=f"/* sector_{SEC}.js 1.0 · {CFG['n']} (Iquique). Datos © OpenStreetMap contributors, licencia ODbL. Generado por scripts/sector_osm.py */\n"
 open(OUT,'w').write(HEAD+'(function(D){if(!D)return;D.streets.push(...'+J(streets)+');D.blocks.push(...'+J(blocks)+');D.bld.push(...'+J(bld)+');D.green=(D.green||[]).concat('+J(green)+');(D.zonas=D.zonas||[]).push('+J(zona)+');D.sectors=(D.sectors||[]).concat('+J([SEC])+')})(window.SB_CENTRO_DATA);\n')
 from collections import Counter

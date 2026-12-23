@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · calle.js 1.0 (beta 13) · POSTES, CABLES Y SITIOS ERIAZOS
+// STYLE.BOLT: Iquique · calle.js 1.1 (beta 13) · POSTES, CABLES Y SITIOS ERIAZOS
 // Lo que hace que una calle chilena se vea como tal: postes de hormigón con crucetas, transformadores y cables colgando,
 // y sitios vacíos cerrados con pandereta, zinc o malla en vez de explanadas lisas. Todo procedural y por cuadrantes.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -56,6 +56,10 @@ for (const r of SB.mapRoads) {
 let nW = 0; const dirt = { P: [], n: 0 };
 const CEN = SB.centro && SB.centro.blocks.length ? SB.centro : null;
 const TIPOS = [{ h: 2.1, c: [0xb8b0a2, 0xa8a093] }, { h: 2.2, c: [0x8d9499, 0x8a6a55] }, { h: 2.3, c: [0xd9cdb6, 0xc7a98a, 0x9fb0b4, 0xb7c0a8] }]; // pandereta, zinc, muro pintado
+// 1.1: sin cierres delante de plazas, canchas ni hitos (catedral, estación, cementerio, estadio)
+const pip = (x, z, p) => { let k = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) k = !k; } return k; };
+const ABI = [...((window.SB_CENTRO_DATA || {}).green || []).filter(g => g.t === 'grass').map(g => [g.p, 3]), ...(SB.zonas || []).flatMap(q => [...Object.values(q.lm || {}).map(p => [p, 16]), ...(q.libre || []).map(p => [p, 4])])].map(([p, m]) => [p, m, Math.min(...p.map(v => v[0])) - m, Math.max(...p.map(v => v[0])) + m, Math.min(...p.map(v => v[1])) - m, Math.max(...p.map(v => v[1])) + m]);
+const abierto = (x, z) => ABI.some(([p, m, a, b, c, d]) => { if (x < a || x > b || z < c || z > d) return false; if (pip(x, z, p)) return true; for (let i = 0; i < 8; i++) if (pip(x + Math.cos(i * .785) * m, z + Math.sin(i * .785) * m, p)) return true; return false; });
 if (CEN) for (const b of CEN.blocks) {
   if (b.flat || (b.t && b.t !== 'b' && b.t !== 'block' && /plaza|park|beach|green/.test(b.t))) continue; const p = b.p, n = p.length; let A = 0; for (let i = 0; i < n; i++) { const q = p[(i + 1) % n]; A += p[i][0] * q[1] - q[0] * p[i][1]; } const sg = A > 0 ? 1 : -1;
   // contorno hacia adentro (ancho de vereda) sobre los vértices de esquina
@@ -63,7 +67,7 @@ if (CEN) for (const b of CEN.blocks) {
   for (let i = 0; i < n; i++) {
     const a = p[i], c = p[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l < 1.5) continue; const dx = (c[0] - a[0]) / l, dz = (c[1] - a[1]) / l, nx = -dz * sg, nz = dx * sg, k = Math.max(1, Math.round(l / 4)), w = l / k;
     for (let s = 0; s < k; s++) {
-      const u = (s + .5) * w, x = a[0] + dx * u + nx * ins, z = a[1] + dz * u + nz * ins; let ok = !road(x, z, 1.2) && !poi(x, z, 16) && Math.hypot(x, z) > 62 && Math.hypot(x - 32.6, z - 132) > 26;
+      const u = (s + .5) * w, x = a[0] + dx * u + nx * ins, z = a[1] + dz * u + nz * ins; let ok = !road(x, z, 1.2) && !abierto(x, z) && !poi(x, z, 16) && Math.hypot(x, z) > 62 && Math.hypot(x - 32.6, z - 132) > 26;
       for (const d of [0, 1.6, 3.4]) if (ok && SB.collide({ x: x + nx * d, z: z + nz * d }, 1.3)) ok = false;
       if (!ok || (++run % 9) === 5) { if (!ok) { run = 0; if (rnd() < .5) { tipo = pick(TIPOS); col = pick(tipo.c); } } continue; }
       const y = SB.terrainH(x, z) + .3; const P = [x, y, z, Math.atan2(dx, dz), w + .05, tipo.h, col, TIPOS.indexOf(tipo)]; P.col = SB.addColC(x, z, Math.abs(dx) * w + .25, Math.abs(dz) * w + .25); tile(x, z).wall.push(P); nW++;
