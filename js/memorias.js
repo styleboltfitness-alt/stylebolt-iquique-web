@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · memorias.js 1.0 (beta 12) · MEMORIAS DEL SALITRE (idea original)
+// STYLE.BOLT: Iquique · memorias.js 1.1 (beta 15) · MEMORIAS DEL SALITRE (idea original)
 // Con la camanchaca (o de madrugada, entre 5 y 7) aparecen siluetas de otra época en lugares históricos.
 // Si te acercas con calma te cuentan un hecho real de Iquique. 8 memorias; tono de respeto, sin sustos.
 // Datos: Memoria Chilena (Biblioteca Nacional), guía de Iquique de Fundación Futuro y reseña histórica de la ciudad.
@@ -8,7 +8,7 @@ const MEM = [
   { id: 'reloj', n: 'El relojero', a: 'Plaza Prat', at: [9, 17], t: 'La Torre del Reloj se levantó en 1878, cuando el reloj de la iglesia se perdió en un incendio.', y: 1878 },
   { id: 'tranvia', n: 'La cochera del tranvía', a: 'Paseo Baquedano', at: [31, 178], t: 'Los tranvías a caballo empezaron a correr en 1885 y la ciudad los tuvo hasta 1930.', y: 1885 },
   { id: 'casas', n: 'La dama del corredor', a: 'Paseo Baquedano sur', at: [40, 420], t: 'La plata del salitre pagó estas casas de madera con corredores y balaustros. En 1930 llegó el ocaso de esa industria.', y: 1890 },
-  { id: 'aduana', n: 'El despachante', a: 'Ex Aduana', at: [-14, -268], t: 'Este edificio es de 1871, de cuando Iquique era territorio peruano. Dos países caben en sus muros.', y: 1871 },
+  { id: 'aduana', n: 'El despachante', a: 'Ex Aduana', at: [-14, -268], t: 'Este edificio se encargó en 1871 y se inauguró en 1876, cuando Iquique era territorio peruano. Dos países caben en sus muros.', y: 1876 },
   { id: 'combate', n: 'La vigía del muelle', a: 'Muelle Prat', at: [-44, -338], t: 'El 21 de mayo de 1879 se hundió la Esmeralda en esta bahía. Una boya marca el lugar desde 1928.', y: 1879 },
   { id: 'tren', n: 'El fogonero', a: 'Costanera norte', at: null, z: -820, t: 'En 1860 se dio la primera concesión para un ferrocarril de Iquique a La Noria: por ahí bajaba el salitre al puerto.', y: 1860 },
   { id: 'obreros', n: 'Los pampinos', a: 'Centro oriente', at: [330, 245], t: 'En diciembre de 1907 miles de obreros del salitre bajaron a pedir condiciones dignas. El día 21 los mataron en la Escuela Santa María. Se recuerdan aquí con respeto.', y: 1907, grp: 4 },

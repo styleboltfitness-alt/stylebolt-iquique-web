@@ -1752,15 +1752,15 @@ function buildMap(){
     else if(x-coastX(z)<90&&!inPort(x,z))c=[200,178,128];
     else if(x>cliffX(z)-300){const t=clamp((y-30)/500,0,1);c=[110+t*40,92+t*36,76+t*20]}
     else if(z>700&&Math.abs(x-duneX(z))<330&&y>25)c=[196,150,96];
-    else c=[74,82,96];
+    else c=[112,108,100];
     img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=255}
   lg.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(lo,0,0,mapC.width,mapC.height);
   const X=x=>(x-MX0)/MS,Z=z=>(z-MZ0)/MS;
-  g.fillStyle='#8b94a3';for(const b of blocks.values()){g.fillStyle=b.style==='plaza'?'#c9a46a':b.style==='park'?'#6c8a5e':b.style==='zofri'?'#7d9bc4':'#8b94a3';g.fillRect(X(b.cx-41),Z(b.cz-41),82/MS,82/MS)}
+  g.fillStyle='#8d8a83';for(const b of blocks.values()){g.fillStyle=b.style==='plaza'?'#c9a46a':b.style==='park'?'#6c8a5e':b.style==='zofri'?'#8f979c':'#8d8a83';g.fillRect(X(b.cx-41),Z(b.cz-41),82/MS,82/MS)}
   g.fillStyle='#9aa1aa';g.beginPath();PORTP.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.fill();
   g.fillStyle='#6f7f99';for(const r of EXC)g.fillRect(X(r.x0),Z(r.z0),(r.x1-r.x0)/MS,(r.z1-r.z0)/MS);g.fillStyle='#d9e3f0';g.fillRect(X(MZ.x0+25),Z(MZ.z0+5),250/MS,80/MS);g.fillRect(X(TR.x0+7),Z(TR.z0+2),176/MS,36/MS);
   const line=(pts,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke()};
-  for(const r of mapRoads)if(r.kind==='street')line(r.pts,14/MS+1,'#d9dde3');
+  for(const r of mapRoads)if(r.kind==='street')line(r.pts,(r.real?r.w:14)/MS+1,'#e2dfd8');
   for(const r of mapRoads)if(r.kind==='baq')line(r.pts,18/MS+1.5,'#e8a25a');
   for(const r of mapRoads)if(r.kind==='main')line(r.pts,20/MS+2,'#f2c94c');
 }
@@ -1781,8 +1781,8 @@ function drawMini(px,pz,yaw,face){
   mg.fillStyle='#111';mg.beginPath();mg.arc(qx,qy,14,0,7);mg.fill();mg.fillStyle='#fff';mg.font='bold 18px sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText('N',qx,qy+1);
   mg.save();mg.translate(S,S);mg.rotate(yaw-face+Math.PI);mg.fillStyle='#fff';mg.strokeStyle='#111';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-16);mg.lineTo(11,12);mg.lineTo(0,6);mg.lineTo(-11,12);mg.closePath();mg.fill();mg.stroke();mg.restore()}
 const bigc=$('bigc'),bg=bigc.getContext('2d');const BIGT={ox:0,oy:0,k:1};
-bigc.addEventListener('click',e=>{const f=devicePixelRatio,x=MX0+(e.clientX*f-BIGT.ox)/BIGT.k*MS,z=MZ0+(e.clientY*f-BIGT.oy)/BIGT.k*MS;for(const h of HOOKS.bigClick)h(x,z)});
-function drawBig(){const W=bigc.width=innerWidth*devicePixelRatio,H=bigc.height=innerHeight*devicePixelRatio;const k=Math.min(W/mapC.width,H/mapC.height)*0.96,ox=(W-mapC.width*k)/2,oy=(H-mapC.height*k)/2;
+bigc.addEventListener('click',e=>{if(HOOKS.mapa)return;const f=devicePixelRatio,x=MX0+(e.clientX*f-BIGT.ox)/BIGT.k*MS,z=MZ0+(e.clientY*f-BIGT.oy)/BIGT.k*MS;for(const h of HOOKS.bigClick)h(x,z)});
+function drawBig(){if(HOOKS.mapa){HOOKS.mapa();return}const W=bigc.width=innerWidth*devicePixelRatio,H=bigc.height=innerHeight*devicePixelRatio;const k=Math.min(W/mapC.width,H/mapC.height)*0.96,ox=(W-mapC.width*k)/2,oy=(H-mapC.height*k)/2;
   bg.fillStyle='#16304a';bg.fillRect(0,0,W,H);bg.drawImage(mapC,ox,oy,mapC.width*k,mapC.height*k);const X=x=>ox+(x-MX0)/MS*k,Z=z=>oy+(z-MZ0)/MS*k;const f=devicePixelRatio;BIGT.ox=ox;BIGT.oy=oy;BIGT.k=k;for(const h of HOOKS.big)h(bg,X,Z,f);
   bg.font=`700 ${13*f}px "Barlow Condensed",sans-serif`;bg.fillStyle='rgba(255,240,200,.85)';bg.save();bg.translate(X(costX(1100))-6*f,Z(1100));bg.rotate(-1.3);bg.fillText('Av. Arturo Prat',0,0);bg.restore();
   for(const p of POIS){const x=X(p.x),y=Z(p.z);bg.fillStyle=p.c;bg.beginPath();bg.arc(x,y,9*f,0,7);bg.fill();bg.strokeStyle='#111';bg.lineWidth=2*f;bg.stroke();bg.font=`700 ${15*f}px "Barlow Condensed",sans-serif`;bg.lineWidth=4*f;bg.strokeStyle='rgba(0,0,0,.8)';bg.textAlign='left';bg.textBaseline='middle';bg.strokeText(p.n,x+13*f,y);bg.fillStyle='#fff';bg.fillText(p.n,x+13*f,y)}
@@ -2004,7 +2004,7 @@ async function build(){
 
 /* ================= BUCLE ================= */
 const clock=new THREE.Clock();const tmp={x:0,z:0,dx:0,dz:0};const o3=new THREE.Object3D();
-const HOOKS={preview:null,ride:null,post:[],interact:[],world:[],mini:[],big:[],bigClick:[]};
+const HOOKS={preview:null,mapa:null,ride:null,post:[],interact:[],world:[],mini:[],big:[],bigClick:[]};
 /* ---------- fluidez (beta 14): baja o sube de a un escalón según los cuadros por segundo medidos en este equipo ---------- */
 // Orden pensado para que se note lo menos posible; la nitidez es lo penúltimo que se toca.
 const FLN=['Completa','Sombras y bordes livianos','Sin sombra de contacto','Menos detalle lejano','Sin resplandor, menos nitidez','Mínima'];
@@ -2300,6 +2300,8 @@ window.__game={MIS,peds,costX,coastX,GYM,camera,scene,player,cars,cam,keys,get s
 <script type="module" src="js/rincones.js"></script>
 <script type="module" src="js/barrio.js"></script>
 <script type="module" src="js/hitos.js"></script>
+<script type="module" src="js/lugares.js"></script>
+<script type="module" src="js/historias.js"></script>
 <script type="module" src="js/cuadras.js"></script>
 </body>
 </html>
