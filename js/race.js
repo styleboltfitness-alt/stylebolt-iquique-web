@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · race.js 1.0 (beta 12) · CARRERAS URBANAS
+// STYLE.BOLT: Iquique · race.js 1.1 (beta 13: sin vueltas en U en el centro y despeja postes y cierres del trazado; beta 12) · CARRERAS URBANAS
 // 4 recorridos sobre calles reales del juego, con 3 rivales, puertas de control, medallas, fantasma de tu mejor tiempo
 // y salas: si otro jugador de tu sala acepta, corren juntos de verdad (posición sincronizada por net.js, no simulada).
 await new Promise(r => { if (window.SB && window.SB.b12) return r(); addEventListener('sb-b12', () => r(), { once: true }); });
@@ -7,7 +7,7 @@ const cl = SB.clamp, esc = B.esc;
 const poi = n => { const p = SB.POIS.find(o => o.n === n || o.n.startsWith(n)); return p ? [p.x, p.z] : [0, 0]; };
 const TR = [
   { id: 'costa', n: 'Costanera Brava-Bellavista', d: 'Por Av. Arturo Prat, de Playa Brava a Bellavista', pts: () => [[SB.costX(3500) + 5, 3500], [SB.costX(2500) + 5, 2500], [SB.costX(1600) + 5, 1600], [SB.costX(950) + 5, 950]] },
-  { id: 'centro', n: 'Vuelta al centro', d: 'Curvas cerradas entre la plaza y Barros Arana', pts: () => [[150, 90], [400, -60], [440, 350], [200, 560], [30, 380], [150, 100]] },
+  { id: 'centro', n: 'Vuelta al centro', d: 'Curvas cerradas entre la plaza y Barros Arana', pts: () => [[150, 90], [400, -60], [450, 384], [211, 484], [95, 376], [150, 100]] },
   { id: 'norte', n: 'Puerto-ZOFRI', d: 'Del centro al Mall ZOFRI por la costanera norte', pts: () => [[SB.costX(-180) + 5, -180], poi('Mall ZOFRI')] },
   { id: 'moto', n: 'Moto Cavancha', d: 'Solo motos, ida y vuelta por la península', moto: true, pts: () => [[SB.costX(1500) + 5, 1500], [SB.costX(2350) + 5, 2350], [SB.costX(2900) + 5, 2900], [420, 2600], [420, 1700], [SB.costX(1500) + 5, 1500]] },
 ];
@@ -21,9 +21,9 @@ function build(T) {
   let P0 = []; for (let i = 0; i + 1 < raw.length; i++) { const a = raw[i], b = raw[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 6)); for (let k = 0; k < n; k++) P0.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } P0.push(raw[raw.length - 1]);
   for (let k = 0; k < 3; k++) P0 = P0.map((p, i) => i && i < P0.length - 1 ? [(P0[i - 1][0] + p[0] * 2 + P0[i + 1][0]) / 4, (P0[i - 1][1] + p[1] * 2 + P0[i + 1][1]) / 4] : p);
   // separa el trazado de muros y postes (3,8 m a cada lado) y vuelve a suavizar; los autos estacionados se retiran durante la carrera
-  if (SB.street) SB.street.clearPath(P0, 8);
+  if (SB.street) SB.street.clearPath(P0, 8); if (SB.calle) SB.calle.clearPath(P0, 8);
   for (let k = 0; k < 5; k++) { P0 = P0.map(p => { const q = { x: p[0], z: p[1] }; SB.collide(q, 3.8); return Math.hypot(q.x - p[0], q.z - p[1]) < 4 ? [q.x, q.z] : p; }); P0 = P0.map((p, i) => i && i < P0.length - 1 ? [(P0[i - 1][0] + p[0] * 2 + P0[i + 1][0]) / 4, (P0[i - 1][1] + p[1] * 2 + P0[i + 1][1]) / 4] : p); }
-  if (SB.street) SB.street.restore();
+  if (SB.street) SB.street.restore(); if (SB.calle) SB.calle.restore();
   T.p = P0; T.s = [0]; for (let i = 1; i < P0.length; i++) T.s.push(T.s[i - 1] + Math.hypot(P0[i][0] - P0[i - 1][0], P0[i][1] - P0[i - 1][1])); T.L = T.s[T.s.length - 1];
   T.h = P0.map((p, i) => { const a = P0[Math.max(0, i - 1)], b = P0[Math.min(P0.length - 1, i + 1)]; return Math.atan2(b[0] - a[0], b[1] - a[1]); });
   // velocidad posible por curvatura, propagada hacia atrás para frenar antes de la esquina
@@ -52,7 +52,7 @@ function start(id, wait = 0) {
   const q = at(T, 2); let c = P.car && !!P.car.M.moto === !!T.moto ? P.car : null;
   if (!c) { if (P.car) SB.respawn(P.car.x, P.car.z, P.car.h); c = lone = SB.spawnCar(q.x, q.z, q.h, T.moto ? 'moto' : 'hatch', 0x141416, 0xf2f2ee, { unlocked: true }); SB.enterCar(c); }
   const lx = Math.cos(q.h), lz = -Math.sin(q.h); c.x = q.x + lx * 2.2; c.z = q.z + lz * 2.2; c.h = q.h; c.vx = c.vz = c.w = 0; c.damage = Math.min(c.damage, .2); c.engine = false; SB.cam.yaw = q.h + Math.PI; SB.cam.init = false;
-  if (SB.street) SB.street.clearPath(T.p);
+  if (SB.street) SB.street.clearPath(T.p); if (SB.calle) SB.calle.clearPath(T.p);
   SB.noTraffic = true; for (const o of SB.cars) if (o !== c && T.p.some(p => (p[0] - o.x) ** 2 + (p[1] - o.z) ** 2 < 36)) { o.g.visible = false; o._rx = o.x; o.x += 1e6; }
   let gh = null; try { gh = JSON.parse(localStorage.getItem(ghostKey(id)) || 'null'); } catch (_) {}
   const online = B.online(); const f = 1 + Math.min(.05, (B.st().race[id]?.n || 0) * .012);
@@ -62,7 +62,7 @@ function start(id, wait = 0) {
 }
 function setGate() { const T = R.T, s = T.cp[R.cp]; if (s === undefined) return; const q = at(T, s); gate.position.set(q.x, SB.groundAt(q.x, q.z), q.z); gate.rotation.y = q.h; gate.visible = true; B.dots = [{ x: q.x, z: q.z, c: '#f2f2ee', r: 9 }]; }
 function finish(ok) {
-  const r = R; if (!r) return; R = null; B.end(); B.dots = []; gate.visible = false; chev.visible = false; SB.noTraffic = false; if (SB.street) SB.street.restore(); for (const v of r.riv) SB.scene.remove(v.g); if (r.gm) SB.scene.remove(r.gm); for (const o of SB.cars) if (o._rx !== undefined) { o.x = o._rx; delete o._rx; o.g.visible = true; }
+  const r = R; if (!r) return; R = null; B.end(); B.dots = []; gate.visible = false; chev.visible = false; SB.noTraffic = false; if (SB.street) SB.street.restore(); if (SB.calle) SB.calle.restore(); for (const v of r.riv) SB.scene.remove(v.g); if (r.gm) SB.scene.remove(r.gm); for (const o of SB.cars) if (o._rx !== undefined) { o.x = o._rx; delete o._rx; o.g.visible = true; }
   r.c.engine = P.car === r.c; if (!ok) { SB.showZone('Carrera abandonada', r.T.n); return; }
   const T = r.T, t = r.t, pos = 1 + r.riv.filter(v => v.fin && v.fin < t).length, m = t <= T.med[0] ? 3 : t <= T.med[1] ? 2 : t <= T.med[2] ? 1 : 0, S = B.st().race, old = S[T.id] || { m: 0, t: 0, n: 0 };
   const first = m > old.m; const pay = Math.round(([0, 300, 700, 1300][m] * (first ? 1 : .3) + [500, 250, 100, 0][pos - 1]) / 10) * 10, best = !old.t || t < old.t;

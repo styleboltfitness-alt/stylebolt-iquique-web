@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · street.js 1.4 (beta 12: las carreras despejan los autos estacionados; beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
+// STYLE.BOLT: Iquique · street.js 1.5 (beta 13: autos estacionados con sombra y más densidad en celular; beta 12: las carreras despejan los autos estacionados; beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
 // Mobiliario urbano en las veredas (árboles con alcorque, basureros, bolardos, bancas, paraderos con techo),
 // tapas de alcantarilla y sumideros en el asfalto, y autos estacionados junto a la solera.
 // Todo con InstancedMesh (pocas llamadas de dibujo) y colisiones simples para que no se atraviesen.
@@ -43,7 +43,7 @@ for (const b of SB.blocks.values()) {
     }
     // autos estacionados junto a la solera (carril de estacionamiento a 1,3 m del borde)
     if (b.style !== 'tower' || true) {
-      const n = b.style === 'centro' ? (LOW ? 1 : 2) : (LOW ? (rnd() < .5 ? 1 : 0) : 1);
+      const n = b.style === 'centro' ? 2 : 1;
       for (let q = 0; q < n; q++) {
         if (rnd() < .35) continue;
         const t = -28 + (56 / n) * (q + rnd() * .6), px = ax === 'x' ? b.cx + sgn * 44.3 : b.cx + t, pz = ax === 'x' ? b.cz + t : b.cz + sgn * 44.3;
@@ -158,7 +158,7 @@ for (const [name, ty] of Object.entries(TYPES)) {
     list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.rotation.set(0, q[4] || 0, 0); o.scale.setScalar(ty.sc ? q[3] : 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
       if (ty.tint) im.setColorAt(i, col.setHSL(.24 + rnd() * .08, .38 + rnd() * .12, .26 + rnd() * .1)); else if (ty.carCol) im.setColorAt(i, col.set(q[5])); });
     if (ty.carCol) list.forEach((q, i) => { q.im = im; q.i = i; });
-    im.castShadow = !ty.noShadow && !LOW; im.receiveShadow = true; im.visible = false; im.frustumCulled = false; im.computeBoundingSphere();
+    im.castShadow = !ty.noShadow && SB.Q !== 'baja'; im.receiveShadow = true; im.visible = false; im.computeBoundingSphere();
     im.userData.car = !!ty.carCol; SB.scene.add(im); if (!tiles.has(k)) { const [a, b] = k.split(',').map(Number); tiles.set(k, { x: (a + .5) * TILE, z: (b + .5) * TILE, ims: [] }); } tiles.get(k).ims.push(im);
   }
 }

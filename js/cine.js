@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · cine.js 1.3 (v3.4.0-beta.12: nombre Beta 12; beta.10: tomas del puerto y Baquedano reales) · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
+// STYLE.BOLT: Iquique · cine.js 1.3.1 (beta 13: nombre; beta.10: tomas del puerto y Baquedano reales) · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
 // Mientras el jugador está en el menú, una cámara de cine recorre Iquique en tomas aéreas encadenadas
 // (Cavancha, Playa Brava, Plaza Prat, Paseo Baquedano, Cerro Dragón, el puerto), con barras de cine y títulos.
 // Menú: Continuar, Iniciar partida, Modo online, Personaje y Opciones. Al empezar, la cámara baja desde el aire
@@ -55,7 +55,7 @@ css.textContent = `
 document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'cineUI';
 ui.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div id="cineT"><b></b><span></span></div>
-<div id="cineM"><img class="logo" alt="STYLE.BOLT Focus Club"><div class="sub">GTA IQUIQUE STYLE</div><div class="sub2">BETA 12</div>
+<div id="cineM"><img class="logo" alt="STYLE.BOLT Focus Club"><div class="sub">GTA IQUIQUE STYLE</div><div class="sub2">BETA 13</div>
 <button data-a="cont" class="main">Continuar</button><button data-a="new">Iniciar partida</button><button data-a="online">Modo online</button><button data-a="cc">Personaje</button><button data-a="opt">Opciones</button><button data-a="code">Código de partida</button><div class="load"></div></div>
 <div id="cineO"></div>`;
 document.body.appendChild(ui);

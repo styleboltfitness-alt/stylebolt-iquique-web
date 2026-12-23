@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · pbr.js 1.3.1 (beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 1.4 (beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
@@ -6,13 +6,13 @@
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
 await new Promise(r => { const w = () => { const M = window.SB_MAT; if (M && M.road && M.slab && M.terrain && M.bld && (SB.started || !document.getElementById('go').disabled)) r(); else setTimeout(w, 300); }; w(); });
 const { THREE } = SB, SMALL = SB.Q === 'baja' || (SB.TOUCH && SB.Q === 'media'); // v3.4: celular en alta/ultra usa texturas completas
-const NAMES = ['asfalto', 'baldosa', 'adoquin', 'madera', 'arena', 'estuco', 'roca'];
-const KEY = { asfalto: 'A', baldosa: 'B', adoquin: 'Q', madera: 'W', arena: 'S', estuco: 'E', roca: 'R' };
+const NAMES = ['asfalto', 'baldosa', 'adoquin', 'madera', 'arena', 'estuco', 'roca', 'vereda', 'eriazo', 'muro'];
+const KEY = { asfalto: 'A', baldosa: 'B', adoquin: 'Q', madera: 'W', arena: 'S', estuco: 'E', roca: 'R', vereda: 'V', eriazo: 'Z', muro: 'M' };
 const loader = new THREE.TextureLoader(), U = {}, P = { loaded: 0, ok: false };
 const load = (f, srgb) => new Promise((res, rej) => loader.load(f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, SB.renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; P.loaded++; res(t); }, undefined, rej));
 try {
   const suf = SMALL ? '_s' : '';
-  await Promise.all(NAMES.map(async n => { const [c, nr] = await Promise.all([load(`tex/${n}_c${suf}.webp`, true), load(`tex/${n}_n${suf}.webp`, false)]); U['t' + KEY[n] + 'c'] = { value: c }; U['t' + KEY[n] + 'n'] = { value: nr }; }));
+  await Promise.all(NAMES.map(async n => { const [c, nr] = await Promise.all([load(`tex/${n}_c${suf}.webp`, true), n === 'muro' ? null : load(`tex/${n}_n${suf}.webp`, false)]); U['t' + KEY[n] + 'c'] = { value: c }; U['t' + KEY[n] + 'n'] = { value: nr }; }));
   P.ok = true;
 } catch (e) { console.warn('pbr: texturas no cargaron', e); }
 
@@ -22,7 +22,7 @@ float pbL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 vec3 pbView(vec3 nw){return normalize((viewMatrix*vec4(nw,0.)).xyz);}
 `;
 // promedios lineales de cada textura (para que el color medio siga siendo el que ya calibramos)
-const AVG = { A: '.108,.107,.094', B: '.139,.115,.089', Q: '.281,.23,.16', W: '.064,.06,.052', S: '.226,.173,.109', E: '.68,.652,.631', R: '.09,.061,.031' };
+const AVG = { A: '.108,.107,.094', B: '.139,.115,.089', Q: '.281,.23,.16', W: '.064,.06,.052', S: '.226,.173,.109', E: '.68,.652,.631', R: '.09,.061,.031', V: '.243,.202,.163', Z: '.313,.183,.084', M: '.184,.156,.112' };
 const av = k => `vec3(${AVG[k]})`;
 
 // suelo plano: u = x, v = z  →  normal de mundo = (nx, nz, ny)
@@ -32,15 +32,25 @@ const CODE = {
   road: `
   {vec2 ru=vRP.xz;
    if(dark>.5){vec3 c=mix(texture2D(tAc,ru/4.).rgb,texture2D(tAc,ru/13.+.37).rgb,.35);diffuseColor.rgb*=clamp(c/${av('A')},.3,2.2);${floorN('tAn', 'ru/4.', '.85')}}
-   else if(distance(vc0,cBaq)<.02){vec3 c=texture2D(tQc,ru/1.5).rgb;diffuseColor.rgb=c*.92*(.85+.3*pa);${floorN('tQn', 'ru/1.5', '1.')}}
+   else if(distance(vc0,cBaq)<.02){vec3 c=texture2D(tQc,ru/1.5).rgb;diffuseColor.rgb=mix(c,vec3(pbL(c)),.45)*.86*(.8+.4*pa);${floorN('tQn', 'ru/1.5', '1.')}}
    else if(distance(vc0,cWood)<.02){vec2 wu=vec2(ru.y,ru.x)/2.6;vec3 c=texture2D(tWc,wu).rgb;diffuseColor.rgb=vec3(.30,.22,.15)*clamp(pbL(c)/pbL(${av('W')}),.2,2.5);{vec3 nt=pbT(tWn,wu);normal=normalize(mix(normal,pbView(normalize(vec3(nt.y,nt.z,nt.x))),1.));}}
-   else if(distance(vc0,cProm)<.02||distance(vc0,cProm2)<.02){vec3 c=texture2D(tBc,ru/2.).rgb;diffuseColor.rgb=vc0*clamp(c/${av('B')},.3,2.)*(.9+.2*pa);${floorN('tBn', 'ru/2.', '.9')}}}
+   else if(distance(vc0,cProm)<.02||distance(vc0,cProm2)<.02){vec3 c=texture2D(tBc,ru/1.1).rgb;diffuseColor.rgb=mix(vc0,vec3(pbL(vc0)),.45)*.72*clamp(c/${av('B')},.4,1.7)*(.8+.4*pa);${floorN('tBn', 'ru/1.1', '.9')}}}
   `,
+  // vereda: baldosa de hormigón de 40 cm; el centro de las manzanas residenciales es tierra, no pavimento
   slab: `
   {vec3 nW=normalize(cross(dFdx(vSP),dFdy(vSP)));float top=step(.5,abs(nW.y));
-   vec2 su=top>.5?vSP.xz/2.:vec2(vSP.x+vSP.z,vSP.y)/2.;vec3 c=texture2D(tBc,su).rgb;
-   diffuseColor.rgb=vColor.rgb*clamp(c/${av('B')},.35,1.9)*(.94+.12*(sbF(vSP.xz*.3)-.5));
-   if(top>.5){${floorN('tBn', 'su', '.9')}}}
+   vec2 su=top>.5?vSP.xz/2.4:vec2(vSP.x+vSP.z,vSP.y)/2.4;vec3 c=texture2D(tVc,su).rgb;
+   float gm=.72+.56*sbF(vSP.xz*.11+5.),spot=smoothstep(.55,.75,sbN(vSP.xz*.9))*smoothstep(.5,.8,sbN(vSP.xz*.13+9.));
+   vec3 pav=vec3(.33,.315,.29)*clamp(c/${av('V')},.35,1.9)*gm*(1.-.3*spot);
+   if(vColor.r>.6)pav*=vec3(1.42,1.3,1.08);
+   #ifdef USE_INSTANCING_COLOR
+   vec2 bq=abs(mod(vSP.xz+50.,100.)-50.);float er=smoothstep(38.2,37.4,max(bq.x,bq.y)+.5*sbN(vSP.xz*1.3))*step(vColor.r,.6);
+   vec3 ce=mix(texture2D(tZc,vSP.xz/3.1).rgb,texture2D(tZc,vSP.zx/11.+.3).rgb,.4);pav=mix(pav,vec3(.42,.355,.27)*clamp(ce/${av('Z')},.3,1.9)*gm,er);
+   #else
+   float er=0.;
+   #endif
+   diffuseColor.rgb=mix(vec3(.34,.33,.31)*clamp(pbL(c)/pbL(${av('V')}),.5,1.5),pav,top);
+   if(top>.5){if(er>.5){${floorN('tZn', 'vSP.xz/3.1', '1.')}}else{${floorN('tVn', 'su', '.9')}}}}
   `,
   terrain: `
   {vec3 nW=normalize(cross(dFdx(vTP),dFdy(vTP)));if(nW.y<0.)nW=-nW;float steep=smoothstep(.82,.6,nW.y);
@@ -54,7 +64,22 @@ const CODE = {
   {vec2 eu=uq/2.4;vec3 ce=texture2D(tEc,eu).rgb;float k=solid;
    diffuseColor.rgb*=mix(1.,clamp(pbL(ce)/pbL(${av('E')}),.6,1.25),k);
    vec3 nt=pbT(tEn,eu);vec3 nw=normalize(tg*nt.x+vec3(0.,1.,0.)*nt.y+vWN*nt.z);normal=normalize(mix(normal,pbView(nw),k*.9));
-   roughnessFactor=mix(roughnessFactor,.78+.2*texture2D(tEn,eu).b,k);}
+   roughnessFactor=mix(roughnessFactor,.78+.2*texture2D(tEn,eu).b,k);
+   // desgaste: pintura gastada y sombreada por zonas, chorreo bajo ventanas y cornisa, zócalo con polvo del desierto
+   float sd=fract(vInfo.y*7.31+floor(vInfo.x*3.));float cm=pbL(texture2D(tMc,uq/7.3+sd*3.).rgb)/pbL(${av('M')});
+   float age=mix(.25,.95,sd);diffuseColor.rgb*=mix(1.,clamp(cm,.5,1.25),k*age*.6);
+   float str=sbN(vec2(uq.x*5.+sd*9.,uq.y*.35)),un=step(abs(fq.x-.5),.34)*smoothstep(.0,.28,fq.y)*step(fq.y,.27);
+   diffuseColor.rgb*=1.-k*(.34*age*smoothstep(.45,.85,str)*(un*.9+smoothstep(2.4,.2,topd)));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.33,.25),k*.38*age*smoothstep(1.1,.0,hy+.5*sbN(uq*1.4)));
+   // torres: tres composiciones (franjas de vidrio, paños verticales, antepechos de color) para que no sean todas la misma grilla
+   {float tw=com*step(24.,vInfo.y-vInfo.x)*wall*upper,v=fract(sd*5.7),op=1.-win;
+    float band=step(.24,fq.y)*step(fq.y,.9),col=step(.14,fq.x)*step(fq.x,.86),mu=step(.03,fq.x)*step(fq.x,.97);
+    float gz=tw*op*(v<.36?band*mu:v<.7?col*step(.06,fq.y):0.);vec3 gc=mix(vec3(.05,.07,.085),vec3(.13,.17,.19),hq(cl+3.))*(.8+.4*step(.5,fract(sd*31.)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,gc,gz*.92);roughnessFactor=mix(roughnessFactor,.12,gz);metalnessFactor=mix(metalnessFactor,.5,gz);
+    if(v>=.7)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.30,.20,.15),vec3(.42,.45,.46),step(.85,v)),tw*op*step(fq.y,.24)*.8);
+    float cor=smoothstep(.0,.6,topd-.2);diffuseColor.rgb*=mix(1.,.86+.14*cor,tw);}
+   // de lejos la grilla de ventanas se funde con el muro en vez de titilar
+   float fw=smoothstep(.12,.42,fwidth(uq.y)/3.3)*win;diffuseColor.rgb=mix(diffuseColor.rgb,bc0*.42,fw*.6);}
   `,
 };
 function inject(mat, kind) {

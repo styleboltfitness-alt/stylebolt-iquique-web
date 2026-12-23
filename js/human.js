@@ -1,4 +1,4 @@
-// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.3 (beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
+// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.4 (beta 13: polera y short con caída de tela, piel menos saturada; beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
 // Base humana libre MakeHuman (CC0) con esqueleto de 53 huesos (dedos incluidos), piel con rostro (labios, cejas, barba),
 // ojos con iris, pelo, ropa generada sobre el cuerpo y logo STYLE.BOLT. Lo mueve el mismo rig de poses del juego
 // (caminar, correr, combate, sentarse…), así que nada de la jugabilidad cambia: solo se reemplaza lo que se ve.
@@ -174,6 +174,13 @@ function garment(M, kind) {
     G.userData.canon = canon;
     const bp = new THREE.Vector3(); used.forEach((v, j) => { bp.fromBufferAttribute(P, v); nn.fromBufferAttribute(N, v); const d = (pos[j * 3] - bp.x) * nn.x + (pos[j * 3 + 1] - bp.y) * nn.y + (pos[j * 3 + 2] - bp.z) * nn.z, need = c.off * .3 - d;
       if (need > 0 && fld[v] < .012) { pos[j * 3] += nn.x * need; pos[j * 3 + 1] += nn.y * need; pos[j * 3 + 2] += nn.z * need } }) }
+  if (kind === 'polera' || kind === 'musculosa' || kind === 'short') { // caída de la tela (beta 13): el género cuelga del pecho y se abre en el borde, no va pegado al cuerpo
+    const top_ = kind !== 'short', y1 = top_ ? M.y.sp3 : M.y.thigh + .01, y0 = top_ ? M.y.thigh + .045 : M.y.thigh - .24, D = top_ ? (M.sex === 'f' ? .012 : .022) : .024, ss = t => t * t * (3 - 2 * t);
+    used.forEach((v, j) => { const x = pos[j * 3], y = pos[j * 3 + 1], z = pos[j * 3 + 2], pt = M.part[v]; let ax = 0, az = 0, k = 0;
+      if (top_ && (pt === 'torso' || pt === 'pelvis')) { k = D * ss(Math.max(0, Math.min(1, (y1 - y) / (y1 - y0)))); az = .005; }
+      else if (top_ && pt === 'uarm') { p.set(x, y, z); const a = axisPt(v, p); if (a) { const f = Math.min(1, M.tt[v] / .48), dx = x - a.x, dy = y - a.y, dz = z - a.z, L = Math.hypot(dx, dy, dz) || 1, e = .014 * f * f; pos[j * 3] += dx / L * e; pos[j * 3 + 1] += dy / L * e; pos[j * 3 + 2] += dz / L * e; } return; }
+      else if (!top_ && pt === 'thigh') { p.set(x, y, z); const a = axisPt(v, p); if (a) { ax = a.x; az = a.z; k = D * ss(Math.max(0, Math.min(1, (y1 - y) / (y1 - y0)))); if ((x - ax) * Math.sign(x || 1) < 0) k *= .35; } }
+      if (!k) return; const dx = x - ax, dz = z - az, L = Math.hypot(dx, dz) || 1, an = Math.atan2(dz, dx); k *= 1 + .22 * Math.sin(an * 5 + y * 9) + .12 * Math.sin(an * 11 - y * 17); pos[j * 3] += dx / L * k; pos[j * 3 + 2] += dz / L * k; }); }
   if (kind === 'shoe') { // suavizado laplaciano: tapa la forma de los dedos
     const nb = used.map(() => []); for (const f of faces) for (let k = 0; k < 3; k++) { const a = map[I[f + k]], b = map[I[f + (k + 1) % 3]]; nb[a].push(b); nb[b].push(a) }
     for (let it = 0; it < 10; it++) { const np = pos.slice(); used.forEach((v, j) => { if (border[j]) return; let x = 0, y = 0, z = 0; for (const q of nb[j]) { x += pos[q * 3]; y += pos[q * 3 + 1]; z += pos[q * 3 + 2] } const n = nb[j].length; np[j * 3] = pos[j * 3] * .4 + x / n * .6; np[j * 3 + 1] = Math.max(pos[j * 3 + 1] < .004 ? 0 : -1, pos[j * 3 + 1] * .4 + y / n * .6); np[j * 3 + 2] = pos[j * 3 + 2] * .4 + z / n * .6 }); pos.set(np) }
@@ -350,7 +357,7 @@ uniform sampler2D headT,hairT;uniform vec4 crop;uniform vec3 lipC,browC,eyeP;uni
   diffuseColor.rgb=mix(diffuseColor.rgb,browC,clamp(hd.g*.95,0.,.85));
   diffuseColor.rgb=mix(diffuseColor.rgb,browC*1.1,clamp(hd.b*beardA,0.,.85));
   diffuseColor.rgb=mix(diffuseColor.rgb,browC*1.2,clamp(stub,0.,.8));}}
-{vec3 q=vObjP;float n1=sbn3(q*26.),n2=sbn3(q*90.+7.);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.93);diffuseColor.rgb*=.95+.07*n1+.035*n2;
+{vec3 q=vObjP;float n1=sbn3(q*26.),n2=sbn3(q*90.+7.);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.76);diffuseColor.rgb*=.95+.07*n1+.035*n2;
  vec3 ax=vec3(abs(q.x),q.y,q.z);float rd=smoothstep(.034,.0,length(ax-vec3(.04,eyeP.y-.036,eyeP.z-.012)))*.8
   +smoothstep(.022,.0,length(q-vec3(0.,eyeP.y-.038,eyeP.z+.028)))*.7+smoothstep(.03,.0,length((ax-vec3(.074,eyeP.y-.005,eyeP.z-.11))*vec3(.6,1.,1.)))*.7;
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,.86,.84),clamp(rd,0.,1.)*.55);
