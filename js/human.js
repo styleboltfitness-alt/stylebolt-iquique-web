@@ -657,7 +657,8 @@ function buildCrowd() {
     P._cs = new THREE.Color(SK[Math.floor(rnd() * SK.length)]); P._ch = new THREE.Color(HC[Math.floor(rnd() * HC.length)]);
     // colores de calle: algo gastados, nunca saturados al máximo
     const wash = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * .62, Math.min(.62, h.l * .86 + .02)); };
-    P._ct = new THREE.Color(); pim.t.getColorAt(P.i, P._ct); wash(P._ct); P._cb = new THREE.Color(); pim.l.getColorAt(P.i, P._cb); wash(P._cb);
+    P._ct = new THREE.Color(); pim.t.getColorAt(P.i, P._ct); wash(P._ct); { const q = P._ct.getHSL({}); if (q.h < .12 && q.s > .2 && q.l > .22) P._ct.setHSL(q.h, q.s, q.l * .4) } // nada de poleras color piel
+    P._cb = new THREE.Color(); pim.l.getColorAt(P.i, P._cb); wash(P._cb);
     P._sz = (CROWD_V[P._cv].sex === 'f' ? .955 : 1) + (rnd() + rnd() - 1) * .055; P._bu = Math.max(-1, Math.min(1.25, (rnd() + rnd() - .85) * 1.3)); P._st = rnd(); P._fv = rnd(); });
   CROWD.vars = []; CROWD.K = K; CROWD.KR = KR; CROWD.KP = KP;
   for (let vi = 0; vi < nv; vi++) {
