@@ -3,6 +3,14 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## GTA IQUIQUE STYLE — BETA 14 (3.4.0-beta.14, canal experimental, 23-12-2026): DETALLES
+- **Fluidez**: autos, terreno y peatones lejanos con menos triángulos (`js/lod.js`), entre 19 % y 44 % menos por cuadro que la Beta 13 en tres vistas de prueba; ajuste automático en seis escalones según los cuadros por segundo reales, que detecta el ahorro de batería y recuerda el nivel; contador opcional en CALIDAD GRÁFICA.
+- **Movimiento**: el cuerpo se inclina al acelerar, frenar y doblar; la cadera carga la pierna de apoyo; los pies se adaptan a la solera.
+- **Pelea**: quien golpea da el paso que falta y el puño o el pie toca al rival; puños cerrados, patadas a su altura, giratoria corregida, sonido de golpe propio y reacción del protagonista.
+- **Peatones**: cinco cuerpos base, contextura, estatura, rostro y ropa distintos por persona, paso continuo y sombra al pie en todas las calidades.
+- **Lugares** (`js/rincones.js`): Ex Aduana recreada con arcos, cornisas y torre mirador; Playa Brava con quitasoles, torres de salvavidas, canchas, pasarelas, letreros y huiros; tierra con piedras en la franja norte; torres de segunda línea más bajas.
+- **Corregido**: la Av. Arturo Prat ya no sube recta por el cerro en el extremo norte; las nubes bajas ya no terminan en un corte recto; cambiar de calidad en el celular ya no apaga la sombra de contacto.
+
 ## GTA IQUIQUE STYLE — BETA 13 (3.4.0-beta.13, canal experimental, 23-12-2026): SALTO GRÁFICO
 - **Luz y color**: oclusión de contacto que también corre en celular (`js/post.js`), revelado de color con más contraste, sol cálido, noche menos azul, sombras pegadas a los pies y sombras de autos en calidad media.
 - **Autos nuevos**: sedán, hatchback, SUV y camioneta modelados (`tools/autos_blender.py` → `models/autos.json`): carrocería curva, arcos de rueda, ópticas, parrilla, patente, líneas de puerta y llantas de aleación.

@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · pbr.js 1.4 (beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 1.5 (beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
@@ -57,8 +57,13 @@ const CODE = {
    vec2 tu=vTP.xz/5.;vec3 cs=mix(texture2D(tSc,tu).rgb,texture2D(tSc,vTP.xz/17.+.21).rgb,.4);
    vec3 sandC=vColor.rgb*clamp(cs/${av('S')},.4,1.8);
    vec2 ru2=abs(nW.x)>abs(nW.z)?vTP.zy/6.:vTP.xy/6.;vec3 cr=texture2D(tRc,ru2).rgb;vec3 rockC=vColor.rgb*.8*clamp(pbL(cr)/pbL(${av('R')}),.3,2.2)*vec3(1.05,.95,.85);
-   diffuseColor.rgb=mix(diffuseColor.rgb*.5+sandC*.5,rockC,steep*.85);
-   vec3 nt=pbT(tSn,tu);vec3 nS=normalize(vec3(nt.x,nt.z,nt.y));normal=normalize(mix(normal,pbView(nS),.7*(1.-steep)));}
+   // beta 14: lejos de la playa no hay arena sino tierra compactada con piedras (franja norte, sitios, faldeos)
+   float dirt=smoothstep(.5,.34,pbL(vColor.rgb))*smoothstep(1.3,2.,vTP.y)*(1.-steep);
+   vec3 cz=mix(texture2D(tZc,vTP.xz/3.4).rgb,texture2D(tZc,vTP.zx/12.7+.3).rgb,.45);vec3 dirtC=vColor.rgb*.86*clamp(cz/${av('Z')},.25,2.)*(.8+.4*sbF(vTP.xz*.045+3.));
+   diffuseColor.rgb=mix(mix(diffuseColor.rgb*.5+sandC*.5,rockC,steep*.85),dirtC,dirt);
+   // arena pisada: hoyos suaves de cerca
+   float nr=1.-smoothstep(14.,60.,length(vViewPosition));float ho=sbN(vTP.xz*1.7)*.6+sbN(vTP.xz*3.9)*.4;diffuseColor.rgb*=1.-(.16*smoothstep(.55,.3,ho))*nr*(1.-dirt)*(1.-steep);
+   vec3 nt=mix(pbT(tSn,tu),pbT(tZn,vTP.xz/3.4),dirt);nt.xy+=(1.-dirt)*nr*1.1*vec2(sbN(vTP.xz*1.7+vec2(.12,0.))-sbN(vTP.xz*1.7-vec2(.12,0.)),sbN(vTP.xz*1.7+vec2(0.,.12))-sbN(vTP.xz*1.7-vec2(0.,.12)));vec3 nS=normalize(vec3(nt.x,nt.z,nt.y));normal=normalize(mix(normal,pbView(nS),.7*(1.-steep)));}
   `,
   bld: `
   {vec2 eu=uq/2.4;vec3 ce=texture2D(tEc,eu).rgb;float k=solid;

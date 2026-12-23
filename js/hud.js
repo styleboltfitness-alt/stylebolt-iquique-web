@@ -1,4 +1,4 @@
-// hud.js 1.2 (juego 3.4.0-beta.12) · PANTALLA ORDENADA EN CELULAR
+// hud.js 1.2.1 (juego 3.4.0-beta.14) · PANTALLA ORDENADA EN CELULAR
 // 1.1: celular en HORIZONTAL como modo principal: minimapa arriba a la izquierda, objetivos compactos al lado,
 //      zona del pulgar izquierdo libre (con guía del joystick), calidad como ⚙; en vertical, aviso para girar el teléfono.
 // En celular vertical cada elemento tiene su zona fija y nada se encima:
@@ -15,7 +15,7 @@ const css = document.createElement('style');
 css.textContent = `
 body.hudP #zone{top:34%!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;text-align:center!important;font-size:28px!important;max-width:86vw!important;width:max-content}
 body.hudP #money{top:calc(${S} + 2px)!important;right:${R}!important;font-size:24px!important}
-body.hudP #fps{display:none!important}
+body:not(.fpsOn) #fps{display:none!important}
 body.hudP #bQ{top:calc(${S} + 42px)!important;bottom:auto!important;left:${L}!important;right:auto!important;transform:none!important;min-height:26px!important;padding:3px 8px!important;font-size:12px!important}
 body.hudP #clk{top:calc(${S} + 40px)!important;right:${R}!important;font-size:14px!important}
 body.hudP #street{top:calc(${S} + 70px)!important;bottom:auto!important;right:${R}!important;left:auto!important;font-size:14px!important;text-align:right;max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -28,7 +28,7 @@ body.hudP #bKick{bottom:calc(${BOT} + 160px)!important;right:calc(${R} + 88px)!i
 body.hudP.driving #speed{left:calc(${L} + 156px)!important;right:auto!important;bottom:calc(${BOT} + 6px)!important;font-size:38px!important}
 body.driving #bCrouch,body.driving #bWeap,body.driving #bTalk,body.driving #bBlock,body.driving #bDodge,body.driving #bPunch,body.driving #bKick{display:none!important}
 body.hudL #zone{top:37%!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;text-align:center!important;font-size:20px!important;max-width:52vw!important;width:max-content}
-body.hudL #fps{display:none!important}
+body.hudL #fps,body.hudP #fps{top:54px;bottom:auto;right:auto;left:55%;transform:translateX(-50%);font-size:12px;opacity:.85;text-shadow:0 1px 3px #000}
 body.hudL #clk{top:calc(${S} + 42px)!important}
 body.hudL #street{left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(${BOT} + 2px)!important;top:auto!important;white-space:nowrap}
 body.hudL #mini{top:${S}!important;bottom:auto!important;left:${L}!important;width:124px!important;height:124px!important;pointer-events:none}

@@ -1,8 +1,9 @@
-// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.4 (beta 13: polera y short con caída de tela, piel menos saturada; beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
+// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.5 (beta 14: peatones con rostro, ropa y contextura propias, paso continuo y sombra al pie; beta 13: polera y short con caída de tela, piel menos saturada; beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
 // Base humana libre MakeHuman (CC0) con esqueleto de 53 huesos (dedos incluidos), piel con rostro (labios, cejas, barba),
 // ojos con iris, pelo, ropa generada sobre el cuerpo y logo STYLE.BOLT. Lo mueve el mismo rig de poses del juego
 // (caminar, correr, combate, sentarse…), así que nada de la jugabilidad cambia: solo se reemplaza lo que se ve.
 import * as THREE from 'three';
+import { lodIndex } from './lod.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const BASE = new URL('../models/', import.meta.url).href;
@@ -592,75 +593,128 @@ function fakeRig() { const G = () => new THREE.Group(); const root = G(), hips =
   const leg = sg => { const th = G(); th.position.set(sg * .1, -.05, 0); hips.add(th); const kn = G(); kn.position.y = -.45; th.add(kn); const ft = G(); ft.position.y = -.43; kn.add(ft); return { th, kn, ft } };
   return { root, hips, spine, head, aL: arm(-1), aR: arm(1), lL: leg(-1), lR: leg(1), ph: 0, pose: {}, land: 0 } }
 const CROWD_V = [
-  { sex: 'm', skin: 2, hair: 'degradado', hairC: 0, beard: 1, top: 'polera', topC: 0, bottom: 'short', botC: 0, shoeC: 0 },
+  { sex: 'm', skin: 2, hair: 'degradado', hairC: 0, beard: 1, top: 'polera', topC: 0, bottom: 'buzo', botC: 0, shoeC: 0 },
   { sex: 'f', skin: 1, hair: 'cola', hairC: 1, beard: 0, top: 'polera', topC: 0, bottom: 'calza', botC: 0, shoeC: 1 },
-  { sex: 'm', skin: 1, hair: 'corto', hairC: 1, beard: 0, top: 'polera', topC: 0, bottom: 'buzo', botC: 0, shoeC: 0 },
-  { sex: 'f', skin: 3, hair: 'largo', hairC: 0, beard: 0, top: 'musculosa', topC: 0, bottom: 'short', botC: 0, shoeC: 0 }];
+  { sex: 'm', skin: 1, hair: 'corto', hairC: 1, beard: 0, top: 'polera', topC: 0, bottom: 'short', botC: 0, shoeC: 0 },
+  { sex: 'f', skin: 3, hair: 'largo', hairC: 0, beard: 0, top: 'polera', topC: 0, bottom: 'buzo', botC: 0, shoeC: 0 },
+  { sex: 'm', skin: 3, hair: 'rulos', hairC: 0, beard: 1, top: 'poleron', topC: 0, bottom: 'buzo', botC: 0, shoeC: 0 }];
+// Una pose horneada. rest: posición en reposo (para pintar cara, costuras y contextura sin texturas) · slot: piel, polera, pantalón, zapatilla, suela, pelo
 function bakeFrame(R, g) {
-  g.updateMatrixWorld(true); const s = g.scale.x, pos = [], nor = [], slot = [], idx = []; const v = new THREE.Vector3();
+  g.updateMatrixWorld(true); const s = g.scale.x, pos = [], nor = [], slot = [], idx = [], rest = []; const v = new THREE.Vector3();
   g.children.forEach(m => { if (!m.isSkinnedMesh || !m.userData.slot && m.userData.slot !== 0) return; const G = m.geometry, P = G.attributes.position, base = pos.length / 3, sl = m.userData.slot, col = G.attributes.color;
     const IX = sl === 0 && R.crowdBodyIx ? R.crowdBodyIx : G.index ? G.index.array : null;
     const tmp = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); m.applyBoneTransform(i, v); tmp[i * 3] = v.x * s; tmp[i * 3 + 1] = v.y * s; tmp[i * 3 + 2] = v.z * s;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); rest.push(v.x, v.y, v.z); m.applyBoneTransform(i, v); tmp[i * 3] = v.x * s; tmp[i * 3 + 1] = v.y * s; tmp[i * 3 + 2] = v.z * s;
       slot.push(sl === 3 && col && col.getX(i) < .25 ? 4 : sl) }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tmp, 3)); if (IX) tg.setIndex(Array.from(IX)); tg.computeVertexNormals();
     pos.push(...tmp); nor.push(...tg.attributes.normal.array); const ix = IX || [...Array(P.count).keys()]; for (const k of ix) idx.push(k + base) });
-  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('slot', new THREE.Float32BufferAttribute(slot, 1)); out.setIndex(idx); out.computeBoundingSphere(); return out }
-let crowdMat = null;
-function crowdMaterial() { if (crowdMat) return crowdMat; const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .72, metalness: 0, envMapIntensity: .4 });
-  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-attribute float slot;attribute vec3 cSkin,cTop,cBot,cHair;varying vec3 vCC;`).replace('#include <begin_vertex>', `#include <begin_vertex>
-vCC=slot<.5?cSkin:slot<1.5?cTop:slot<2.5?cBot:slot<3.5?vec3(.05):slot<4.5?vec3(.8):cHair;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCC;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vCC;') };
-  m.customProgramCacheKey = () => 'sbcrowd'; return (crowdMat = m) }
+  return { pos: new THREE.Float32BufferAttribute(pos, 3), nor: new THREE.Float32BufferAttribute(nor, 3), slot, idx, rest } }
+let crowdMat = {};
+function crowdMaterial(M) { const key = M.sex; if (crowdMat[key]) return crowdMat[key]; const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, envMapIntensity: .4 }), E = M.meta.eye, Y = M.y;
+  m.onBeforeCompile = sh => { sh.uniforms.uE = { value: new THREE.Vector4(E[0], E[1], E[2], M.meta.neck) }; sh.uniforms.uY = { value: new THREE.Vector2(Y.sp3 ?? 1.1, Y.sh ?? 1.4) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute float slot;attribute vec3 posN,rest,cSkin,cTop,cBot,cHair;attribute vec4 cVar;varying vec3 vCC,vR;varying vec2 vSl;varying vec4 vVar;uniform vec4 uE;uniform vec2 uY;`).replace('#include <begin_vertex>', `
+// cVar: x mezcla entre poses · y contextura (-1 delgada, 1 maciza) · z diseño de ropa · w variación de cara y zapatilla
+vec3 transformed=mix(position,posN,cVar.x);
+{float tr=smoothstep(uY.x-.32,uY.x-.12,rest.y)*(1.-smoothstep(uY.y-.02,uY.y+.05,rest.y))*step(abs(rest.x),.24);
+ float leg=1.-smoothstep(uY.x-.32,uY.x-.2,rest.y);float b=cVar.y;
+ transformed+=normal*(b*.022*tr+b*.013*leg+max(b,0.)*.035*tr*smoothstep(-.02,.1,rest.z)*(1.-smoothstep(uY.x-.05,uY.x+.16,rest.y)));
+ float hd=smoothstep(uE.w,uE.w+.06,rest.y);float f=cVar.w*2.-1.;transformed+=normal*hd*(f*.004+b*.004)*(1.-smoothstep(uE.y-.02,uE.y+.03,rest.y));}
+vSl=vec2(slot,0.);vR=rest;vVar=cVar;
+vCC=slot<.5?cSkin:slot<1.5?cTop:slot<2.5?cBot:slot<3.5?(cVar.w<.35?vec3(.045):cVar.w<.7?vec3(.62,.61,.58):cVar.w<.85?vec3(.05,.07,.13):vec3(.13,.015,.02)):slot<4.5?vec3(.7):cHair;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCC,vR;varying vec2 vSl;varying vec4 vVar;uniform vec4 uE;uniform vec2 uY;' + GLN).replace('#include <color_fragment>', `#include <color_fragment>
+{vec3 c=vCC,q=vR;float s=vSl.x;
+ if(s<.5){ // piel: rubor, ojos, cejas y labios según la posición en reposo
+  vec2 e=vec2(abs(q.x)-uE.x,q.y-uE.y);float fr=smoothstep(uE.z-.075,uE.z-.03,q.z);
+  c*=.93+.1*sbn3(q*38.);c=mix(c,c*vec3(1.1,.86,.82),fr*.55*(smoothstep(.034,.008,length((vec2(abs(q.x)-.042,q.y-uE.y+.045))*vec2(1.,1.2)))));
+  float hol=smoothstep(.03,.006,length(e*vec2(.8,1.5)));c*=1.-.28*hol*fr;
+  float ey=smoothstep(1.12,.92,length(e/vec2(.0145,.0062)));vec3 ec=mix(vec3(.62,.6,.57),vec3(.05,.03,.02),smoothstep(.0068,.0052,length(e)));c=mix(c,ec,ey*fr);
+  float ld=smoothstep(.0035,.001,abs(e.y-.0066+e.x*e.x*18.))*smoothstep(.019,.014,abs(e.x));c*=1.-.6*ld*fr;
+  float br=smoothstep(.0052,.0022,abs(e.y-.0215+e.x*e.x*16.))*smoothstep(.024,.015,abs(e.x));c=mix(c,cHairDark(c),br*.8*fr);
+  vec2 l=vec2(q.x,q.y-uE.y+.0735);float lp=smoothstep(1.15,.7,length(l/vec2(.024,.0085)));c=mix(c,c*vec3(.86,.56,.54),lp*fr);c*=1.-.5*smoothstep(.0016,.0004,abs(l.y))*smoothstep(.024,.018,abs(l.x))*fr;
+  c*=1.-.3*smoothstep(uE.w+.05,uE.w-.03,q.y)*smoothstep(uY.y-.05,uY.y+.02,q.y)*step(abs(q.x),.09);
+ }else if(s<1.5){ // ropa de arriba: lisa, listada, bicolor, camisa a cuadros o con estampado
+  float z=vVar.z*6.,h=q.y;vec3 k=mix(vec3(.85,.84,.8),vec3(.06,.07,.09),step(.35,dot(c,vec3(.33))));
+  if(z<1.)c=mix(c,k,step(.5,fract(h*13.))*.85);
+  else if(z<2.)c=mix(c,k,step(.19,abs(q.x)));
+  else if(z<3.){vec2 g=abs(fract(vec2(q.x*11.,h*11.))-.5);c*=.72+.5*step(.28,g.x)*.5+.5*step(.28,g.y)*.5;c=mix(c,k,.5*step(.46,max(g.x,g.y)));if(q.z>0.&&abs(q.x)<.009)c*=.6;}
+  else if(z<4.){vec2 g=vec2(q.x/.085,(h-uY.x-.12)/.06);if(q.z>0.&&max(abs(g.x),abs(g.y))<1.){vec2 r=vec2(g.x*1.42,g.y);float ds=vVar.w<.4?smoothstep(.12,.06,abs(length(r)-.72))+step(abs(r.x),.5)*step(abs(r.y),.12):vVar.w<.7?step(.5,fract(r.y*2.+.25))*step(abs(r.x),1.1-.3*abs(r.y)):step(abs(r.y),.2)*step(abs(r.x),1.25);c=mix(c,k*.92,min(ds,1.)*.85);}}
+  c*=.88+.14*sbn3(q*vec3(12.,15.,12.))+.08*sbn3(q*110.);
+ }else if(s<2.5){c*=.86+.16*sbn3(q*vec3(16.,14.,16.))+.09*sbn3(q*150.);c*=1.-.22*smoothstep(.02,.0,abs(abs(q.x)-.1)-.0)*step(.8,vVar.w);}
+ else if(s>4.5)c*=.6+.6*sbn3(q*vec3(160.,26.,160.));
+ diffuseColor.rgb*=c;}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{float s=vSl.x;vec3 q=vR;if(s>.5&&s<2.5){float w=sbn3(q*vec3(11.,13.,11.)),f=w*.7+.3*sbn3(q*vec3(24.,34.,24.)+3.);normal=sbBump(normal,f,.0045,vViewPosition);}if(!(dot(normal,normal)>.2))normal=vec3(0.,0.,1.);}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
+if(!(gl_FragColor.r>=0.&&gl_FragColor.g>=0.&&gl_FragColor.b>=0.&&gl_FragColor.r<200.))gl_FragColor=vec4(diffuseColor.rgb*.5,1.);`);
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 cHairDark(vec3 c){return c*.22;}\nvoid main() {') };
+  m.customProgramCacheKey = () => 'sbcrowd3' + key; return (crowdMat[key] = m) }
 const CROWD = { ready: false };
 H.crowd = CROWD;
 function buildCrowd() {
-  const peds = SB.peds, pim = SB.pedIM; if (!peds || !peds.length || !pim) return;
-  const K = 6, LOWQ = SB.TOUCH || SB.Q === 'baja', nv = LOWQ ? 3 : 4, cap = new Array(nv).fill(0);
+  const peds = SB.peds, pim = SB.pedIM; if (!peds || !peds.length || !pim) return; const t0 = performance.now();
+  const K = 6, KR = 5, KP = 4, nv = SB.Q === 'baja' ? 3 : CROWD_V.length, HC = [0x0c0907, 0x17100b, 0x2a1a10, 0x3a2416, 0x15110e, 0x6e6a66], SK = [0xcfa07c, 0xc2916c, 0xb98562, 0xa87452, 0x8e5c40, 0x774a34];
+  const cap = new Array(nv).fill(0), rnd = Math.random;
   peds.forEach((P, i) => { P._cv = i % nv; cap[P._cv]++;
-    const C = SB.PAL; P._cs = new THREE.Color(C.skin[Math.floor(Math.random() * C.skin.length)]); P._ch = new THREE.Color(C.hairC[Math.floor(Math.random() * 4)]);
-    P._ct = new THREE.Color(); pim.t.getColorAt(P.i, P._ct); P._cb = new THREE.Color(); pim.l.getColorAt(P.i, P._cb) });
-  CROWD.vars = [];
+    P._cs = new THREE.Color(SK[Math.floor(rnd() * SK.length)]); P._ch = new THREE.Color(HC[Math.floor(rnd() * HC.length)]);
+    // colores de calle: algo gastados, nunca saturados al máximo
+    const wash = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * .62, Math.min(.62, h.l * .86 + .02)); };
+    P._ct = new THREE.Color(); pim.t.getColorAt(P.i, P._ct); wash(P._ct); P._cb = new THREE.Color(); pim.l.getColorAt(P.i, P._cb); wash(P._cb);
+    P._sz = (CROWD_V[P._cv].sex === 'f' ? .955 : 1) + (rnd() + rnd() - 1) * .055; P._bu = Math.max(-1, Math.min(1.25, (rnd() + rnd() - .85) * 1.3)); P._st = rnd(); P._fv = rnd(); });
+  CROWD.vars = []; CROWD.K = K; CROWD.KR = KR; CROWD.KP = KP;
   for (let vi = 0; vi < nv; vi++) {
-    const R = fakeRig(); R.look = SB.lookFix(CROWD_V[vi]); R.opt = { noLogo: true, lod: 'lo' }; const g = buildHuman(R, 'lo'); R.h = { g };
+    const R = fakeRig(); R.look = SB.lookFix(CROWD_V[vi]); R.opt = { noLogo: true, lod: 'lo' }; const g = buildHuman(R, 'lo'); R.h = { g }; const M = g.userData.M;
     // marcar cada malla con su "slot" de color
-    let k = 0; g.children.forEach(m => { if (!m.isSkinnedMesh) return; const mat = m.material;
-      m.userData.slot = mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbskin') ? 0 : mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbhair') ? 5 : mat.vertexColors ? 3 : m.geometry === garment(g.userData.M, R.look.top).geo ? 1 : m.geometry === garment(g.userData.M, R.look.bottom).geo ? 2 : m.geometry.attributes.uv && m.geometry.userData.curtain ? 5 : (mat.map && mat.map === strandsTex(1)) || (mat.map && mat.map === strandsTex(0)) ? 5 : undefined });
-    { const M = g.userData.M, I = M.body.index.array, cov = [garment(M, R.look.top).full, garment(M, R.look.bottom).full, shoeHide(M)], out = [];
+    g.children.forEach(m => { if (!m.isSkinnedMesh) return; const mat = m.material;
+      m.userData.slot = mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbskin') ? 0 : mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbhair') ? 5 : mat.vertexColors ? 3 : m.geometry === garment(M, R.look.top).geo ? 1 : m.geometry === garment(M, R.look.bottom).geo ? 2 : m.geometry.attributes.uv && m.geometry.userData.curtain ? 5 : (mat.map && mat.map === strandsTex(1)) || (mat.map && mat.map === strandsTex(0)) ? 5 : undefined });
+    { const I = M.body.index.array, cov = [garment(M, R.look.top).full, garment(M, R.look.bottom).full, shoeHide(M)], out = [];
       for (let f = 0; f < I.length; f += 3) { let h = false; for (const m of cov) if (m[I[f]] && m[I[f + 1]] && m[I[f + 2]]) { h = true; break } if (!h) out.push(I[f], I[f + 1], I[f + 2]) } R.crowdBodyIx = out }
-    const frames = [];
-    // 1.3 (beta 12): 0..K-1 caminar · K de pie · K+1 celular · K+2 saludar · K+3..K+5 celular caminando · K+6..K+11 trotar
-    const NF = LOWQ ? K + 9 : K + 12, KR = NF - K - 6; CROWD.KR = KR;
+    // 1.5 (beta 14): 0..K-1 caminar · K de pie · K+1 celular · K+2 saludar · K+3.. celular caminando (KP) · luego trotar (KR).
+    // Cada pose lleva también la siguiente: el sombreador mezcla las dos y el paso se ve continuo.
+    const NF = K + 3 + KP + KR, B = []; let stat = null;
     for (let f = 0; f < NF; f++) {
-      const jog = f >= K + 6, pw = f >= K + 3 && !jog, walk = f < K || jog || pw, sp = jog ? 3.4 : pw ? 1 : 1.4, ph = (jog ? (f - K - 6) / KR : pw ? (f - K - 3) / 3 : f / K) * Math.PI * 2;
+      const jog = f >= K + 3 + KP, pw = f >= K + 3 && !jog, walk = f < K || jog || pw, sp = jog ? 3.4 : pw ? 1 : 1.4, ph = (jog ? (f - K - 3 - KP) / KR : pw ? (f - K - 3) / KP : f / K) * Math.PI * 2;
       // animGoku avanza la fase antes de posar: se descuenta para que cada cuadro quede en su fase exacta
-      const run = Math.max(0, Math.min(1, (sp - 2.2) / 2.6)), sl = .72 + (1.15 - .72) * run; R.ph = ph - (walk ? sp * Math.PI / sl : 0); R.pose = {};
+      const run = Math.max(0, Math.min(1, (sp - 2.2) / 2.6)), sl = .72 + (1.15 - .72) * run; R.ph = ph - (walk ? sp * Math.PI / sl : 0); R.pose = {}; R.psp = undefined; R.acc = 0;
       SB.animGoku(R, 1, { speed: walk ? sp : 0, crouch: 0, air: false, turn: 0, t: 1, flinch: 0 }); if (walk) R.ph = ph;
       if (f === K + 1 || pw) { R.aR.sh.rotation.set(-.55, 0, -.12); R.aR.el.rotation.x = -1.75; R.head.rotation.x = .42; if (!pw) { R.aL.sh.rotation.set(-.4, 0, .1); R.aL.el.rotation.x = -1.5; } }
       if (f === K + 2) { R.aR.sh.rotation.set(-.2, 0, 2.5); R.aR.el.rotation.x = -.5; }
-      drive(R); const geo = bakeFrame(R, g); const n = Math.max(1, cap[vi]);
-      const im = new THREE.InstancedMesh(geo, crowdMaterial(), n); im.count = 0; im.frustumCulled = false; im.castShadow = !LOWQ; im.receiveShadow = true;
-      for (const a of ['cSkin', 'cTop', 'cBot', 'cHair']) { const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(a, at) }
-      SB.scene.add(im); frames.push(im) }
-    g.userData.skel.dispose(); CROWD.vars.push(frames) }
+      drive(R); const b = bakeFrame(R, g); if (!stat) { stat = { slot: new THREE.Float32BufferAttribute(b.slot, 1), rest: new THREE.Float32BufferAttribute(b.rest, 3), idx: new THREE.Uint16BufferAttribute(b.idx, 1) };
+        const q = new THREE.BufferGeometry(); q.setAttribute('position', stat.rest); q.setAttribute('slot', stat.slot); q.setIndex(stat.idx); stat.far = lodIndex(q, .034, 'slot'); }
+      B.push(b) }
+    const next = f => f < K ? (f + 1) % K : f < K + 3 ? f : f < K + 3 + KP ? K + 3 + (f - K - 2) % KP : K + 3 + KP + (f - K - 2 - KP) % KR;
+    const mk = (f, far, n) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', B[f].pos); geo.setAttribute('normal', B[f].nor); geo.setAttribute('posN', B[next(f)].pos); geo.setAttribute('slot', stat.slot); geo.setAttribute('rest', stat.rest); geo.setIndex(far ? stat.far : stat.idx);
+      const im = new THREE.InstancedMesh(geo, crowdMaterial(M), n); im.count = 0; im.visible = false; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.userData.q = 1;
+      for (const [a, s] of [['cSkin', 3], ['cTop', 3], ['cBot', 3], ['cHair', 3], ['cVar', 4]]) { const at = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(a, at) }
+      SB.scene.add(im); return im };
+    const n = Math.max(1, cap[vi]); CROWD.vars.push(B.map((_, f) => [mk(f, false, Math.min(n, 12)), mk(f, true, n)]));
+    g.userData.skel.dispose() }
   for (const k of ['t', 'h', 'l', 'r', 'a', 'b']) pim[k].visible = false;
-  CROWD.K = K; CROWD.ready = true; console.log('[human] multitud lista', peds.length);
+  buildShade(peds.length + 40); CROWD.ready = true; console.log('[human] multitud lista', peds.length, Math.round(performance.now() - t0) + ' ms');
 }
-const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1);
+/* sombra suave al pie: sirve en todas las calidades y pega a la gente al suelo aunque el sol no la dibuje */
+let shade = null, shN = 0; const _sd = new THREE.Vector3(), _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _ss = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function buildShade(n) { const t = SB.canvasTex(64, 256, g => { g.clearRect(0, 0, 64, 256); g.filter = 'blur(5px)'; g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(32, 60, 17, 46, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 26, 9, 13, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 140, 14, 70, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,.8)'; g.beginPath(); g.ellipse(32, 218, 20, 12, 0, 0, 7); g.fill(); });
+  const G = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -.35);
+  shade = new THREE.InstancedMesh(G, new THREE.MeshBasicMaterial({ map: t, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, opacity: .7 }), n); shade.frustumCulled = false; shade.renderOrder = 1; shade.count = 0; shade.userData.q = 1; SB.scene.add(shade); }
+function shadeAt(x, y, z, h) { if (shN >= shade.instanceMatrix.count) return; const el = Math.max(.3, _sd.y), L = Math.min(3.2, h / Math.tan(Math.asin(Math.min(.98, el)))) + .5; _sq.setFromAxisAngle(_up, Math.atan2(_sd.x, _sd.z)); _sm.compose(_p.set(x, y + .035, z), _sq, _ss.set(.62, 1, L)); shade.setMatrixAt(shN++, _sm); }
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _fr = new THREE.Frustum(), _sp = new THREE.Sphere(new THREE.Vector3(), 1.3);
 function updateCrowd() {
-  const peds = SB.peds, pim = SB.pedIM, cam = SB.camera.position, far2 = (SB.TOUCH ? 140 : 230) ** 2, K = CROWD.K;
-  for (const fr of CROWD.vars) for (const im of fr) im.count = 0;
-  const e = pim.t.instanceMatrix.array;
+  const peds = SB.peds, pim = SB.pedIM, C = SB.camera, cam = C.position, D = SB.detail || 1, far2 = ((SB.TOUCH ? 140 : 230) * D) ** 2, mid2 = ((SB.TOUCH ? 15 : 28) * D) ** 2, K = CROWD.K, KP = CROWD.KP, KR = CROWD.KR;
+  C.updateMatrixWorld(); _fr.setFromProjectionMatrix(_m.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse));
+  for (const fr of CROWD.vars) for (const q of fr) q[0].count = q[1].count = 0; shN = 0;
+  const sun = SB.sunDir; if (sun) _sd.copy(sun); else _sd.set(.3, .8, .3); const lit = SB.U.night.value < .6;
+  const e = pim.t.instanceMatrix.array, tau = Math.PI * 2;
   for (const P of peds) {
-    const o = P.i * 16, x = e[o + 12], y = e[o + 13], z = e[o + 14]; if (y < -100) continue; const dx = x - cam.x, dz = z - cam.z; if (dx * dx + dz * dz > far2) continue;
-    const h = Math.atan2(e[o + 8], e[o + 0]); const moving = P._lph !== P.ph; P._lph = P.ph;
-    const u = (((P.ph % 6.2832) + 6.2832) % 6.2832) / 6.2832;
-    const f = !moving ? (P.pose === 'phone' ? K + 1 : P.pose === 'wave' ? K + 2 : K) : P.pose === 'run' ? K + 6 + Math.floor(u * CROWD.KR) % CROWD.KR : P.pose === 'phonew' ? K + 3 + Math.floor(u * 3) % 3 : Math.floor(u * K) % K;
-    const im = CROWD.vars[P._cv][f], j = im.count++; _p.set(x, y - Math.abs(Math.cos(P.ph)) * .04, z); _q.setFromAxisAngle(V.set(0, 1, 0), h); _m.compose(_p, _q, _s); im.setMatrixAt(j, _m);
-    const G = im.geometry.attributes; G.cSkin.setXYZ(j, P._cs.r, P._cs.g, P._cs.b); G.cTop.setXYZ(j, P._ct.r, P._ct.g, P._ct.b); G.cBot.setXYZ(j, P._cb.r, P._cb.g, P._cb.b); G.cHair.setXYZ(j, P._ch.r, P._ch.g, P._ch.b) }
-  for (const fr of CROWD.vars) for (const im of fr) if (im.count) { im.instanceMatrix.needsUpdate = true; const G = im.geometry.attributes; for (const a of ['cSkin', 'cTop', 'cBot', 'cHair']) G[a].needsUpdate = true }
+    const o = P.i * 16, x = e[o + 12], y = e[o + 13], z = e[o + 14]; if (y < -100) continue; const dx = x - cam.x, dz = z - cam.z, d2 = dx * dx + dz * dz; if (d2 > far2) continue;
+    const moving = P._lph !== P.ph; P._lph = P.ph; _sp.center.set(x, y + .9, z); if (!_fr.intersectsSphere(_sp)) continue;
+    const h = Math.atan2(e[o + 8], e[o + 0]), u = (((P.ph % tau) + tau) % tau) / tau; let f, w = 0;
+    if (!moving) f = P.pose === 'phone' ? K + 1 : P.pose === 'wave' ? K + 2 : K; else { const run = P.pose === 'run', pw = P.pose === 'phonew', N = run ? KR : pw ? KP : K, a = u * N, i = Math.floor(a) % N; w = a - Math.floor(a); f = (run ? K + 3 + KP : pw ? K + 3 : 0) + i; }
+    let im = CROWD.vars[P._cv][f][d2 < mid2 ? 0 : 1]; if (im.count >= im.instanceMatrix.count) im = CROWD.vars[P._cv][f][1]; const j = im.count++, gy = y - Math.abs(Math.cos(P.ph)) * .04; _p.set(x, gy, z); _q.setFromAxisAngle(_up, h); _s.setScalar(P._sz); _m.compose(_p, _q, _s); im.setMatrixAt(j, _m);
+    const G = im.geometry.attributes; G.cSkin.setXYZ(j, P._cs.r, P._cs.g, P._cs.b); G.cTop.setXYZ(j, P._ct.r, P._ct.g, P._ct.b); G.cBot.setXYZ(j, P._cb.r, P._cb.g, P._cb.b); G.cHair.setXYZ(j, P._ch.r, P._ch.g, P._ch.b); G.cVar.setXYZW(j, w, P._bu, P._st, P._fv);
+    if (lit && d2 < 3600) shadeAt(x, gy, z, 1.7 * P._sz) }
+  // rivales, alumnos y personajes sin sombra propia
+  if (lit) for (const R of window.SB_RIGS || []) if (R.opt?.noShadow && R.h?.g?.visible && R.root.visible && R.root.parent) { R.root.getWorldPosition(V); const vx = V.x, vz = V.z; if ((vx - cam.x) ** 2 + (vz - cam.z) ** 2 < 2500) shadeAt(vx, V.y, vz, 1.75) }
+  shade.count = shN; shade.visible = shN > 0; shade.instanceMatrix.needsUpdate = true; shade.material.opacity = .62 * Math.min(1, _sd.y * 3);
+  for (const fr of CROWD.vars) for (const q of fr) for (const im of q) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; const G = im.geometry.attributes; for (const a of ['cSkin', 'cTop', 'cBot', 'cHair', 'cVar']) G[a].needsUpdate = true } }
 }
 
 /* ---------------- arranque ---------------- */

@@ -7,7 +7,7 @@ const T = async (n, f, t, a) => { try { const r = await pg.evaluate(f, a); ok(n,
 const prep = () => { const S = window.SB; S.paused = true; window.__noEv = true; S.setClock(13); window.RUN = (s, k = {}) => { for (const q in k) S.keys[q] = true; for (let i = 0; i < s * 60; i++) S.step(1 / 60); for (const q in k) S.keys[q] = false; }; window.KEY = c => dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); window.KUP = c => dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); };
 await pg.waitForFunction(() => ['b12', 'race', 'surf', 'foto', 'eventos', 'memorias', 'garaje', 'costa', 'focus', 'noche', 'dojo', 'kine', 'para', 'home', 'net'].every(k => window.SB[k]), null, { timeout: 60000 }).catch(() => ok('módulos cargados', false)); await pg.evaluate(prep);
 if (what === 'solo') {
-  await T('nombre de la versión', () => document.getElementById('sbVer').textContent, r => /BETA 13/.test(r));
+  await T('nombre de la versión', () => document.getElementById('sbVer').textContent, r => /BETA 14/.test(r));
   await T('caminar', () => { SB.respawn(37, 200, 0); const z = SB.player.z, x = SB.player.x; RUN(2, { KeyW: 1 }); return Math.hypot(SB.player.x - x, SB.player.z - z); }, r => r > 2 && r < 12);
   await T('correr es más rápido', () => { SB.respawn(37, 200, 0); const z = SB.player.z, x = SB.player.x; RUN(2, { KeyW: 1, ShiftLeft: 1 }); return Math.hypot(SB.player.x - x, SB.player.z - z); }, r => r > 6);
   await T('saltar', () => { SB.respawn(22, 40, 0); RUN(.3); const y = SB.player.y; KEY('Space'); SB.keys.Space = true; let m = 0; for (let i = 0; i < 50; i++) { SB.step(1 / 60); m = Math.max(m, SB.player.y - y); } SB.keys.Space = false; RUN(1); return [m, SB.player.y - y]; }, r => r[0] > .5 && Math.abs(r[1]) < .05);
