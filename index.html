@@ -103,7 +103,7 @@ body.touch #brand{display:none}
   <div class="tb" id="bMap">MAPA</div>
   <div class="tb" id="bTime">HORA</div>
 </div>
-<div id="big"><canvas id="bigc"></canvas><div id="bigt">IQUIQUE</div><button id="bigx">Cerrar</button><div id="osmA" style="position:absolute;left:10px;bottom:8px;font:12px system-ui,sans-serif;color:rgba(255,255,255,.75);pointer-events:none">Centro histórico: datos © OpenStreetMap contributors (ODbL)</div></div>
+<div id="big"><canvas id="bigc"></canvas><div id="bigt">IQUIQUE</div><button id="bigx">Cerrar</button><div id="osmA" style="position:absolute;left:10px;bottom:8px;font:12px system-ui,sans-serif;color:rgba(255,255,255,.75);pointer-events:none">Calles, manzanas y edificios reales: datos © OpenStreetMap contributors (ODbL)</div></div>
 <div id="intro">
   <div id="card">
     <h1><img class="sblogo" alt="STYLE.BOLT Focus Club" src=""><span>IQUIQUE</span></h1>
@@ -116,7 +116,7 @@ body.touch #brand{display:none}
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script src="js/centro_data.js"></script><script src="js/sector_cav.js"></script>
+<script src="js/centro_data.js"></script><script src="js/sector_cav.js"></script><script src="js/sector_brava.js"></script><script src="js/sector_norte.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -174,7 +174,12 @@ const cityEast=z=>Math.min(cliffC(z)-380,(z>900&&z<6200)?duneX(z)-520:1e9);
 const PORTP=[[-330,-490],[-396,-513],[-434,-512],[-442,-514],[-443,-518],[-488,-520],[-537,-553],[-551,-492],[-564,-490],[-645,-453],[-696,-435],[-736,-410],[-805,-381],[-838,-391],[-869,-412],[-896,-406],[-916,-412],[-930,-408],[-951,-412],[-958,-423],[-958,-435],[-968,-448],[-986,-457],[-994,-468],[-1025,-487],[-1023,-510],[-1040,-548],[-1069,-562],[-1106,-564],[-1113,-579],[-1125,-589],[-1089,-681],[-1099,-708],[-1122,-730],[-1117,-762],[-1084,-795],[-1053,-795],[-1015,-815],[-978,-818],[-962,-825],[-921,-824],[-907,-828],[-863,-930],[-841,-964],[-830,-973],[-815,-1009],[-802,-1022],[-529,-1526],[-512,-1518],[-534,-1474],[-493,-1452],[-563,-1316],[-744,-991],[-613,-918],[-452,-1214],[-375,-1174],[-359,-1182],[-336,-1229],[-308,-1214],[-445,-953],[-484,-944],[-499,-920],[-289,-849],[-285,-842],[-291,-835],[-489,-902],[-502,-768],[-474,-764],[-476,-742],[-461,-742],[-456,-763],[-429,-767],[-402,-760],[-317,-758],[-311,-752],[-301,-628],[-307,-620],[-307,-541]];
 const PORT=(()=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of PORTP){x0=Math.min(x0,x),x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}return{x0,x1,z0,z1,y:3.2}})();
 const CD=window.SB_CENTRO_DATA||null;const RZ=CD?{x0:CD.zone[0],z0:CD.zone[1],x1:CD.zone[2],z1:CD.zone[3]}:null;
-const CURB=.3,PBL=[];const inRZ=(x,z,m=1)=>!!RZ&&x>RZ.x0+m&&x<RZ.x1-m&&z>RZ.z0+m&&z<RZ.z1-m;
+// 3.5.0-beta.15: además del centro histórico hay zonas reales que van de la costanera a un límite oriente (Playa Brava, centro norte)
+const ZR=(CD&&CD.zonas)||[];
+const inZona=(q,x,z,m=0)=>x<q.x1-m&&z>q.z0+m&&z<q.z1-m&&x>costX(z)+9+m;
+const zonaAt=(x,z,m=0)=>{for(const q of ZR)if(inZona(q,x,z,m))return q;return null};
+const inCen=(x,z,m=1)=>!!RZ&&x>RZ.x0+m&&x<RZ.x1-m&&z>RZ.z0+m&&z<RZ.z1-m;const cellZ=(cx,cz)=>ZR.some(q=>cz>q.z0&&cz<q.z1&&cx<q.x1);
+const CURB=.3,PBL=[];const inRZ=(x,z,m=1)=>inCen(x,z,m)||!!zonaAt(x,z,m);
 const MZ={x0:1258,x1:1558,z0:-1106,z1:-906},TR={x0:300,x1:490,z0:-690,z1:-500},EXC=[MZ,TR];
 const inEx=(x,z,m=0)=>EXC.some(r=>x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m);
 const ISLA={x:-1040,z:-640};
@@ -317,7 +322,7 @@ function groundAt(x,z){
   const b=blocks.get(Math.round(x/100)+','+Math.round(z/100));
   if(b&&!b.fake&&Math.abs(x-b.cx)<43&&Math.abs(z-b.cz)<43)h=Math.max(h,b.top);
   for(const q of PBL)if(x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1)h=Math.max(h,q.top);
-  if(RZ&&x>RZ.x0&&x<RZ.x1&&z>RZ.z0&&z<RZ.z1){const t=cenTopAt(x,z);if(t!==null)h=Math.max(h,t)}
+  if(CD&&inRZ(x,z,0)){const t=cenTopAt(x,z);if(t!==null)h=Math.max(h,t)}
   for(const p of platforms)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)h=Math.max(h,p.y);
   if(inPort(x,z))h=Math.max(h,PORT.y);
   if(RTOP.on){const c=RTOP.g.get(Math.floor(x/16)*8192+Math.floor(z/16));if(c)for(const q of c){const px=x-q[0],pz=z-q[1],t=px*q[2]+pz*q[3];if(t<0||t>q[4]||Math.abs(pz*q[2]-px*q[3])>q[5])continue;const y=q[6]+q[7]*t;if(y>h&&y<h+.6)h=y}}
@@ -389,12 +394,12 @@ CARM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <com
 CARM.customProgramCacheKey=()=>'sbcar';
 
 /* ================= INSTANCIAS: edificios / props ================= */
-const bld=[],props=[],slabs=[];
-const addB=(x,y0,z,sx,h,sz,c,ry=0,g0=y0,kind=0)=>bld.push([x,y0+h/2,z,sx,h,sz,c,ry,g0,y0+h,kind]);
-const addP=(x,y0,z,sx,h,sz,c,ry=0)=>props.push([x,y0+h/2,z,sx,h,sz,c,ry]);
+const bld=[],props=[],slabs=[];let MUTE=false;// true: el generador antiguo gasta los mismos números al azar pero no dibuja (zonas con datos reales)
+const addB=(x,y0,z,sx,h,sz,c,ry=0,g0=y0,kind=0)=>MUTE||bld.push([x,y0+h/2,z,sx,h,sz,c,ry,g0,y0+h,kind]);
+const addP=(x,y0,z,sx,h,sz,c,ry=0)=>MUTE||props.push([x,y0+h/2,z,sx,h,sz,c,ry]);
 const cgrid=new Map();
 function addCol(x0,z0,x1,z1){const r={x0,z0,x1,z1};for(let i=Math.floor(x0/50);i<=Math.floor(x1/50);i++)for(let j=Math.floor(z0/50);j<=Math.floor(z1/50);j++){const k=i+','+j;let a=cgrid.get(k);if(!a)cgrid.set(k,a=[]);a.push(r)}return r}
-const addColC=(x,z,w,d)=>addCol(x-w/2,z-d/2,x+w/2,z+d/2);
+const addColC=(x,z,w,d)=>MUTE?null:addCol(x-w/2,z-d/2,x+w/2,z+d/2);
 function collide(p,rad){let hx=0,hz=0,hit=false;const seen=new Set();
   for(let i=Math.floor((p.x-rad)/50);i<=Math.floor((p.x+rad)/50);i++)for(let j=Math.floor((p.z-rad)/50);j<=Math.floor((p.z+rad)/50);j++){const a=cgrid.get(i+','+j);if(!a)continue;
     for(const r of a){if(r.off||seen.has(r))continue;seen.add(r);
@@ -503,9 +508,10 @@ function buildRoads(){
   for(let z=CZ0+50;z<=CZ1;z+=100){const zz=Math.round((z-50)/100)*100+50;const x0=costX(zz),xe=G50f(cityEast(zz));if(xe-x0<150)continue;
     let pieces=[[x0,xe]];for(const r of EXC)if(zz>r.z0+8&&zz<r.z1-8)pieces=pieces.flatMap(([a,b2])=>b2<=r.x0||a>=r.x1?[[a,b2]]:[[a,G50f(r.x0)],[G50c(r.x1),b2]].filter(([u,v])=>v-u>60));
     if(RZ&&zz>RZ.z0&&zz<RZ.z1)pieces=pieces.flatMap(([a,b2])=>b2<=RZ.x0||a>=RZ.x1?[[a,b2]]:[[a,RZ.x0],[RZ.x1,b2]].filter(([u,v])=>v-u>40));
-    EW.push({z:zz,pieces})}
+    for(const q of ZR)if(zz>q.z0&&zz<q.z1)pieces=pieces.flatMap(([a,b2])=>a>=q.x1?[[a,b2]]:b2-q.x1>40?[[q.x1,b2]]:[]);
+    if(pieces.length)EW.push({z:zz,pieces})}
   // vereda oriente de la costanera real (entre la calzada y las manzanas frente al mar), cortada en cada calle que llega
-  {const ez=EW.map(e=>e.z);let cur=[];const out=[cur];for(const p of costaPts){if(p[1]<-300||p[1]>5300)continue;const q=[p[0]+13,p[1]];
+  {const ez=EW.map(e=>e.z);let cur=[];const out=[cur];for(const p of costaPts){if(p[1]<-300||p[1]>5300)continue;if(ZR.some(q=>p[1]>q.z0-6&&p[1]<q.z1+6)){if(cur.length)out.push(cur=[]);continue}const q=[p[0]+13,p[1]];
     if(ez.some(z=>Math.abs(z-p[1])<12)){if(cur.length)out.push(cur=[]);continue}cur.push(q)}
     for(const o of out)if(o.length>1)strip(o,8,0xd8cbb2,0.27)}
   // Av. Héroes de la Concepción: eje al pie del Cerro Dragón (trazado aproximado)
@@ -517,7 +523,7 @@ function buildRoads(){
   // Calles N-S: solo tramos que unen dos calles E-O (no quedan colas sueltas)
   const NS=[];const cov=(e,x)=>e.pieces.some(([a,b2])=>x>=a-1&&x<=b2+1);
   for(let x=-1150;x<=4250;x+=100){let cur=null;const out=[];
-    for(let k=0;k<EW.length-1;k++){const e1=EW[k],e2=EW[k+1];let ok=e2.z-e1.z<=200&&cov(e1,x)&&cov(e2,x)&&!(RZ&&x>RZ.x0&&x<RZ.x1&&e1.z>=RZ.z0&&e2.z<=RZ.z1);
+    for(let k=0;k<EW.length-1;k++){const e1=EW[k],e2=EW[k+1];let ok=e2.z-e1.z<=200&&cov(e1,x)&&cov(e2,x)&&!(RZ&&x>RZ.x0&&x<RZ.x1&&e1.z>=RZ.z0&&e2.z<=RZ.z1)&&!ZR.some(q=>x<q.x1&&e1.z>=q.z0&&e2.z<=q.z1);
       if(ok)for(let q=e1.z;q<=e2.z;q+=25)if(!(x>costX(q)+10&&!inEx(x,q,-8))){ok=false;break}
       if(ok){if(!cur){cur=[[x,e1.z]];out.push(cur)}cur.push([x,e2.z])}else cur=null}
     NS.push([x,out])}
@@ -545,9 +551,12 @@ function subPts(P,c,s0,s1){const o=[pAt(P,c,s0).slice(0,2)];for(let i=1;i<P.leng
 // cruces de la red real: cada nodo guarda qué calles llegan y a qué distancia de su inicio
 function cenNodes(){
   const Z=CD.zone,B=[{pts:[[Z[0],Z[1]-60],[Z[0],Z[3]+60]],w:14,k:'car',syn:1},{pts:[[Z[2],Z[1]-60],[Z[2],Z[3]+60]],w:14,k:'car',syn:1},{pts:[[Z[0]-60,Z[1]],[Z[2]+60,Z[1]]],w:14,k:'car',syn:1},{pts:[[Z[0]-60,Z[3]],[Z[2]+60,Z[3]]],w:14,k:'car',syn:1}];
-  const S=[...CD.streets,...B];S.forEach(t=>t.c=pcum(t.pts));const nodes=[];
+  for(const q of ZR){const cs=[];for(let z=q.z0-60;z<=q.z1+60;z+=15)cs.push([costX(z),z]);
+    B.push({pts:cs,w:18,k:'car',syn:1},{pts:[[q.x1,q.z0-60],[q.x1,q.z1+60]],w:14,k:'car',syn:1},{pts:[[costX(q.z0),q.z0],[q.x1+60,q.z0]],w:14,k:'car',syn:1},{pts:[[costX(q.z1),q.z1],[q.x1+60,q.z1]],w:14,k:'car',syn:1})}
+  if(ZR.some(q=>Math.abs(q.z1-Z[1])<1))B.splice(2,1);// el borde norte del centro ya viene con la zona norte
+  const S=[...CD.streets,...B];S.forEach(t=>{t.c=pcum(t.pts);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of t.pts){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])}t.bb=[a-2,b+2,c-2,d+2]});const nodes=[];
   const add=(x,z,a,sa,b,sb)=>{let n=nodes.find(q=>Math.hypot(q.x-x,q.z-z)<9);if(!n)nodes.push(n={x,z,arms:[]});for(const[t,s]of[[a,sa],[b,sb]])if(!n.arms.some(r=>r.t===t))n.arms.push({t,s})};
-  for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const A=S[i],Bq=S[j];if(A.syn&&Bq.syn)continue;
+  for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const A=S[i],Bq=S[j];if(A.syn&&Bq.syn)continue;if(A.bb[1]<Bq.bb[0]||Bq.bb[1]<A.bb[0]||A.bb[3]<Bq.bb[2]||Bq.bb[3]<A.bb[2])continue;
     for(let a=1;a<A.pts.length;a++)for(let b=1;b<Bq.pts.length;b++){const p=A.pts[a-1],q=A.pts[a],r=Bq.pts[b-1],u=Bq.pts[b];
       const d1x=q[0]-p[0],d1z=q[1]-p[1],d2x=u[0]-r[0],d2z=u[1]-r[1],den=d1x*d2z-d1z*d2x;if(Math.abs(den)<1e-6)continue;
       const t=((r[0]-p[0])*d2z-(r[1]-p[1])*d2x)/den,v=((r[0]-p[0])*d1z-(r[1]-p[1])*d1x)/den;
@@ -569,7 +578,7 @@ function centroRoads(){
         for(const o of[-1,1])strip(offPts(Q,o*(s.w/2-.35)),.12,0xdedede,.18);
         if(!s.ow)strip(Q,.14,0xe8e8e8,.18,4.5)}
       mapRoads.push({pts:P,w:s.w,kind:'street',name:s.n,real:1});
-      if(L>180)trafficPaths.push({pts:P,lanes:s.ow?[-1.2]:[2],ow:s.ow,n:LOW?1:(L>400?2:1)})}
+      const zr=zonaAt(P[P.length>>1][0],P[P.length>>1][1],-10);if(L>(zr?LOW?420:300:180))trafficPaths.push({pts:P,lanes:s.ow?[-1.2]:[2],ow:s.ow,n:LOW||zr?1:(L>400?2:1)})}
     else{strip(P,s.w,outZ?0xd8cbb2:0x9a7b58,.15);
       if(s.k==='baq'){for(const o of[-.75,.75])strip(offPts(P,o),.12,0x555555,.19);for(const o of[-6.5,6.5])strip(offPts(P,o),3,0x7a5a3a,.19);
         pedPaths.push({pts:P,n:LOW?14:28,off:[-5.8,5.8,-2.4,2.4]})}
@@ -581,6 +590,9 @@ function cenTopAt(x,z){const a=CEN.idx.get(Math.floor(x/20)+','+Math.floor(z/20)
 const sarea=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2};
 function addSeg(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[1],b[1]),z1=Math.max(a[1],b[1]);const sg=[a[0],a[1],b[0],b[1]];
   for(let i=Math.floor(x0/25);i<=Math.floor(x1/25);i++)for(let j=Math.floor(z0/25);j<=Math.floor(z1/25);j++){const k=i+','+j;let l=CEN.seg.get(k);if(!l)CEN.seg.set(k,l=[]);l.push(sg)}}
+// parte un triángulo por su lado más largo hasta que ninguno pase de m metros
+function cutTri(a,b,c,m,f){const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),x=d(a,b),y=d(b,c),z=d(c,a),k=Math.max(x,y,z);if(k<=m){f(a);f(b);f(c);return}
+  const h=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];if(k===x){const q=h(a,b);cutTri(a,q,c,m,f);cutTri(q,b,c,m,f)}else if(k===y){const q=h(b,c);cutTri(a,b,q,m,f);cutTri(a,q,c,m,f)}else{const q=h(c,a);cutTri(a,b,q,m,f);cutTri(q,b,c,m,f)}}
 function centroBlocks(plazaTop){
   const rng=(()=>{let t=1234567;return()=>{t=(t*1664525+1013904223)>>>0;return t/4294967296}})();
   const pk=a=>a[Math.floor(rng()*a.length)];
@@ -592,9 +604,9 @@ function centroBlocks(plazaTop){
     const flat=b.t==='plaza',top=flat?plazaTop:hmax+CURB;const id=CEN.blocks.length;CEN.blocks.push({p,top,flat,t:b.t,x0,x1,z0,z1});
     const ty=q=>flat?top:terrainHGrid(q[0],q[1])+CURB;
     for(let i=Math.floor(x0/20);i<=Math.floor(x1/20);i++)for(let j=Math.floor(z0/20);j<=Math.floor(z1/20);j++){const k=i+','+j;let l=CEN.idx.get(k);if(!l)CEN.idx.set(k,l=[]);l.push(id)}
-    cS.set(b.t==='plaza'?0xd9cdb8:b.t==='park'?0xcdbfa4:0xb3aca1);
+    cS.set(b.t==='plaza'?0xd9cdb8:b.t==='park'?0xcdbfa4:b.t==='green'?0xa79a80:0xb3aca1);
     const tri=THREE.ShapeUtils.triangulateShape(p.map(q=>new THREE.Vector2(q[0],q[1])),[]);
-    for(const t of tri)for(const k of[t[0],t[2],t[1]]){SP.push(p[k][0],ty(p[k]),p[k][1]);SC.push(cS.r,cS.g,cS.b)}
+    for(const t of tri)cutTri(p[t[0]],p[t[2]],p[t[1]],flat?1e9:24,q=>{SP.push(q[0],ty(q),q[1]);SC.push(cS.r,cS.g,cS.b)});
     const yb=hmin-.6;for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const V=[[a[0],yb,a[1]],[c[0],yb,c[1]],[c[0],ty(c),c[1]],[a[0],ty(a),a[1]]];for(const k of[0,2,1,0,3,2]){SP.push(...V[k]);SC.push(.6,.59,.56)}}
     // solera de hormigón: franja de 30 cm en el borde de la vereda
     if(!flat){const bp=b.p.slice();if(sarea(bp)<0)bp.reverse();for(let i=0;i<bp.length;i++){const a=bp[i],c=bp[(i+1)%bp.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<1)continue;
@@ -607,7 +619,8 @@ function centroBlocks(plazaTop){
   if(CD.green&&CD.green.length){const GP=[],GC=[],cg=new THREE.Color();
     for(const a of CD.green){let p=a.p.slice();if(p.length<3)continue;if(sarea(p)<0)p.reverse();cg.set(a.t==='pool'?0x3d98b8:a.t==='pitch'?0x55803c:0x6d8c46);const yo=a.t==='pool'?.1:a.t==='pitch'?.08:.06;
       let tri;try{tri=THREE.ShapeUtils.triangulateShape(p.map(q=>new THREE.Vector2(q[0],q[1])),[])}catch(e){continue}
-      for(const t of tri)for(const k of[t[0],t[2],t[1]]){GP.push(p[k][0],terrainHGrid(p[k][0],p[k][1])+yo,p[k][1]);const n=.92+.08*Math.sin(p[k][0]*.7+p[k][1]*.3);GC.push(cg.r*n,cg.g*n,cg.b*n)}}
+      let mx=0,mz=0;for(const q of p){mx+=q[0];mz+=q[1]}const up=cenTopAt(mx/p.length,mz/p.length)!==null?CURB:0;
+      for(const t of tri)cutTri(p[t[0]],p[t[2]],p[t[1]],24,q=>{GP.push(q[0],terrainHGrid(q[0],q[1])+yo+up,q[1]);const n=.92+.08*Math.sin(q[0]*.7+q[1]*.3);GC.push(cg.r*n,cg.g*n,cg.b*n)})}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(GP,3));g.setAttribute('color',new THREE.Float32BufferAttribute(GC,3));g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;scene.add(m);CEN.greenMesh=m}
   // edificios: huellas reales (OSM) y lotes por frente de calle, extruidos
@@ -653,7 +666,7 @@ function lots(cx,cz,nx,nz,fn){const W=78/nx,D=78/nz;for(let a=0;a<nx;a++)for(let
 const RESV={hierro:[600,300]};
 // v3.4.0-beta.9: manzanas recortadas contra la costanera real (antes quedaban sitios vacíos entre la Av. Arturo Prat y la grilla)
 function partBlock(cx,cz){
-  if(cz<-250||cz-43<CZ0||cz+43>CZ1||inRZ(cx,cz,-45))return;const e=cx+43;
+  if(cz<-250||cz-43<CZ0||cz+43>CZ1||inCen(cx,cz,-45))return;const e=cx+43;
   let W=-1e9;for(let q=cz-43;q<=cz+43;q+=21.5){W=Math.max(W,costX(q)+13);if(e>cityEast(q))return}
   const wd=e-W;if(wd<26||wd>=86||inEx(cx,cz,40))return;
   const x0=W,hs=[[x0,cz-43],[e,cz-43],[x0,cz+43],[e,cz+43]].map(([x,z])=>terrainHGrid(x,z));const hmin=Math.min(...hs),top=Math.max(...hs)+.2,mx=(x0+e)/2;
@@ -670,9 +683,12 @@ function partBlock(cx,cz){
 }
 function buildBlocks(){
   for(let i=-12;i<=42;i++)if(blockOK(i*100,1800)){RESV.pulso=[i*100,1800];break}
+  let keep=null;
   for(let i=-12;i<=42;i++)for(let j=-33;j<=47;j++){
-    const cx=i*100,cz=j*100;if(!blockOK(cx,cz)){partBlock(cx,cz);continue}
-    if(inRZ(cx,cz,0)){if(cx===0&&cz===0){const hs=[[-43,-43],[43,-43],[-43,43],[43,43]].map(([x,z])=>terrainHGrid(x,z));blocks.set('0,0',{cx:0,cz:0,top:Math.max(...hs)+.28,style:'plaza',fake:true})}continue}
+    if(MUTE){MUTE=false;slabs.length=keep[0];PBL.length=keep[1];palms.length=keep[2];if(keep[3])blocks.delete(keep[3])}
+    const cx=i*100,cz=j*100;if(cellZ(cx,cz)){MUTE=true;keep=[slabs.length,PBL.length,palms.length,i+','+j]}
+    if(!blockOK(cx,cz)){partBlock(cx,cz);continue}
+    if(inCen(cx,cz,0)){if(cx===0&&cz===0){const hs=[[-43,-43],[43,-43],[-43,43],[43,43]].map(([x,z])=>terrainHGrid(x,z));blocks.set('0,0',{cx:0,cz:0,top:Math.max(...hs)+.28,style:'plaza',fake:true})}continue}
     const hs=[[cx-43,cz-43],[cx+43,cz-43],[cx-43,cz+43],[cx+43,cz+43]].map(([x,z])=>terrainHGrid(x,z));
     const hmin=Math.min(...hs),hmax=Math.max(...hs);const top=hmax+0.2;
     const b={cx,cz,top,style:''};blocks.set(i+','+j,b);
@@ -714,6 +730,7 @@ function buildBlocks(){
     const mid=cz<1300&&cz>-1400&&Math.abs(cx)<1400;
     lots(cx,cz,3,2,(x,z,w,d)=>{const t=rnd();const h=t<.12?rr(12,20):(mid?rr(5,11):rr(3.2,7.5));B(x,z,w,d,h,pick(PAL_RES),(mid&&rnd()<.3)?1:0);if(mid&&h>5){addP(x,top+h,z-d/2+.1,w,.5,.2,0xd8d0c0);addP(x,top+h,z+d/2-.1,w,.5,.2,0xd8d0c0);if(rnd()<.4)addP(x+rr(-w*.3,w*.3),top+rr(2.2,h-1.5),z+d/2+.25,.8,.5,.5,0xdedede)}if(rnd()<.35)addP(x+rr(-5,5),top+h,z+rr(-5,5),2.4,2,2.4,0x3d4a5a)});
   }
+  if(MUTE){MUTE=false;slabs.length=keep[0];PBL.length=keep[1];palms.length=keep[2];blocks.delete(keep[3])}
   if(CD)centroBlocks(blocks.get('0,0').top);
   // Alto Hospicio (en la pampa, sobre el acantilado)
   for(let z=600;z<7000;z+=55)for(let x=0;x<1600;x+=55){if(rnd()<.45)continue;const X=cliffX(z)+520+x+rr(-15,15),Z=z+rr(-15,15);const h=terrainHGrid(X,Z);if(h<450)continue;addB(X,h-1,Z,rr(10,16),rr(3,7),rr(10,16),pick(PAL_RES),0,h,0)}
@@ -1778,7 +1795,8 @@ function zoneAt(x,z){
   if(Math.abs(x-GYM.x)<30&&Math.abs(z-GYM.z)<22)return['STYLE.BOLT Focus Club','Entrenamiento · Mar Egeo, Playa Brava'];
   if(Math.abs(x)<60&&Math.abs(z)<60)return['Plaza Prat','Centro histórico'];
   if(CD?(x>22&&x<54&&z>58&&z<650):(Math.abs(x+50)<30&&z>50&&z<BAQ_END))return['Paseo Baquedano','Barrio histórico'];
-  if(inRZ(x,z,0))return['Centro histórico','Iquique · trazado real'];
+  if(inCen(x,z,0))return['Centro histórico','Iquique · trazado real'];
+  {const q=zonaAt(x,z,0);if(q)return[q.n,'Iquique · trazado real']}
   if(Math.hypot(x+62,z+372)<60)return['Muelle Prat','Costanera'];
   if(Math.hypot(x-81,z+520)<45)return['Corbeta Esmeralda','Costanera norte'];
   if(inPort(x,z)&&x<costX(z)-12)return['Puerto de Iquique','Zona portuaria'];
