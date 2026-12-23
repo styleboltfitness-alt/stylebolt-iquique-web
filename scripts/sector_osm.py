@@ -168,7 +168,7 @@ for core in sorted(getattr(CORE,'geoms',[CORE]),key=lambda q:-q.area):
         if push(q,f,s,**({'h':1} if s=='res' and f<3 else {})):
           nl+=1;free=free.difference(lot if front else q)
           if front:
-            k=random.randint(0,3);fence.append([round(v,1) for v in(*P(t+.1,.12),*P(t+ww-.1,.12))]+[round(front,1),k])
+            k=random.randint(0,3);A,B=P(t+.1,.12),P(t+ww-.1,.12);A,B=(A,B) if u[1]*n[0]-u[0]*n[1]>0 else (B,A);fence.append([round(v,1) for v in(*A,*B)]+[round(front,1),k])  # el fondo del lote queda hacia (-dz,dx)
       t+=ww
 green=[]
 def gr(k,L2):
