@@ -3,6 +3,15 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## GTA IQUIQUE ONLINE — EVOLUCIÓN 2026 · BETA 15 (3.5.0-beta.15, canal experimental, 23-12-2026): IQUIQUE RECONOCIBLE
+- **Calles reales**: interior de Playa Brava y centro norte con 183 tramos de calle, 232 manzanas y las huellas de edificios que existen en OpenStreetMap (`scripts/sector_osm.py` → `js/sector_brava.js`, `js/sector_norte.js`). Las casas de relleno son genéricas y sin torres inventadas; el resto de la ciudad no cambió.
+- **Barrios** (`js/barrio.js`): rejas, panderetas, portones y antejardines en unas 1.970 casas, armados solo cerca de la cámara.
+- **Hitos** (`js/hitos.js`): Catedral, Estación del Ferrocarril con andén y jardín, Cementerio N.º 1 y Estadio Tierra de Campeones, que se pueden recorrer. Lugar y planta reales; volumen según fichas oficiales; colores y detalle fino son interpretación.
+- **Mapa** (`js/lugares.js`): arrastre y acercamiento, calles con nombre, 30 lugares con ficha y 3 secretos. Cada dato dice si es historia documentada, leyenda o ficción del juego.
+- **Historias** (`js/historias.js`): El misterio del antiguo Iquique, Historias del Cementerio, El enigma del puerto, Los secretos de la época del salitre y El tesoro perdido.
+- **Corregido**: la ex Aduana se inauguró en 1876 (antes decía 1871); los cierres de sitios ya no tapan plazas.
+- Fuentes: Consejo de Monumentos Nacionales, Memoria Chilena, Fundación Futuro; leyendas desde Radio Lynch y relatos populares. Datos de mapa © OpenStreetMap contributors (ODbL).
+
 ## GTA IQUIQUE STYLE — BETA 14 (3.4.0-beta.14, canal experimental, 23-12-2026): DETALLES
 - **Fluidez**: autos, terreno y peatones lejanos con menos triángulos (`js/lod.js`), entre 19 % y 44 % menos por cuadro que la Beta 13 en tres vistas de prueba; ajuste automático en seis escalones según los cuadros por segundo reales, que detecta el ahorro de batería y recuerda el nivel; contador opcional en CALIDAD GRÁFICA.
 - **Movimiento**: el cuerpo se inclina al acelerar, frenar y doblar; la cadera carga la pierna de apoyo; los pies se adaptan a la solera.
