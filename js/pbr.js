@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · pbr.js 1.3 (juego 3.4.0-beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 1.3.1 (beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
@@ -32,7 +32,7 @@ const CODE = {
   road: `
   {vec2 ru=vRP.xz;
    if(dark>.5){vec3 c=mix(texture2D(tAc,ru/4.).rgb,texture2D(tAc,ru/13.+.37).rgb,.35);diffuseColor.rgb*=clamp(c/${av('A')},.3,2.2);${floorN('tAn', 'ru/4.', '.85')}}
-   else if(distance(vc0,cBaq)<.02){vec3 c=texture2D(tQc,ru/2.4).rgb;diffuseColor.rgb=c*.92*(.85+.3*pa);${floorN('tQn', 'ru/2.4', '1.')}}
+   else if(distance(vc0,cBaq)<.02){vec3 c=texture2D(tQc,ru/1.5).rgb;diffuseColor.rgb=c*.92*(.85+.3*pa);${floorN('tQn', 'ru/1.5', '1.')}}
    else if(distance(vc0,cWood)<.02){vec2 wu=vec2(ru.y,ru.x)/2.6;vec3 c=texture2D(tWc,wu).rgb;diffuseColor.rgb=vec3(.30,.22,.15)*clamp(pbL(c)/pbL(${av('W')}),.2,2.5);{vec3 nt=pbT(tWn,wu);normal=normalize(mix(normal,pbView(normalize(vec3(nt.y,nt.z,nt.x))),1.));}}
    else if(distance(vc0,cProm)<.02||distance(vc0,cProm2)<.02){vec3 c=texture2D(tBc,ru/2.).rgb;diffuseColor.rgb=vc0*clamp(c/${av('B')},.3,2.)*(.9+.2*pa);${floorN('tBn', 'ru/2.', '.9')}}}
   `,

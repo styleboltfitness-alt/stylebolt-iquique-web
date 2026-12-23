@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · combat.js 3.1.1 (juego 3.4.0-beta.10) · combate, 7 patadas, combos, reacciones, armas e inventario
+// STYLE.BOLT: Iquique · combat.js 3.2 (juego 3.4.0-beta.12: FOCO) · combate, 7 patadas, combos, reacciones, armas e inventario
 // Combate cuerpo a cuerpo (golpes, patadas, combinaciones, bloqueo), rivales callejeros ficticios,
 // inventario con armas de juego (bastón, nunchaku, bate, marcadora de paintball y táser) y tienda.
 // Sin violencia gráfica: los rivales quedan K.O., se levantan y se rinden. Los peatones nunca son objetivo.
@@ -163,7 +163,7 @@ bB.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();PA.b
 const tapB=(b,f)=>{b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();f()},{passive:false});b.addEventListener('mousedown',e=>{e.stopPropagation();f()})};
 tapB(bP,()=>attack('p'));bK.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();kPress()},{passive:false});bK.addEventListener('touchend',e=>{e.preventDefault();kRelease()},{passive:false});bK.addEventListener('touchcancel',()=>kRelease());tapB(bD,()=>dodge());
 // ayuda
-const help=document.getElementById('help');if(help)help.insertAdjacentHTML('beforeend','<br><b>J</b>/clic golpe (jab, recto, gancho, uppercut) · <b>K</b>/clic der. patada: frontal → circular → giratoria · <b>A/D+K</b> lateral · <b>S+K</b> atrás · <b>C+K</b> baja · <b>mantén K</b> descendente · golpes+<b>K</b> combo · corriendo+<b>K</b> rodillazo · <b>L</b> bloquear (justo a tiempo: parada) · <b>R</b> esquivar · <b>1-6</b> armas · mantén <b>TAB</b> rueda de armas');
+// la tabla de controles está en hud.js (tecla H)
 
 /* ---------- ataque del jugador ---------- */
 const PA={a:null,t:0,combo:0,lastP:-9,lastK:-9,guard:0,lastFight:-99,block:false,cd:0,blockT:-9,freeze:0,dg:null,kc:0};
@@ -202,7 +202,8 @@ const tech=document.createElement('div');tech.id='techHud';hud.appendChild(tech)
 function kPress(){if(PA.kDown==null){PA.kDown=now();PA.axeDone=false}}
 function kRelease(){if(PA.kDown==null)return;PA.kDown=null;if(!PA.axeDone)attack('k');PA.axeDone=false}
 function showTech(n,fin){if(!n)return;tech.innerHTML=(fin?`<small>${fin}</small><br>`:'')+n;tech.style.opacity=1;techT=now()}
-function dmgMul(){const S=stats();return 1+S.str*.02}
+function dmgMul(){const S=stats();return(1+S.str*.02)*(SB.focusMul||1)}
+const emit=(n,v)=>{for(const f of SB.HOOKS.ev||[])f(n,v)};
 function frontTargets(x,z,face,range){const fx=Math.sin(face),fz=Math.cos(face),out=[];
   for(const T of targets()){const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz);if(d<range+T.r&&(dx*fx+dz*fz)>-.2*d)out.push({T,d})}
   return out.sort((a,b)=>a.d-b.d)}
@@ -223,7 +224,7 @@ function impact(h,a){PA.freeze=a.kd?.09:.055;SB.shake&&SB.shake(a.kd?.32:.14);
   const x=(h.x??h.e?.x??P.x),z=(h.z??h.e?.z??P.z),y=(h.e?h.e.y:SB.groundAt(x,z))+(a.name==='knee'||a.name==='upper'?1.45:a.kind==='k'?1.0:1.35);
   const s=new THREE.Sprite(spark);s.position.set(lerp(P.x,x,.7),y,lerp(P.z,z,.7));s.scale.setScalar(.2);scene.add(s);sparks.push({s,t:0,big:a.kd?1.6:1});
   cmbN=(now()-cmbT<1.6)?cmbN+1:1;cmbT=now();if(cmbN>=2){cmb.innerHTML=`<b>${cmbN}</b> GOLPES${a.fin?'<br><small>¡REMATE!</small>':a.name==='spin'?'<br><small>PATADA GIRATORIA</small>':a.name==='knee'?'<br><small>RODILLAZO VOLADOR</small>':a.name==='upper'?'<br><small>UPPERCUT</small>':''}`;cmb.style.opacity=1;cmb.style.transform='scale(1.18)';setTimeout(()=>cmb.style.transform='scale(1)',90)}
-  if(cmbN>=5&&cmbN%5===0){addXP(10,'Combo x'+cmbN)}}
+  emit('hit',cmbN);if(cmbN>=5&&cmbN%5===0){addXP(10,'Combo x'+cmbN)}}
 function updateFX(dt){for(let i=sparks.length-1;i>=0;i--){const q=sparks[i];q.t+=dt;const k=q.t/.22;q.s.scale.setScalar((.25+k*1.1)*q.big);q.s.material.opacity=1-k;if(k>=1){scene.remove(q.s);sparks.splice(i,1)}}
   if(cmbN&&now()-cmbT>1.6){cmb.style.opacity=0;cmbN=0}}
 // esquive: paso rápido con invulnerabilidad breve (R o botón ESQUIVA)
@@ -291,7 +292,7 @@ function updateEnemies(dt,t){const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
       if(!e.a&&e.cd<=0&&dist<1.8){const nm=pick(e.spar&&e.mode==='taekwondo'?['front','round','side','jab','spin','low','back']:e.spar?['jab','cross','low','round','front','hook']:['jab','cross','jab','hook','front','low']);e.a={...ATK[nm],name:nm,u:0,hit:false};e.cd=rr(1.1,2.0)/e.lvl}}
     // ataque del rival
     if(e.a&&!(PA.freeze>0)){e.a.u+=dt/e.a.d;if(!e.a.hit&&e.a.u>=ATK[e.a.name].hit){e.a.hit=true;const ex=Math.sin(e.face),ez=Math.cos(e.face);const ahead=dx*ex+dz*ez;
-        if(!P.car&&dist<e.a.range+.3&&ahead>0){if(PA.dg){toast('¡Esquivado!');addXP(2,'Esquive')}else if(PA.block&&now()-PA.blockT<.32){e.stun=1.4;e.a=null;e.hitT=.25;const q=Math.hypot(dx,dz)||1;e.kx=-dx/q*2;e.kz=-dz/q*2;toast('¡PARADA PERFECTA! Contraataca');PA.freeze=.08;SB.shake&&SB.shake(.12);addXP(4,'Parada');SB.dojoHook&&SB.dojoHook('parry',e)}else{let dmg=e.a.dmg*.55*(e.spar?.6:1);if(PA.block){dmg*=.2;toast('¡Bloqueado!')}else{P.flinch=Math.max(P.flinch,.5)}SB.damage&&SB.damage(dmg,'golpe');SB.dojoHook&&SB.dojoHook('hitPlayer',e)}}}
+        if(!P.car&&dist<e.a.range+.3&&ahead>0){if(PA.dg){toast('¡Esquivado!');addXP(2,'Esquive');emit('dodge',1)}else if(PA.block&&now()-PA.blockT<.32){e.stun=1.4;e.a=null;e.hitT=.25;const q=Math.hypot(dx,dz)||1;e.kx=-dx/q*2;e.kz=-dz/q*2;toast('¡PARADA PERFECTA! Contraataca');PA.freeze=.08;SB.shake&&SB.shake(.12);addXP(4,'Parada');emit('perfect',1);SB.dojoHook&&SB.dojoHook('parry',e)}else{let dmg=e.a.dmg*.55*(e.spar?.6:1);if(PA.block){dmg*=.2;toast('¡Bloqueado!')}else{P.flinch=Math.max(P.flinch,.5)}SB.damage&&SB.damage(dmg,'golpe');SB.dojoHook&&SB.dojoHook('hitPlayer',e)}}}
       if(e.a&&e.a.u>=1)e.a=null}
     // separación del jugador
     if(!P.car&&dist<.8&&dist>0){e.x=px-dx/dist*.8;e.z=pz-dz/dist*.8}

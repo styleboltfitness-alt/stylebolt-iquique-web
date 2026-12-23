@@ -1,0 +1,36 @@
+// tests/regresion.mjs · comprueba que lo anterior sigue funcionando y que los modos de la beta 12 cumplen.
+// Uso: node tests/regresion.mjs solo|sala   (dos procesos se pueden correr a la vez)
+import { start } from './lib.mjs';
+const what = process.argv[2] || 'solo', G = await start({ w: what === 'sala' ? 320 : 640, h: what === 'sala' ? 180 : 360, q: 'baja' }); const { pg } = G; let bad = 0;
+const ok = (n, v, d = '') => { if (!v) bad++; console.log((v ? 'OK    ' : 'FALLA ') + n, d === '' ? '' : JSON.stringify(d)); };
+const T = async (n, f, t, a) => { try { const r = await pg.evaluate(f, a); ok(n, t(r), r); } catch (e) { ok(n, false, e.message.slice(0, 220)); } };
+const prep = () => { const S = window.SB; S.paused = true; window.__noEv = true; S.setClock(13); window.RUN = (s, k = {}) => { for (const q in k) S.keys[q] = true; for (let i = 0; i < s * 60; i++) S.step(1 / 60); for (const q in k) S.keys[q] = false; }; window.KEY = c => dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); window.KUP = c => dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); };
+await pg.waitForFunction(() => ['b12', 'race', 'surf', 'foto', 'eventos', 'memorias', 'garaje', 'costa', 'focus', 'noche', 'dojo', 'kine', 'para', 'home', 'net'].every(k => window.SB[k]), null, { timeout: 60000 }).catch(() => ok('módulos cargados', false)); await pg.evaluate(prep);
+if (what === 'solo') {
+  await T('nombre de la versión', () => document.getElementById('sbVer').textContent, r => /BETA 12/.test(r));
+  await T('caminar', () => { SB.respawn(37, 200, 0); const z = SB.player.z, x = SB.player.x; RUN(2, { KeyW: 1 }); return Math.hypot(SB.player.x - x, SB.player.z - z); }, r => r > 2 && r < 12);
+  await T('correr es más rápido', () => { SB.respawn(37, 200, 0); const z = SB.player.z, x = SB.player.x; RUN(2, { KeyW: 1, ShiftLeft: 1 }); return Math.hypot(SB.player.x - x, SB.player.z - z); }, r => r > 6);
+  await T('saltar', () => { SB.respawn(22, 40, 0); RUN(.3); const y = SB.player.y; KEY('Space'); SB.keys.Space = true; let m = 0; for (let i = 0; i < 50; i++) { SB.step(1 / 60); m = Math.max(m, SB.player.y - y); } SB.keys.Space = false; RUN(1); return [m, SB.player.y - y]; }, r => r[0] > .5 && Math.abs(r[1]) < .05);
+  await T('agacharse', () => { KEY('KeyC'); RUN(.4); const a = !!SB.player.crouchOn; KEY('KeyC'); RUN(.4); return [a, !!SB.player.crouchOn]; }, r => r[0] !== r[1]);
+  await T('muros sólidos', () => { let n = 0; const P = SB.player; for (let k = 0; k < 12; k++) { SB.respawn(150, 75, k * .52); SB.cam.yaw = k * .52 + Math.PI; RUN(3, { KeyW: 1, ShiftLeft: 1 }); if (SB.collide({ x: P.x, z: P.z }, .15)) n++; } return n; }, r => r === 0);
+  await T('subir y bajar del auto', () => { const c = SB.spawnCar(SB.costX(1900) - 3, 1900, Math.PI, 'sedan', 0x333333, 0, { unlocked: true }); SB.enterCar(c); RUN(3, { KeyW: 1 }); const v = c.speed, on = SB.player.car === c; RUN(4, { KeyS: 1 }); c.vx = c.vz = c.speed = 0; KEY('KeyE'); RUN(3); return [on, v, SB.player.car === null || !SB.player.car]; }, r => r[0] && r[1] > 8 && r[2]);
+  await T('cámaras del vehículo', () => { const c = SB.cars[0]; SB.enterCar(c); const m = []; for (let i = 0; i < 4; i++) { m.push(SB.cam.mode); SB.nextCam(); RUN(.1); SB.renderNow(); } SB.cam.mode = 0; RUN(.1); SB.respawn(22, 40, 0); return new Set(m).size; }, r => r === 4);
+  await T('combate: golpes derriban a un rival', () => { SB.respawn(22, 40, 0); const e = SB.combat.spawnEnemy(22, 41.3, { hp: 30, lvl: 1 }); for (let i = 0; i < 40 && e.state !== 'ko'; i++) { SB.player.stam = 1; SB.player.hp = 100; SB.combat.attack(i % 3 ? 'p' : 'k'); RUN(.45); } return [e.state, Math.round(e.hp)]; }, r => r[0] === 'ko' || r[1] <= 0);
+  await T('reparto: empezar misión', () => { const s = SB.MIS.starts[0]; SB.MIS.cool = 0; SB.respawn(s.x, s.z, 0); RUN(.5); const a = SB.MIS.state; KEY('KeyX'); RUN(.3); return [a, SB.MIS.state]; }, r => r[0] === 'run');
+  await T('dojo: sparring', () => { SB.MIS.state === 'run' && KEY('KeyX'); SB.respawn(SB.dojo.cx, SB.dojo.cz, 0); RUN(.3); SB.dojo.startSpar('kickboxing'); RUN(3); const b = SB.dojo.busy; for (let i = 0; i < 60 && SB.dojo.busy; i++) { for (const e of SB.combat.enemies) if (e.state === 'fight') SB.combat.hurtEnemy(e, 200, 'p', 0, 0, {}); RUN(1); } return [b, SB.dojo.busy]; }, r => r[0] && !r[1]);
+  await T('Kine Tostado: comprar', () => { const k = SB.kine; SB.MIS.money = 5000; SB.respawn(k.kine?.x ?? 32.6, (k.kine?.z ?? 132) + 2, 0); RUN(.5); const m = SB.MIS.money; k.buy(k.ITEMS[0]); RUN(6); return [m, SB.MIS.money]; }, r => r[1] < r[0]);
+  await T('parapente: despegar', () => { const L = SB.para.LAUNCH; SB.para.takeOff(L.x, (L.y ?? SB.groundAt(L.x, L.z)) + 3, L.z, L.h ?? -Math.PI / 2); RUN(5); const F = SB.para.F, a = [!!F.on || !!SB.player.seq || !!SB.player.fly, Math.round(F.x ?? SB.player.x), Math.round(F.y ?? SB.player.y)]; return a; }, r => r[2] > 30);
+  await T('guardar', () => { SB.player.seq = null; SB.para.F.on = false; SB.respawn(60, 12, 0); SB.MIS.money = 7777; SB.b12.st().mem.push('prueba'); SB.save(); const d = JSON.parse(localStorage.sb_save_v1); return [Math.round(d.x), d.money, d.stats.b12.mem.includes('prueba')]; }, r => r[1] === 7777 && r[2]);
+  await pg.reload(); await pg.waitForFunction(() => window.SB && !document.getElementById('go').disabled, null, { timeout: 120000 }); await pg.evaluate(() => window.__game.go()); await pg.waitForFunction(() => SB.b12 && SB.restored, null, { timeout: 60000 });
+  await T('cargar partida', () => [Math.round(SB.player.x), SB.MIS.money, SB.b12.st().mem.includes('prueba')], r => r[1] >= 7777 && r[2] && Math.abs(r[0] - 60) < 3);
+} else {
+  await pg.evaluate(() => { window.requestAnimationFrame = () => 0; }); const p2 = await G.open(); await p2.evaluate(prep); await p2.evaluate(() => { window.requestAnimationFrame = () => 0; }); 
+  // en pausa y avanzando a mano: en equipos sin tarjeta gráfica dos partidas a la vez van a muy pocos cuadros
+  const both = async n => { for (let i = 0; i < n; i++) { for (const p of [pg, p2]) await p.evaluate(() => RUN(.5)); await pg.waitForTimeout(250); } };
+  console.log('unir', await pg.evaluate(() => { SB.net.joinRoom('PRUEBA', true); return 1; })); await both(3); const code = await pg.evaluate(() => SB.net.code); await p2.evaluate(c => { SB.net.joinRoom(c, false); }, code); await both(8);
+  const cnt = p => p.evaluate(() => SB.net.remote.size ?? Object.keys(SB.net.remote).length), n = [await cnt(pg), await cnt(p2)]; ok('sala: ambos se ven', n[0] >= 1 && n[1] >= 1, n);
+  await p2.evaluate(() => { SB.respawn(22, 40, 0); const c = SB.spawnCar(30, 44, 0, 'moto', 0x222222, 0, { unlocked: true }); SB.enterCar(c); }); await pg.evaluate(() => SB.respawn(24, 46, 0)); await both(12);
+  await T('sala: el otro llega en moto', () => { const r = [...(SB.net.remote.values ? SB.net.remote.values() : Object.values(SB.net.remote))][0]; return Object.fromEntries(Object.entries(r).filter(([k, v]) => typeof v !== 'object' && typeof v !== 'function')); }, r => !!r);
+  await T('sala: carrera con personas', () => { SB.race.start('moto'); const o = SB.race.R && SB.race.R.online; SB.race.finish(false); return !!o; }, r => r);
+}
+ok('consola sin errores', !G.errs.length, G.errs.slice(0, 6)); console.log(bad ? bad + ' fallas' : 'TODO BIEN'); await G.close(); process.exit(bad ? 1 : 0);

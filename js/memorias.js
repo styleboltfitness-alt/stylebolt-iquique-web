@@ -1,0 +1,33 @@
+// STYLE.BOLT: Iquique · memorias.js 1.0 (beta 12) · MEMORIAS DEL SALITRE (idea original)
+// Con la camanchaca (o de madrugada, entre 5 y 7) aparecen siluetas de otra época en lugares históricos.
+// Si te acercas con calma te cuentan un hecho real de Iquique. 8 memorias; tono de respeto, sin sustos.
+// Datos: Memoria Chilena (Biblioteca Nacional), guía de Iquique de Fundación Futuro y reseña histórica de la ciudad.
+await new Promise(r => { if (window.SB && window.SB.b12) return r(); addEventListener('sb-b12', () => r(), { once: true }); });
+const SB = window.SB, B = SB.b12, P = SB.player, C = SB.combat, FI = SB.fighter, { THREE } = SB;
+const MEM = [
+  { id: 'reloj', n: 'El relojero', a: 'Plaza Prat', at: [9, 17], t: 'La Torre del Reloj se levantó en 1878, cuando el reloj de la iglesia se perdió en un incendio.', y: 1878 },
+  { id: 'tranvia', n: 'La cochera del tranvía', a: 'Paseo Baquedano', at: [31, 178], t: 'Los tranvías a caballo empezaron a correr en 1885 y la ciudad los tuvo hasta 1930.', y: 1885 },
+  { id: 'casas', n: 'La dama del corredor', a: 'Paseo Baquedano sur', at: [40, 420], t: 'La plata del salitre pagó estas casas de madera con corredores y balaustros. En 1930 llegó el ocaso de esa industria.', y: 1890 },
+  { id: 'aduana', n: 'El despachante', a: 'Ex Aduana', at: [-14, -268], t: 'Este edificio es de 1871, de cuando Iquique era territorio peruano. Dos países caben en sus muros.', y: 1871 },
+  { id: 'combate', n: 'La vigía del muelle', a: 'Muelle Prat', at: [-44, -338], t: 'El 21 de mayo de 1879 se hundió la Esmeralda en esta bahía. Una boya marca el lugar desde 1928.', y: 1879 },
+  { id: 'tren', n: 'El fogonero', a: 'Costanera norte', at: null, z: -820, t: 'En 1860 se dio la primera concesión para un ferrocarril de Iquique a La Noria: por ahí bajaba el salitre al puerto.', y: 1860 },
+  { id: 'obreros', n: 'Los pampinos', a: 'Centro oriente', at: [330, 245], t: 'En diciembre de 1907 miles de obreros del salitre bajaron a pedir condiciones dignas. El día 21 los mataron en la Escuela Santa María. Se recuerdan aquí con respeto.', y: 1907, grp: 4 },
+  { id: 'puerto', n: 'La lanchera', a: 'Playa Bellavista', at: null, z: 990, t: 'Iquique fue Puerto Mayor en 1855. Antes de los grandes muelles, casi todo llegaba a la orilla en lanchas.', y: 1855 }];
+for (const m of MEM) { let [x, z] = m.at || [SB.costX(m.z) - 15, m.z];[x, z] = SB.start.safe(x, z); m.x = x; m.z = z; }
+const mat = new THREE.MeshBasicMaterial({ color: 0xdfe7ea, transparent: true, opacity: 0, depthWrite: false });
+// figura sencilla en blanco y negro, como una foto antigua: abrigo o vestido largo y sombrero
+function fig(i) { const g = new THREE.Group(), mk = (geo, y, x = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, 0); g.add(m); }; const lady = i % 2; mk(new THREE.CylinderGeometry(.17, lady ? .42 : .25, 1.05, 14), .55); mk(new THREE.CylinderGeometry(.2, .17, .5, 14), 1.3); mk(new THREE.SphereGeometry(.12, 14, 12), 1.69); mk(new THREE.CylinderGeometry(lady ? .26 : .2, lady ? .26 : .2, .025, 18), 1.78); mk(new THREE.CylinderGeometry(.11, .12, .13, 14), 1.85); for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .5, 4, 8), mat); a.position.set(s * .25, 1.2, .03); a.rotation.z = s * .14; g.add(a); } return g; }
+const show = new THREE.Group(); show.visible = false; SB.scene.add(show); let cur = null, op = 0, hold = 0;
+const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:50%;bottom:18%;transform:translateX(-50%);max-width:min(560px,60vw);background:rgba(238,234,224,.94);color:#1c1b19;padding:12px 18px;border-radius:3px;font:500 18px/1.35 "Barlow Condensed",sans-serif;display:none;pointer-events:none'; document.getElementById('hud').appendChild(box);
+const active = () => SB.city.W.fog > .45 || (SB.clock >= 5 && SB.clock < 7);
+function build(m) { while (show.children.length) { const c = show.children[0]; show.remove(c); c.traverse(o => o.geometry && o.geometry.dispose()); } const n = m.grp || 1; for (let i = 0; i < n; i++) { const f = fig(MEM.indexOf(m) + i); f.position.set((i - (n - 1) / 2) * .8, 0, (i % 2) * .5); show.add(f); } show.position.set(m.x, SB.groundAt(m.x, m.z), m.z); }
+SB.HOOKS.world.push((dt, t, px, pz) => {
+  if (!SB.started) return; const S = B.st().mem, act = active(); let best = null, bd = 90; if (act) for (const m of MEM) { if (S.includes(m.id)) continue; const d = Math.hypot(m.x - px, m.z - pz); if (d < bd) { bd = d; best = m; } }
+  if (best !== cur && op < .02) { cur = best; if (cur) build(cur); } const fast = P.speedNow > 3 || !!P.car, tg = cur && cur === best ? (fast && bd < 14 ? .12 : .5) : 0; op += (tg - op) * Math.min(1, dt * 1.3); if (Math.abs(op) < .01 && !tg) op = 0; mat.opacity = op * (.85 + .15 * Math.sin(t * 1.9)); show.visible = op > .01;
+  if (!show.visible || !cur) { hold = 0; return; } show.rotation.y = Math.atan2(px - cur.x, pz - cur.z); show.position.y = SB.groundAt(cur.x, cur.z) + Math.sin(t * .9) * .03;
+  if (best === cur && bd < 4.5 && !P.car) { if (P.speedNow < 2.2) { hold += dt; if (hold > 1.4) get(cur); } } else hold = 0;
+});
+function get(m) { const S = B.st().mem; if (S.includes(m.id)) return; S.push(m.id); hold = 0; box.innerHTML = `<b style="font:400 22px Anton,Impact,sans-serif">${m.n}, ${m.y}</b><br>${m.t}`; box.style.display = 'block'; clearTimeout(box._t); box._t = setTimeout(() => box.style.display = 'none', 11000); B.reward(250, 120, 'Memoria ' + S.length + '/' + MEM.length); B.ev('memoria', S.length); if (S.length === MEM.length) { B.reward(2500, 500, 'Memoria del norte'); SB.showZone('Memoria del norte', 'Encontraste las 8 memorias · +$2.500'); } }
+(SB.HOOKS.qtabs ??= []).push({ id: 'mem', label: 'Memorias', html() { const S = B.st().mem; return `<h2>MEMORIAS DEL SALITRE</h2><div>${S.length}/${MEM.length} · ${active() ? '<span class="ok">Hoy la niebla las deja ver. Acércate caminando.</span>' : 'Aparecen con la camanchaca o entre las 5 y las 7 de la mañana.'}</div>` + MEM.map(m => S.includes(m.id) ? `<div class="it"><span class="ok">${m.n}, ${m.y}<small>${m.t}</small></span></div>` : `<div class="it"><span class="lk">???<small>Cerca de: ${m.a}</small></span><button data-do="gps" data-v="${m.id}">GPS</button></div>`).join('') + (active() ? '' : `<div class="it"><span>Esperar la madrugada<small>Adelanta el reloj a las 5:00</small></span><button data-do="wait">Esperar</button></div>`); },
+  act(a, v) { if (a === 'gps') { const m = MEM.find(q => q.id === v); B.gps(m.x, m.z, m.a); } else { SB.setClock(5.05); SB.quests.openPanel(false); SB.showZone('Las 5 de la mañana', 'La ciudad está en silencio'); } } });
+SB.memorias = { MEM, get, active };

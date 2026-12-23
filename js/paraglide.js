@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · REGALITO: PARAPENTE desde Alto Hospicio
+// STYLE.BOLT: Iquique · paraglide.js 1.1 (beta 12: joystick corregido) · REGALITO: PARAPENTE desde Alto Hospicio
 // Iquique es una de las capitales mundiales del parapente: despegas del borde del acantilado,
 // aprovechas la ascendente de ladera (el viento que sube por el cerro) y aterrizas en Playa Brava.
 // Ala con el logo STYLE.BOLT. Controles: A/D o joystick para girar, W acelera (baja más), S frena (planea más).
@@ -76,8 +76,8 @@ function land(crash) {
 SB.HOOKS.post.push(dt => {
   if (!F.on) return;
   const K = SB.keys, J = SB.joy || { x: 0, y: 0 };
-  let turn = (K.KeyA || K.ArrowLeft ? 1 : 0) - (K.KeyD || K.ArrowRight ? 1 : 0) - clamp(J.x / 50, -1, 1);
-  let spd = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - clamp(J.y / 50, -1, 1);
+  let turn = (K.KeyA || K.ArrowLeft ? 1 : 0) - (K.KeyD || K.ArrowRight ? 1 : 0) - clamp(J.x, -1, 1);
+  let spd = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - clamp(J.y, -1, 1);
   F.bank += (turn * .55 - F.bank) * Math.min(1, dt * 2.5); F.h += F.bank * .9 * dt;
   const tv = 10 + spd * 3; F.v += (tv - F.v) * Math.min(1, dt * 1.5);
   let sink = 1.15 + Math.max(0, spd) * 1.1 - Math.min(0, spd) * -.25 + Math.abs(F.bank) * 1.3;

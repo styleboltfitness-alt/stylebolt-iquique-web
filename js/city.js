@@ -1,4 +1,4 @@
-// STYLEBOLT: IQUIQUE · Ciudad viva v1.7
+// STYLEBOLT: IQUIQUE · Ciudad viva · city.js 1.8 (beta 12: puntos de vereda en grilla)
 // Reloj y clima en pantalla (camanchaca, viento con arena, llovizna rara), animales (perros, gatos, palomas, gaviotas, pelícanos)
 // y peatones que esperan el semáforo y cruzan por los pasos de cebra del centro.
 const ready = () => new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -68,11 +68,17 @@ const box = (w, h, d, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new 
 
 /* ---------------- puntos de vereda cerca del jugador ---------------- */
 const streets = SB.mapRoads.filter(r => r.kind === 'street');
+// puntos de vereda de toda la ciudad en una grilla de 40 m: buscar uno cerca no depende de la suerte
+let swG = null;
+function swGrid() {
+  swG = new Map();
+  for (const r of streets) for (let i = 0; i + 1 < r.pts.length; i++) { const a = r.pts[i], b = r.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, o = r.w ? r.w / 2 + 1.7 : 8.6;
+    for (let d = 5; d < L; d += 9) for (const s of [-1, 1]) { const x = a[0] + dx * d - dz * o * s, z = a[1] + dz * d + dx * o * s, k = Math.floor(x / 40) + ',' + Math.floor(z / 40); (swG.get(k) || swG.set(k, []).get(k)).push([x, z, dx, dz]); } }
+}
 function sidewalkPoint(px, pz, rmin, rmax) {
-  for (let k = 0; k < 30; k++) { const r = streets[Math.floor(Math.random() * streets.length)]; const i = Math.floor(Math.random() * (r.pts.length - 1)); const a = r.pts[i], b = r.pts[i + 1];
-    const t = Math.random(), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; const d = Math.hypot(x - px, z - pz); if (d < rmin || d > rmax) continue;
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, s = Math.random() < .5 ? -1 : 1;
-    return { x: x + nx * 8.6 * s, z: z + nz * 8.6 * s, dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L }; }
+  if (!swG) swGrid(); const c = [], R = Math.ceil(rmax / 40), i0 = Math.floor(px / 40), j0 = Math.floor(pz / 40);
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (const q of swG.get((i0 + i) + ',' + (j0 + j)) || []) { const d = Math.hypot(q[0] - px, q[1] - pz); if (d >= rmin && d <= rmax) c.push(q); }
+  for (let k = 0; k < 12 && c.length; k++) { const q = c.splice(Math.floor(Math.random() * c.length), 1)[0]; if (SB.collide({ x: q[0], z: q[1] }, .6) || SB.groundAt(q[0], q[1]) < .3) continue; return { x: q[0], z: q[1], dx: q[2], dz: q[3] }; }
   return null;
 }
 
@@ -229,4 +235,4 @@ SB.HOOKS.world.push((dt, t, px, pz) => {
   hudT -= dt; if (hudT < 0) { hudT = .5; const h = SB.clock, hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
     clk.innerHTML = `<b>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b>${WNAME[W.cur]}${SB.CLK.mode ? ' · fija' : ''}`; }
 });
-SB.city = { W, dogs, cats, pig, cross, setWeather(w) { W.cur = w; W.left = 3; }, scare };
+SB.city = { W, buildDog, sidewalkPoint, dogs, cats, pig, cross, setWeather(w) { W.cur = w; W.left = 3; }, scare };

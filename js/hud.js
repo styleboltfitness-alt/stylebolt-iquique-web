@@ -1,4 +1,4 @@
-// hud.js 1.1 (juego 3.4.0-beta.8) · PANTALLA ORDENADA EN CELULAR
+// hud.js 1.2 (juego 3.4.0-beta.12) · PANTALLA ORDENADA EN CELULAR
 // 1.1: celular en HORIZONTAL como modo principal: minimapa arriba a la izquierda, objetivos compactos al lado,
 //      zona del pulgar izquierdo libre (con guía del joystick), calidad como ⚙; en vertical, aviso para girar el teléfono.
 // En celular vertical cada elemento tiene su zona fija y nada se encima:
@@ -37,7 +37,7 @@ body.hudL #vit{top:calc(${S} + 150px)!important;bottom:auto!important;width:124p
 body.hudL .hudObjL{left:calc(${L} + 136px)!important;right:auto!important;transform:none!important;max-width:min(300px,calc(100vw - 560px))!important;min-width:0!important;white-space:normal!important;text-align:left!important;box-sizing:border-box}
 body.hudL #mis.hudObjL{padding:4px 10px!important}body.hudL #misT{font-size:15px!important}body.hudL #misS{font-size:12px!important}
 body.hudL #gps.hudObjL{font-size:12px!important;padding:4px 8px!important}
-body.hudL #bQ{top:${S}!important;bottom:auto!important;left:auto!important;right:calc(${R} + 316px)!important;transform:none!important;width:40px!important;height:40px!important;min-height:0!important;padding:0!important;font-size:0!important;display:flex;align-items:center;justify-content:center}
+body.hudL #bQ{top:${S}!important;bottom:auto!important;left:auto!important;right:calc(${R} + 350px)!important;transform:none!important;width:40px!important;height:40px!important;min-height:0!important;padding:0!important;font-size:0!important;display:flex;align-items:center;justify-content:center}
 body.hudL #bQ::after{content:'⚙';font-size:20px}
 #joyGhost{position:absolute;left:calc(${L} + 46px);bottom:calc(${BOT} + 26px);width:120px;height:120px;border-radius:50%;border:2px dashed rgba(255,255,255,.28);pointer-events:none;display:none;font:600 11px "Barlow Condensed",sans-serif;color:rgba(255,255,255,.5);text-align:center;line-height:120px;letter-spacing:.08em}
 body.hudL #joyGhost{display:block}body.hudL.joyOn #joyGhost{display:none}
@@ -50,7 +50,31 @@ body.hudL #joyGhost{display:block}body.hudL.joyOn #joyGhost{display:none}
 body.hudL.driving #speed{right:calc(${R} + 156px)!important;left:auto!important;bottom:calc(${BOT} + 4px)!important;font-size:38px!important}
 body.hudL #qTrack.hudHide,body.hudP #qTrack.hudHide{display:none!important}
 `;
+css.textContent += `
+/* 1.2 (beta 12): en computador la ayuda ya no tapa la pantalla (H la abre en columnas), historia arriba a la izquierda,
+   y a la derecha marca, dinero, hora y botones en filas propias */
+#help{display:none!important}
+#help.open{display:block!important;left:50%;top:50%;transform:translate(-50%,-50%);width:min(820px,92vw);max-width:none;max-height:84vh;overflow:auto;background:rgba(10,12,18,.94);border:1px solid rgba(255,255,255,.2);padding:16px 20px;z-index:20;font-size:16px;line-height:1.35}
+#help .hg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 22px}#help h4{margin:0 0 4px;font:400 18px Anton,Impact,sans-serif}#help .hg p{margin:0 0 3px;display:flex;gap:8px}#help .hg b{min-width:74px;color:#fff}
+#hHint{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);font:600 14px "Barlow Condensed",sans-serif;opacity:.85;text-shadow:0 1px 2px #000;transition:opacity 1s}
+body:not(.touch) #qTrack{top:max(16px,env(safe-area-inset-top));bottom:auto}
+body:not(.touch) #fps{top:max(14px,env(safe-area-inset-top));right:150px}
+body:not(.touch) #money{top:max(64px,env(safe-area-inset-top));font-size:26px}
+body:not(.touch) #clk{top:max(98px,env(safe-area-inset-top))}
+body:not(.touch) #qBtn,body:not(.touch) #mpBtn,body:not(.touch) #bQ{top:max(130px,env(safe-area-inset-top))!important}
+body:not(.touch) #bQ{right:calc(max(20px,env(safe-area-inset-right)) + 212px)}
+body:not(.touch) #street{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 78px)}
+body:not(.touch) #vit{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 202px)}
+body:not(.touch) #qLv{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 252px)}
+body.hudL #act{left:calc(${L} + 136px)!important;transform:none!important;top:${S}!important;white-space:normal;max-width:min(330px,calc(100vw - 520px))}
+body.hudL #qTrack{left:calc(${L} + 136px)!important;top:${S}!important;max-width:min(230px,calc(100vw - 600px))!important;font-size:12px!important;padding:4px 8px!important}
+body.hudP #act{left:${L}!important;transform:none!important;top:calc(${S} + 110px)!important;white-space:normal;max-width:calc(100vw - 100px)}
+body.hudL #bFoco{right:calc(${R} + 264px);bottom:calc(${BOT} + 70px)}body.driving #bFoco{display:none!important}
+`;
 document.head.appendChild(css);
+{ const h = document.getElementById('help'), row = (k, t) => `<p><b>${k}</b><span>${t}</span></p>`;
+  h.innerHTML = `<div class="hg"><div><h4>A pie</h4>${row('WASD', 'moverse') + row('Shift', 'correr; mantén: sprint') + row('Espacio', 'saltar') + row('C', 'agacharse; corriendo: barrida') + row('E', 'usar, subir, entrar') + row('Q', 'hablar') + row('V', 'cámara')}</div><div><h4>Combate</h4>${row('J', 'golpes en cadena') + row('K', 'patadas; mantén: descendente') + row('A/D/S+K', 'lateral y hacia atrás') + row('L', 'bloquear; a tiempo: parada') + row('R', 'esquivar') + row('Z', 'FOCO (cámara lenta)') + row('1-6, TAB', 'armas')}</div><div><h4>Al volante</h4>${row('W/S', 'acelerar y frenar') + row('Espacio', 'freno de mano: derrape') + row('V', 'capó, interior, exterior') + row('G', 'bocina')}<h4 style="margin-top:8px">Ciudad</h4>${row('O', 'misiones, carreras, garaje') + row('B', 'modo foto') + row('M', 'mapa') + row('P', 'multijugador') + row('T / N / X', 'hora, sonido, cancelar') + row('H', 'cerrar esta ayuda')}</div></div>`;
+  const q = document.createElement('div'); q.id = 'hHint'; q.innerHTML = '<b>H</b> controles · <b>O</b> misiones, carreras y garaje'; if (!SB.TOUCH) { document.getElementById('hud').appendChild(q); const iv = setInterval(() => { if (SB.started) { clearInterval(iv); setTimeout(() => q.style.opacity = 0, 25000); } }, 1000); } }
 const ghost = document.createElement('div'); ghost.id = 'joyGhost'; ghost.textContent = 'MOVER'; (document.getElementById('hud') || document.body).appendChild(ghost);
 const rot = document.createElement('div'); rot.id = 'rotHint';
 rot.innerHTML = '<div><span class="ic">📱</span><b>GIRA EL CELULAR</b>En horizontal tienes más pantalla, el joystick a la izquierda y los botones a la derecha.<br><button type="button">Seguir en vertical</button></div>';

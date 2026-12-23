@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · spawnsel.js 1.0 (v3.4) · selección del punto de inicio
+// STYLE.BOLT: Iquique · spawnsel.js 1.0.1 (beta 12) · selección del punto de inicio
 // Pantalla previa a entrar al mundo: mapa real del juego (el mismo del GPS) con marcadores de cada punto
 // de aparición, vista previa en vivo del sector (la cámara vuela sobre el lugar elegido), nombre, descripción,
 // opción "Donde quedé" (posición guardada) y la última ubicación elegida recordada entre sesiones.
@@ -16,27 +16,27 @@ css.textContent = `
 @keyframes spkIn{from{opacity:0}to{opacity:1}}
 #spkHead{position:absolute;left:calc(min(420px,40vw) + 3vw);top:4vh;right:3vw;text-shadow:0 2px 14px rgba(0,0,0,.7)}
 #spkHead b{display:block;font:400 clamp(24px,4vw,44px)/1 Anton,Impact,sans-serif;letter-spacing:.04em}
-#spkHead span{font:500 clamp(13px,1.8vw,17px)/1.3 "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+#spkHead span{font:500 clamp(13px,1.8vw,17px)/1.3 "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 #spkMap{pointer-events:auto;position:absolute;left:0;top:0;bottom:0;width:min(420px,40vw);background:#0d2236;border-right:1px solid rgba(255,255,255,.18);overflow:hidden;box-shadow:8px 0 30px rgba(0,0,0,.45)}
 #spkMap canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-#spkMap .ttl{position:absolute;left:12px;top:10px;font:600 13px "Barlow Condensed";letter-spacing:.16em;text-transform:uppercase;color:#cfe3f3;text-shadow:0 1px 4px #000}
-#spkMap .nrt{position:absolute;right:12px;top:8px;font:700 14px "Barlow Condensed";color:#fff;text-align:center;line-height:1}
+#spkMap .ttl{position:absolute;left:12px;top:10px;font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#cfe3f3;text-shadow:0 1px 4px #000}
+#spkMap .nrt{position:absolute;right:12px;top:8px;font:700 14px "Barlow Condensed",sans-serif;color:#fff;text-align:center;line-height:1}
 .spkPin{all:unset;position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .spkPin i{display:block;width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid #111;box-shadow:0 0 0 3px rgba(255,255,255,.25);transition:transform .2s}
 .spkPin.last i{background:#7fe3d0}.spkPin.auto i{background:#ffcf5a;border-radius:3px}
 .spkPin.on i{transform:scale(1.55);background:#ff4f6d;box-shadow:0 0 0 5px rgba(255,79,109,.35)}
-.spkPin em{position:absolute;left:24px;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 14px "Barlow Condensed";font-style:normal;letter-spacing:.04em;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.72);display:none}
+.spkPin em{position:absolute;left:24px;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 14px "Barlow Condensed",sans-serif;font-style:normal;letter-spacing:.04em;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.72);display:none}
 .spkPin.on em,.spkPin:hover em{display:block}
 #spkCard{pointer-events:auto;position:absolute;right:3vw;bottom:5vh;width:min(400px,46vw);background:rgba(10,12,16,.9);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:14px 16px 12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-#spkCard .z{font:600 12px "Barlow Condensed";letter-spacing:.16em;text-transform:uppercase;color:#9fc4dc}
+#spkCard .z{font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9fc4dc}
 #spkCard h3{margin:2px 0 6px;font:400 clamp(24px,3vw,32px)/1.05 Anton,Impact,sans-serif;letter-spacing:.03em}
-#spkCard p{margin:0 0 8px;font:500 16px/1.3 "Barlow Condensed";color:#ddd;min-height:42px}
-#spkCard .tag{display:inline-block;font:700 11px "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:#7fe3d0;color:#062;margin-left:6px;vertical-align:middle}
+#spkCard p{margin:0 0 8px;font:500 16px/1.3 "Barlow Condensed",sans-serif;color:#ddd;min-height:42px}
+#spkCard .tag{display:inline-block;font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:#7fe3d0;color:#062;margin-left:6px;vertical-align:middle}
 #spkList{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
-#spkList button{all:unset;flex:none;cursor:pointer;font:600 14px "Barlow Condensed";padding:5px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.28);color:#ddd;white-space:nowrap}
+#spkList button{all:unset;flex:none;cursor:pointer;font:600 14px "Barlow Condensed",sans-serif;padding:5px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.28);color:#ddd;white-space:nowrap}
 #spkList button.on{background:#f2f2ee;color:#111;border-color:#fff}
 #spkBtns{display:flex;gap:8px}
-#spkBtns button{all:unset;cursor:pointer;flex:1;text-align:center;font:700 18px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;padding:11px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.35);min-height:24px}
+#spkBtns button{all:unset;cursor:pointer;flex:1;text-align:center;font:700 18px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:11px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.35);min-height:24px}
 #spkBtns #spkGo{flex:2;background:#f2f2ee;color:#111;border-color:#fff}
 #spkBtns button:disabled{opacity:.4;cursor:default}
 #cineUI.pick #cineM,#cineUI.pick #cineO,#cineUI.pick #cineT{display:none!important}

@@ -1,4 +1,4 @@
-// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.2 (v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
+// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.3 (beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
 // Base humana libre MakeHuman (CC0) con esqueleto de 53 huesos (dedos incluidos), piel con rostro (labios, cejas, barba),
 // ojos con iris, pelo, ropa generada sobre el cuerpo y logo STYLE.BOLT. Lo mueve el mismo rig de poses del juego
 // (caminar, correr, combate, sentarse…), así que nada de la jugabilidad cambia: solo se reemplaza lo que se ve.
@@ -620,13 +620,19 @@ function buildCrowd() {
     const R = fakeRig(); R.look = SB.lookFix(CROWD_V[vi]); R.opt = { noLogo: true, lod: 'lo' }; const g = buildHuman(R, 'lo'); R.h = { g };
     // marcar cada malla con su "slot" de color
     let k = 0; g.children.forEach(m => { if (!m.isSkinnedMesh) return; const mat = m.material;
-      m.userData.slot = mat.customProgramCacheKey && mat.customProgramCacheKey() === 'sbskin' ? 0 : mat.customProgramCacheKey && mat.customProgramCacheKey() === 'sbhair' ? 5 : mat.vertexColors ? 3 : m.geometry === garment(g.userData.M, R.look.top).geo ? 1 : m.geometry === garment(g.userData.M, R.look.bottom).geo ? 2 : m.geometry.attributes.uv && m.geometry.userData.curtain ? 5 : (mat.map && mat.map === strandsTex(1)) || (mat.map && mat.map === strandsTex(0)) ? 5 : undefined });
+      m.userData.slot = mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbskin') ? 0 : mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbhair') ? 5 : mat.vertexColors ? 3 : m.geometry === garment(g.userData.M, R.look.top).geo ? 1 : m.geometry === garment(g.userData.M, R.look.bottom).geo ? 2 : m.geometry.attributes.uv && m.geometry.userData.curtain ? 5 : (mat.map && mat.map === strandsTex(1)) || (mat.map && mat.map === strandsTex(0)) ? 5 : undefined });
     { const M = g.userData.M, I = M.body.index.array, cov = [garment(M, R.look.top).full, garment(M, R.look.bottom).full, shoeHide(M)], out = [];
       for (let f = 0; f < I.length; f += 3) { let h = false; for (const m of cov) if (m[I[f]] && m[I[f + 1]] && m[I[f + 2]]) { h = true; break } if (!h) out.push(I[f], I[f + 1], I[f + 2]) } R.crowdBodyIx = out }
     const frames = [];
-    for (let f = 0; f <= K; f++) { // f === K: de pie
-      const walk = f < K, ph = f / K * Math.PI * 2; R.ph = ph - (walk ? 1.4 * Math.PI / .72 : 0); R.pose = {};
-      SB.animGoku(R, 1, { speed: walk ? 1.4 : 0, crouch: 0, air: false, turn: 0, t: 1, flinch: 0 }); if (walk) R.ph = ph;
+    // 1.3 (beta 12): 0..K-1 caminar · K de pie · K+1 celular · K+2 saludar · K+3..K+5 celular caminando · K+6..K+11 trotar
+    const NF = LOWQ ? K + 9 : K + 12, KR = NF - K - 6; CROWD.KR = KR;
+    for (let f = 0; f < NF; f++) {
+      const jog = f >= K + 6, pw = f >= K + 3 && !jog, walk = f < K || jog || pw, sp = jog ? 3.4 : pw ? 1 : 1.4, ph = (jog ? (f - K - 6) / KR : pw ? (f - K - 3) / 3 : f / K) * Math.PI * 2;
+      // animGoku avanza la fase antes de posar: se descuenta para que cada cuadro quede en su fase exacta
+      const run = Math.max(0, Math.min(1, (sp - 2.2) / 2.6)), sl = .72 + (1.15 - .72) * run; R.ph = ph - (walk ? sp * Math.PI / sl : 0); R.pose = {};
+      SB.animGoku(R, 1, { speed: walk ? sp : 0, crouch: 0, air: false, turn: 0, t: 1, flinch: 0 }); if (walk) R.ph = ph;
+      if (f === K + 1 || pw) { R.aR.sh.rotation.set(-.55, 0, -.12); R.aR.el.rotation.x = -1.75; R.head.rotation.x = .42; if (!pw) { R.aL.sh.rotation.set(-.4, 0, .1); R.aL.el.rotation.x = -1.5; } }
+      if (f === K + 2) { R.aR.sh.rotation.set(-.2, 0, 2.5); R.aR.el.rotation.x = -.5; }
       drive(R); const geo = bakeFrame(R, g); const n = Math.max(1, cap[vi]);
       const im = new THREE.InstancedMesh(geo, crowdMaterial(), n); im.count = 0; im.frustumCulled = false; im.castShadow = !LOWQ; im.receiveShadow = true;
       for (const a of ['cSkin', 'cTop', 'cBot', 'cHair']) { const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(a, at) }
@@ -643,7 +649,8 @@ function updateCrowd() {
   for (const P of peds) {
     const o = P.i * 16, x = e[o + 12], y = e[o + 13], z = e[o + 14]; if (y < -100) continue; const dx = x - cam.x, dz = z - cam.z; if (dx * dx + dz * dz > far2) continue;
     const h = Math.atan2(e[o + 8], e[o + 0]); const moving = P._lph !== P.ph; P._lph = P.ph;
-    const f = moving ? Math.floor((((P.ph % 6.2832) + 6.2832) % 6.2832) / 6.2832 * K) % K : K;
+    const u = (((P.ph % 6.2832) + 6.2832) % 6.2832) / 6.2832;
+    const f = !moving ? (P.pose === 'phone' ? K + 1 : P.pose === 'wave' ? K + 2 : K) : P.pose === 'run' ? K + 6 + Math.floor(u * CROWD.KR) % CROWD.KR : P.pose === 'phonew' ? K + 3 + Math.floor(u * 3) % 3 : Math.floor(u * K) % K;
     const im = CROWD.vars[P._cv][f], j = im.count++; _p.set(x, y - Math.abs(Math.cos(P.ph)) * .04, z); _q.setFromAxisAngle(V.set(0, 1, 0), h); _m.compose(_p, _q, _s); im.setMatrixAt(j, _m);
     const G = im.geometry.attributes; G.cSkin.setXYZ(j, P._cs.r, P._cs.g, P._cs.b); G.cTop.setXYZ(j, P._ct.r, P._ct.g, P._ct.b); G.cBot.setXYZ(j, P._cb.r, P._cb.g, P._cb.b); G.cHair.setXYZ(j, P._ch.r, P._ch.g, P._ch.b) }
   for (const fr of CROWD.vars) for (const im of fr) if (im.count) { im.instanceMatrix.needsUpdate = true; const G = im.geometry.attributes; for (const a of ['cSkin', 'cTop', 'cBot', 'cHair']) G[a].needsUpdate = true }
