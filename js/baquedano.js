@@ -8,7 +8,7 @@ await new Promise(r => { const w = () => SB.street ? r() : setTimeout(w, 250); w
 const { THREE } = SB, LOW = SB.TOUCH || SB.Q === 'baja', DATA = window.SB_BAQ;
 export const COLB = {
   muro: [0xd9bd7a, 0x9fb7a2, 0xd3a07c, 0x8fb0bb, 0xdccfa6, 0xc98f74, 0xa9b885, 0xc2b5a6, 0xdfc36f, 0x84aca0, 0xcfa79c, 0x9db1c6],
-  acento: [0xc97a5c, 0x5f9c92, 0xb9584a, 0x8d7b80, 0x4f7f94], borde: [0xf7f4ea, 0xf3eee0, 0xfaf8f1], puerta: [0x4a3427, 0x2f4a40, 0x5c2b28, 0x2d4256, 0x6a5138, 0x53565a],
+  acento: [0xc97a5c, 0x5f9c92, 0xb9584a, 0x8d7b80, 0x4f7f94], borde: [0xf7f4ea, 0xf3eee0, 0xfaf8f1], puerta: [0x4a3427, 0x2f4a40, 0x5c2b28, 0x3a444c, 0x6a5138, 0x53565a],
   techo: [0x9b9d99, 0xb9ad93, 0xc9c7bf], piso: 0x8f775c, zocalo: 0xa59c8b
 };
 /* ---------- armado: cajas y cilindros escritos directo en un solo arreglo por paño de calle ---------- */
@@ -29,8 +29,8 @@ export class Paño {
   // baranda de balaustres torneados: el perfil lo recorta el sombreador; pasamanos y base son geometría
   rail(x0, z0, x1, z1, y, h, col) { const l = Math.hypot(x1 - x0, z1 - z0); if (l < .2) return; const ux = (x1 - x0) / l, uz = (z1 - z0) / l, R = this.R, n = [-uz * this.c + ux * this.s, 0, uz * this.s + ux * this.c]; cc.set(col); const v = [[x0, y + .12, z0], [x1, y + .12, z1], [x1, y + h - .08, z1], [x0, y + h - .08, z0]].map(p => this.w(p)), U = [[0, 0], [l, 0], [l, 1], [0, 1]], per = l / Math.max(1, Math.round(l / .19)); for (const i of [0, 1, 2, 0, 2, 3]) { R.P.push(...v[i]); R.N.push(...n); R.C.push(cc.r, cc.g, cc.b); R.U.push(U[i][0] / per, U[i][1]); }
     const o = [this.x, this.y, this.z, this.ry], m = this.w([(x0 + x1) / 2, 0, (z0 + z1) / 2]); this.f(m[0], this.y, m[2], this.ry + Math.atan2(-uz, ux)); this.box(l, .09, .2, 0, y + h - .09, 0, col, 0, 'fktb'); this.box(l, .1, .15, 0, y + .04, 0, col, 0, 'fkt'); this.f(...o); }
-  geo() { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', this.P, 3], ['normal', this.N, 3], ['color', this.C, 3], ['aK', this.K, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; }
-  geoR() { const R = this.R, g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', R.P, 3], ['normal', R.N, 3], ['color', R.C, 3], ['aU', R.U, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g; }
+  geo() { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', this.P, 3], ['normal', this.N, 3], ['color', this.C, 3], ['aK', this.K, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); this.P = this.N = this.C = this.K = []; return g; }
+  geoR() { const R = this.R, g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', R.P, 3], ['normal', R.N, 3], ['color', R.C, 3], ['aU', R.U, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); this.R = { P: [], N: [], C: [], U: [] }; return g; }
 }
 // pintura sobre madera: 0 liso, 6 baldosa, 1 tabla horizontal, 2 zinc acanalado, 4 vidrio (se enciende de noche en algunas ventanas), 5 celosía morisca
 export const MATB = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84, envMapIntensity: .55 });
@@ -119,7 +119,7 @@ if (DATA && SB.scene) {
     if (r === 'l') { const m = Math.max(1, Math.round(W / 6)), d = 2.4; for (let k = 0; k < m; k++) { const x = -W / 2 + (k + .5) * W / m, z = -V - .5; E.box(1.7, 1.9, d, x, HT, z - d / 2, M, 1, 'flr'); K.win(x, HT + .62, z, .95, 1.05, 0); E.front(2.2, .72, d + .3, x, HT + 1.9, z + .28, T); } }
     // costados que dan a una calle o a un sitio: ventanas
     for (const k of h.o || []) { const A = h.p[k], Z = h.p[(k + 1) % h.p.length], l = Math.hypot(Z[0] - A[0], Z[1] - A[1]), nx = (Z[1] - A[1]) / l, nz = -(Z[0] - A[0]) / l; if (nx * n[0] + nz * n[1] > .6) continue; const m = Math.floor(l / 3); for (let j = 0; j < m; j++) { const u = (j + .5) / m, px = A[0] + (Z[0] - A[0]) * u, pz = A[1] + (Z[1] - A[1]) * u; if (loc([px, pz])[1] > -V - 1.1) continue; E.f(px, y, pz, Math.atan2(nx, nz)); D.f(E.x, E.y, E.z, E.ry); K.win(0, B + .8, 0, 1.1, 2.1, 0); if (F > 1) K.win(0, ys[1] + .7, 0, 1.1, 2, 0); } } E.f(mx, y, mz, ry); D.f(mx, y, mz, ry);
-    const at = (x, yy, z) => E.w([x, yy, z]); if (h.n) letr.push([h.n, at(0, F > 1 ? B + H1 - .02 : HT + .16, F > 1 && V ? .115 : cz + .1), ry, Math.min(W * .8, h.n.length * .3), .3]); if (h.u) letr.push([String(h.u), at(ej[mid] + dw / 2 + .5, B + 2.1, -V + .06), ry, .5, .25]);
+    const at = (x, yy, z) => E.w([x, yy, z]); if (h.n) letr.push([h.n, at(0, F > 1 && t !== 2 ? B + H1 - .02 : HT + .16, F > 1 && V ? .115 : cz + .1), ry, Math.min(W * .8, h.n.length * .3), .3]); if (h.u) letr.push([String(h.u), at(ej[mid] + dw / 2 + .5, B + 2.1, -V + .17), ry, .5, .25]);
     casas.push({ rango: [v0, E.K.length], paño: Math.floor(mz / 85), x: mx, z: mz, W, s, t, f: F, r, n: h.n || '', u: h.u || 0, y, ry });
   });
   // cierros de madera entre casa y casa: la fachada continua no deja sitios abiertos a la vista
@@ -130,7 +130,7 @@ if (DATA && SB.scene) {
     const P = [], N = [], U = []; for (const l of letr) { const [, p, ry, w, h] = l, [x, y, a, b] = uv.get(l), W = l[0].length > 4 ? Math.max(w, 2.4) : w, c = Math.cos(ry), s = Math.sin(ry), hh = l[0].length > 4 ? W * rh / 1024 * 1.15 : h; const v = [[-W / 2, -hh / 2], [W / 2, -hh / 2], [W / 2, hh / 2], [-W / 2, hh / 2]], q = [[x, y + b], [x + a, y + b], [x + a, y], [x, y]]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(p[0] + v[i][0] * c, p[1] + v[i][1] - (l[0].length > 4 ? .17 : 0), p[2] - v[i][0] * s); N.push(s, 0, c); U.push(q[i][0] / 1024, 1 - q[i][1] / H); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); SB.scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tx, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); }
   /* ---------- el detalle fino solo existe cerca de la cámara ---------- */
-  const LO = []; const mallas = pub.mallas = {}; for (const [n, k] of chunks) { mallas[n] = poner(k.E)[0]; LO.push([k.z, poner(k.D, false)]); } const NEAR = SB.Q === 'baja' ? 60 : LOW ? 85 : 150; let ti = 0;
-  const lod = () => { const c = SB.camera.position; for (const [z, m] of LO) { const v = Math.abs(c.z - z) < 43 + NEAR && Math.abs(c.x - 33) < 45 + NEAR && c.y < 90; for (const q of m) q.visible = v; } }; SB.HOOKS.world.push(dt => { if ((ti += dt) > .25) { ti = 0; lod(); } }); lod();
+  const LO = []; const mallas = pub.mallas = {}; const GR = []; for (const [n, k] of chunks) { const e = poner(k.E); mallas[n] = e[0]; GR.push([k.z, e]); LO.push([k.z, poner(k.D, false)]); } const NEAR = SB.Q === 'baja' ? 60 : LOW ? 85 : 150; let ti = 0;
+  const lod = () => { const c = SB.camera.position; for (const [z, m] of LO) { const v = Math.abs(c.z - z) < 43 + NEAR && Math.abs(c.x - 33) < 45 + NEAR && c.y < 90; for (const q of m) q.visible = v; } for (const [z, m] of GR) { const v = Math.hypot(c.z - z, c.x - 33) < 1500; for (const q of m) q.visible = v; } }; SB.HOOKS.world.push(dt => { if ((ti += dt) > .25) { ti = 0; lod(); } }); lod();
 }
 SB.baquedano = { casas, mallas: pub.mallas, ms: performance.now() - T0 };

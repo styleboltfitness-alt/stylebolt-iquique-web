@@ -3,6 +3,15 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.2 (3.5.0-beta.15.2, canal experimental, 24-12-2026): ZONA PILOTO
+- **Paseo Baquedano** (`js/baquedano.js`, `scripts/baquedano.py` → `js/baq_data.js`): 84 casas armadas una por una sobre su planta (63 desde datos abiertos y 21 de relleno, marcadas `e:1`), con corredores, balcones, balaustres, miradores y frontones; numeración real en 30; nombres de museos e instituciones.
+- **Plaza Arturo Prat** (`js/plaza.js`): trazado real de jardines, piletas, árboles, escaños y rieles; Torre del Reloj de 25 m con la hora del juego, Teatro Municipal, Casino Español y Sociedad Protectora de Empleados.
+- **Baquedano a Cavancha** (`js/sector_union.js`): 42 calles reales y 75 manzanas entre el final del paseo y Cavancha.
+- **Mapa**: 6 fichas nuevas y las plantas reales del paseo.
+- **Corregido**: peatones dentro de las piletas y jardines; rejas y cierres delante de las casas históricas; palomas con las alas en punta.
+- **Real y estimado**: ubicación, planta, calles, nombres y numeración vienen de datos abiertos. Pisos (salvo 3), colores, tipo de fachada y medidas finas son interpretación hasta tener fotos.
+- Datos © OpenStreetMap contributors (ODbL); Overture Maps Foundation; Google Open Buildings (CC BY 4.0 / ODbL); Microsoft Building Footprints (ODbL).
+
 ## BETA 15.1 (3.5.0-beta.15.1, canal experimental, 24-12-2026)
 - **Palacio Astoreca** (`js/hitos.js`): dos pisos, tres cuerpos simétricos, porches con balaustres, balcones corridos y cuerpo central con frontón y arco. Planta de OpenStreetMap y forma según descripciones publicadas; alturas y colores son interpretación.
 

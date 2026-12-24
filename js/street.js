@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · street.js 1.5 (beta 13: autos estacionados con sombra y más densidad en celular; beta 12: las carreras despejan los autos estacionados; beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
+// STYLE.BOLT: Iquique · street.js 1.6 (beta 15.2: faroles de fierro en el paseo; beta 13: autos estacionados con sombra y más densidad en celular; beta 12: las carreras despejan los autos estacionados; beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
 // Mobiliario urbano en las veredas (árboles con alcorque, basureros, bolardos, bancas, paraderos con techo),
 // tapas de alcantarilla y sumideros en el asfalto, y autos estacionados junto a la solera.
 // Todo con InstancedMesh (pocas llamadas de dibujo) y colisiones simples para que no se atraviesen.

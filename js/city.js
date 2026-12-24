@@ -1,4 +1,4 @@
-// STYLEBOLT: IQUIQUE · Ciudad viva · city.js 1.8 (beta 12: puntos de vereda en grilla)
+// STYLEBOLT: IQUIQUE · Ciudad viva · city.js 1.9 (beta 15.2: palomas con cuerpo redondeado y alas plegadas; beta 12: puntos de vereda en grilla)
 // Reloj y clima en pantalla (camanchaca, viento con arena, llovizna rara), animales (perros, gatos, palomas, gaviotas, pelícanos)
 // y peatones que esperan el semáforo y cruzan por los pasos de cebra del centro.
 const ready = () => new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -146,13 +146,14 @@ function updCats(dt, t, px, pz) {
 
 /* ---------------- aves (instanciadas): palomas en Plaza Prat, gaviotas y pelícanos en la costa ---------------- */
 function birdMeshes(n, bodyC, wingC, size) {
-  const bg = new THREE.BoxGeometry(.18 * size, .14 * size, .42 * size); bg.translate(0, 0, 0);
-  const hg = new THREE.BoxGeometry(.1 * size, .1 * size, .12 * size); hg.translate(0, .07 * size, .24 * size);
-  const body = new THREE.InstancedMesh(mergeG([bg, hg]), mat(bodyC), n);
+  const bg = new THREE.SphereGeometry(.5, 7, 5); bg.scale(.19 * size, .17 * size, .36 * size);
+  const hg = new THREE.SphereGeometry(.5, 6, 4); hg.scale(.1 * size, .11 * size, .12 * size); hg.translate(0, .11 * size, .17 * size);
+  const tg = new THREE.BoxGeometry(.1 * size, .02 * size, .16 * size); tg.translate(0, .01 * size, -.22 * size);
+  const body = new THREE.InstancedMesh(mergeG([bg, hg, tg]), mat(bodyC), n);
   const wg = new THREE.BoxGeometry(.5 * size, .02 * size, .22 * size); wg.translate(.25 * size, 0, 0);
   const wl = new THREE.InstancedMesh(wg, mat(wingC), n), wr = new THREE.InstancedMesh(wg, mat(wingC), n);
   for (const m of [body, wl, wr]) { m.frustumCulled = false; scene.add(m); }
-  return { body, wl, wr, n };
+  return { body, wl, wr, n, size };
 }
 function mergeG(gs) { // fusión simple de BoxGeometry (no indexadas)
   const parts = gs.map(g => g.index ? g.toNonIndexed() : g); let n = 0; for (const g of parts) n += g.attributes.position.count;
@@ -162,13 +163,15 @@ function mergeG(gs) { // fusión simple de BoxGeometry (no indexadas)
 const o3 = new THREE.Object3D(), mW = new THREE.Matrix4(), mB = new THREE.Matrix4(), mR = new THREE.Matrix4();
 function setBird(B, i, x, y, z, h, flap, pitch = 0) {
   o3.position.set(x, y, z); o3.rotation.set(pitch, h, 0, 'YXZ'); o3.scale.set(1, 1, 1); o3.updateMatrix(); B.body.setMatrixAt(i, o3.matrix); mB.copy(o3.matrix);
+  if (flap > 1.3) { // posada: alas plegadas contra el cuerpo
+    for (const [m, s] of [[B.wr, 1], [B.wl, -1]]) { mR.makeRotationZ(-1.25 * s); mR.scale(o3.scale.set(.24 * s, 1.4, 1.05)); mR.setPosition(s * .075 * B.size, .045 * B.size, -.03 * B.size); mW.multiplyMatrices(mB, mR); m.setMatrixAt(i, mW); } return; }
   mR.makeRotationZ(flap); mW.multiplyMatrices(mB, mR); B.wr.setMatrixAt(i, mW);
   mR.makeRotationZ(Math.PI - flap); mW.multiplyMatrices(mB, mR); B.wl.setMatrixAt(i, mW);
 }
 const upd = B => { B.body.instanceMatrix.needsUpdate = B.wl.instanceMatrix.needsUpdate = B.wr.instanceMatrix.needsUpdate = true; };
 const vis = (B, v) => { B.body.visible = B.wl.visible = B.wr.visible = v; };
 // palomas
-const PIG = birdMeshes(LOW ? 14 : 26, 0x7d8189, 0x5d6169, 1.3); const pig = [];
+const PIG = birdMeshes(LOW ? 14 : 26, 0x7d8189, 0x5d6169, .95); const pig = [];
 for (let i = 0; i < PIG.n; i++) { const a = rr(0, 6.28), r = rr(6, 34); pig.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0, h: rr(0, 6.28), st: 'ground', t: rr(0, 3), ph: rr(0, 6), tx: 0, tz: 0 }); }
 function updPigeons(dt, t, px, pz, running) {
   const near = Math.hypot(px, pz) < 260; vis(PIG, near); if (!near) return;

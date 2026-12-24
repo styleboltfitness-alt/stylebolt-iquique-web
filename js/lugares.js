@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · lugares.js 1.0 (beta 15) · MAPA INTERACTIVO Y FICHAS DE LUGARES
+// STYLE.BOLT: Iquique · lugares.js 1.1 (beta 15.2) · MAPA INTERACTIVO Y FICHAS DE LUGARES
 // Mapa con arrastre, acercamiento (rueda, pellizco o botones), nombres de calles reales y fichas.
 // Cada dato lleva su etiqueta: Historia documentada, Leyenda o Ficción del juego. Ubicaciones: © OpenStreetMap contributors (ODbL).
 // `m` dice con honestidad qué hay en el juego: 1 modelo propio, 0 solo la ubicación (el edificio todavía es genérico).
@@ -10,6 +10,12 @@ const LUG = [
   L('plaza', 'Plaza Prat', 0, 0, 'hist', 'La plaza principal, donde parte Baquedano y se juntan la Torre del Reloj y el Teatro Municipal.', [['doc', 'La Torre del Reloj se levantó en 1878, después de que un incendio destruyera la iglesia y su reloj.']]),
   L('teatro', 'Teatro Municipal', -3, 62, 'hist', 'Teatro de madera frente a la plaza, hijo de los años de riqueza del salitre.', [['ley', 'Se cuenta que en la sala se queda el espíritu de una actriz. Otra versión dice que es un antiguo empleado. Nadie lo ha probado.']], { r: 26 }),
   L('baq', 'Paseo Baquedano', 37, 300, 'hist', 'Calle peatonal de casas de madera con corredores y balaustros, y rieles de tranvía en el suelo.', [['doc', 'Los tranvías a caballo empezaron a correr en 1885 y la ciudad los tuvo hasta 1930.'], ['ley', 'Hay quien habla de un túnel secreto entre la ex Aduana y Baquedano para mover mercadería. Nadie lo ha visto.']]),
+  L('torre', 'Torre del Reloj', 0, 3, 'hist', 'Torre de pino oregón de tres cuerpos y unos 25 metros, al centro de la Plaza Prat. En el juego marca la hora y se puede pasar por debajo.', [['doc', 'Se levantó en 1878 con maquinaria de reloj traída de Inglaterra. Sus arcos ojivales mezclan estilo gótico y árabe.']], { r: 9 }),
+  L('casinoesp', 'Casino Español', 44, -43, 'hist', 'Casa de la colectividad española, de fachada morisca, a un costado de la Plaza Prat.', [], { r: 14 }),
+  L('protectora', 'Sociedad Protectora de Empleados', -27, 67, 'hist', 'Edificio de madera de dos pisos, vecino al Teatro Municipal.', [], { r: 13 }),
+  L('cultura', 'Casa de la Cultura', 29, 140, 'hist', 'Casona de Baquedano 789, dedicada a actividades culturales.', [], { r: 13 }),
+  L('regional', 'Museo Regional', 29, 299, 'hist', 'Baquedano 951. Reúne colecciones sobre los pueblos y la historia de la región.', [], { r: 14 }),
+  L('collahuasi', 'Sala de Arte Casa Collahuasi', 46, 277, 'ciudad', 'Baquedano 930. Sala de exposiciones de arte.', [], { r: 12 }),
   L('astoreca', 'Palacio Astoreca', 59, 454, 'hist', 'Mansión salitrera de O\'Higgins 350. Hoy es centro de extensión cultural de la Universidad Arturo Prat.', [['doc', 'Lo proyectó el arquitecto Miguel Retornano a comienzos del siglo XX, en pino oregón, con fachada de tres cuerpos y frontón al centro.']]),
   L('catedral', 'Catedral de Iquique', 267, -243, 'hist', 'Iglesia de madera y caña de Guayaquil en la manzana de Bolívar, Eleuterio Ramírez, Obispo Labbé y Esmeralda.', [['doc', 'Reemplazó al templo que se quemó en 1883 y se inauguró a fines de esa década. Es catedral desde 1929 y Monumento Histórico desde 1989.'], ['doc', 'Los restos de Arturo Prat estuvieron aquí entre 1884 y 1888, antes de su traslado a Valparaíso.']]),
   L('aduana', 'Ex Aduana', -18, -287, 'hist', 'Edificio de dos pisos con patio y mirador octogonal, junto al puerto.', [['doc', 'Se encargó en 1871 y se inauguró en 1876, cuando Iquique era peruano. Un incendio lo dañó el 26 de febrero de 2015.']]),
@@ -22,7 +28,7 @@ const LUG = [
   L('morro', 'El Morro', -331, 46, 'hist', 'Barrio de pescadores y deportistas en la punta de roca al poniente del centro.', [['ley', 'Un relato popular dice que en el morro hay un botín escondido que solo encontrará alguien de corazón puro.']], { m: 0, r: 70 }),
   L('darwin', 'Memorial Charles Darwin', -53, -231, 'hist', 'Recuerda el paso del naturalista por Iquique.', [['doc', 'Darwin desembarcó en Iquique en julio de 1835, durante el viaje del Beagle, y visitó una salitrera.']], { m: 0 }),
   L('naval', 'Museo Naval y Marítimo', 38, 798, 'hist', 'Colección ligada al Combate Naval de Iquique y a la vida en el mar.', [], { m: 0 }),
-  L('militar', 'Museo Militar Tarapacá', 51, 785, 'hist', 'Museo sobre la campaña de Tarapacá y la vida militar en la zona.', [], { m: 0 }),
+  L('militar', 'Museo Militar Tarapacá', 38, 785, 'hist', 'Baquedano 1396. Museo sobre la campaña de Tarapacá y la vida militar en la zona.', [], { r: 14 }),
   L('boxeo', 'Museo del Boxeo', 859, -167, 'ciudad', 'Un barrio y una ciudad con historia en el ring: por algo le dicen Tierra de Campeones.', [], { m: 0 }),
   L('estadio', 'Estadio Tierra de Campeones', 2013, 3131, 'ciudad', 'La casa de Deportes Iquique, con pista atlética y una cubierta liviana de lados angulosos.', [['doc', 'El estadio renovado se inauguró el 2 de febrero de 2020, con capacidad para 13.171 personas.']], { r: 130 }),
   L('bella', 'Playa Bellavista', null, 950, 'mar', 'Playa corta entre El Morro y Cavancha, buena para mirar las olas.', []),

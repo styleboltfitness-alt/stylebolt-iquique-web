@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · calle.js 1.1 (beta 13) · POSTES, CABLES Y SITIOS ERIAZOS
+// STYLE.BOLT: Iquique · calle.js 1.2 (beta 15.2) · POSTES, CABLES Y SITIOS ERIAZOS
 // Lo que hace que una calle chilena se vea como tal: postes de hormigón con crucetas, transformadores y cables colgando,
 // y sitios vacíos cerrados con pandereta, zinc o malla en vez de explanadas lisas. Todo procedural y por cuadrantes.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
