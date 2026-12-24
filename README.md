@@ -3,6 +3,11 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.6.1 (3.5.0-beta.15.6.1, canal experimental, 24-12-2026): CARAS Y ROPA DE CERCA
+- **Polera** (`js/human.js` 1.9): cuello redondo con cinta de tela, sin borde dentado; costuras solo en los bordes de verdad (antes también en las uniones de la textura); la trama ya no hace rejilla a distancia.
+- **Cara**: cejas y barba con pelos finos, nacimiento del pelo que se funde con la piel y pelo sin visera.
+- **Imagen** (`js/post.js` 1.4): un punto suelto no puede brillar mucho más que sus vecinos.
+
 ## BETA 15.6 (3.5.0-beta.15.6, canal experimental, 24-12-2026): IMAGEN ENTERA EN IPHONE Y PASO REAL
 - **Rectángulo negro en iPhone**: un píxel sin valor en un brillo se repartía con el resplandor. Ahora se limpia en cada material y en cada paso de imagen (`js/post.js` 1.3); si aun así aparece un bloque negro, el juego lo detecta y apaga solo ese efecto.
 - **Caminar y correr** (`animGoku` en index.html): cada pie se planta y queda quieto mientras el cuerpo avanza; al correr los pasos se alargan en vez de multiplicarse. Mismo paso para peatones, rivales y otros jugadores.

@@ -96,7 +96,7 @@ function classify(M) {
 function neckCut(M, kind, p) { const Y = M.y, ax = Math.abs(p.x), front = p.z > 0;
   if (kind === 'poleron') return Y.neck - .02 + (front ? 0 : .03) - ax * .05;
   if (kind === 'musculosa') return Y.neck - .06 - (front ? .035 * Math.cos(Math.min(1.5, ax * 18)) : 0);
-  return Y.neck - .03 + (front ? -.012 * Math.cos(Math.min(1.5, ax * 16)) : .015) }
+  return Y.neck + (front ? -.03 + Math.min(.045, ax * .55) : .018) }
 // campo escalar de cada prenda: > 0 dentro (permite cortar el borde de forma suave, sin escalones)
 const AND = (...a) => Math.min(...a), OR = (...a) => Math.max(...a), IS = c => c ? 1 : -1;
 function limbLen(M, a, b, x) { const s = x >= 0 ? 'l' : 'r'; return M.Pr[M.idx[a + s]].distanceTo(M.Pr[M.idx[b + s]]) }
@@ -202,9 +202,12 @@ function garment(M, kind) {
       top4.forEach((e, k) => { nsi[j * 4 + k] = e[0]; nsw[j * 4 + k] = e[1] / tot }) }
     G.setAttribute('skinIndex', new THREE.BufferAttribute(nsi, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(nsw, 4)) }
   if (col) G.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // 1.9 · borde verdadero de la prenda: las costuras de la textura (vértices repetidos) no cuentan como borde
+  const edge = new Uint8Array(used.length); if (G.userData.canon) { const cn = G.userData.canon, ec = new Map(), eb = new Uint8Array(used.length); for (const f of faces) for (let k = 0; k < 3; k++) { const a = cn[map[I[f + k]]], b = cn[map[I[f + (k + 1) % 3]]]; if (a !== b) { const e = ek(a, b); ec.set(e, (ec.get(e) || 0) + 1) } }
+    for (const [e, c1] of ec) if (c1 === 1) { eb[Math.floor(e / 1e6)] = 1; eb[e % 1e6] = 1 } for (let j = 0; j < edge.length; j++) edge[j] = eb[cn[j]] }
   if (kind !== 'shoe') { // hem: 1 en el borde de la prenda -> 0 a 4 cm (dobladillo y costura)
     const D = new Float32Array(used.length).fill(1e9), nbE = used.map(() => []); for (const f of faces) for (let k2 = 0; k2 < 3; k2++) { const a = map[I[f + k2]], b2 = map[I[f + (k2 + 1) % 3]]; nbE[a].push(b2); nbE[b2].push(a) }
-    let Qd = []; for (let j = 0; j < used.length; j++) if (border[j]) { D[j] = 0; Qd.push(j) }
+    let Qd = []; for (let j = 0; j < used.length; j++) if (edge[j]) { D[j] = 0; Qd.push(j) }
     for (let it2 = 0; it2 < 60 && Qd.length; it2++) { const nq = []; for (const j of Qd) for (const q2 of nbE[j]) { const d = D[j] + Math.hypot(pos[j * 3] - pos[q2 * 3], pos[j * 3 + 1] - pos[q2 * 3 + 1], pos[j * 3 + 2] - pos[q2 * 3 + 2]); if (d < D[q2] && d < .05) { D[q2] = d; nq.push(q2) } } Qd = nq }
     const hm = new Float32Array(used.length); for (let j = 0; j < used.length; j++) hm[j] = D[j] > .04 ? 0 : 1 - D[j] / .04 * .44 - (D[j] > .018 ? .3 : 0);
     if (G.userData.canon) { const cn = G.userData.canon; for (let j = 0; j < cn.length; j++) hm[j] = Math.max(hm[j], hm[cn[j]]) }
@@ -222,9 +225,32 @@ function garment(M, kind) {
           const w = Math.exp(-d2 / (R0 * R0 * .3)); sx += NA[q * 3] * w; sy += NA[q * 3 + 1] * w; sz += NA[q * 3 + 2] * w } }
       const l = Math.hypot(sx, sy, sz) || 1; out[j * 3] = sx / l; out[j * 3 + 1] = sy / l; out[j * 3 + 2] = sz / l }
     NA.set(out) }
+  if (kind === 'polera' || kind === 'poleron') collar(M, G, edge);
   // máscara para ocultar el cuerpo: región encogida un anillo (evita ver a través en los bordes)
-  const hid = new Uint8Array(n); for (let v = 0; v < n; v++) hid[v] = fld[v] > .007 ? 1 : 0;
+  const hid = new Uint8Array(n); for (let v = 0; v < n; v++) { const cu = /polera|poleron/.test(kind) && P.getY(v) > M.y.sh - .05 && Math.abs(P.getX(v)) < M.y.shx * .8; hid[v] = fld[v] > (cu ? .034 : .007) ? 1 : 0 }
   return (M.cloth[key] = { geo: G, inn: kind === 'shoe' ? inn : hid, full: inn });
+}
+// 1.9 · cuello de la polera: una cinta de tela con grosor que sigue el borde ya suavizado (el corte de la malla queda tapado)
+function collar(M, G, border) {
+  const A = G.attributes, P = A.position, N = A.normal, ymin = M.y.sh - .06, ring = [], near = [], NT = 72, v = new THREE.Vector3();
+  let cz = 0; for (let j = 0; j < border.length; j++) if (border[j] && P.getY(j) > ymin && Math.abs(P.getX(j)) < M.y.shx * .8) { ring.push(j); cz += P.getZ(j) } if (ring.length < 8) return; cz /= ring.length;
+  const an = j => Math.atan2(P.getX(j), P.getZ(j) - cz), df = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d };
+  for (let j = 0; j < P.count; j++) if (!border[j] && A.hem.getX(j) > .3 && A.hem.getX(j) < .62 && P.getY(j) > ymin && Math.abs(P.getX(j)) < M.y.shx * .8) near.push(j);
+  const avg = (L, a, sg, at) => { let x = 0, y = 0, z = 0, w = 0; for (const j of L) { const d = df(an(j), a), k = Math.exp(-d * d / (2 * sg * sg)); x += at.getX(j) * k; y += at.getY(j) * k; z += at.getZ(j) * k; w += k } return w > 1e-6 ? new THREE.Vector3(x / w, y / w, z / w) : null };
+  const pr = [[.021, .0006], [.017, .0032], [.008, .0042], [-.001, .0036], [-.0035, .0012], [-.002, -.0018], [.012, -.0022]], K = pr.length, pos = [], si = [], sw = [], uv = [], hem = [], ix = [];
+  for (let t = 0; t < NT; t++) { const a = t / NT * Math.PI * 2, c = avg(ring, a, .3, P), q = avg(near, a, .4, P) || c.clone().add(v.set(Math.sin(a) * .01, -.02, Math.cos(a) * .01)), n = (avg(ring, a, .45, N) || v.set(Math.sin(a), .5, Math.cos(a))).clone().normalize();
+    const d = q.clone().sub(c); d.addScaledVector(n, -d.dot(n)); d.normalize();
+    const acc = new Map(); let best = ring[0], bd = 9; for (const j of ring) { const dd = Math.abs(df(an(j), a)); if (dd < bd) { bd = dd; best = j } const k = Math.exp(-dd * dd / .05); if (k < .01) continue; for (let b = 0; b < 4; b++) { const w = A.skinWeight.getComponent(j, b); if (w > 0) { const i = A.skinIndex.getComponent(j, b); acc.set(i, (acc.get(i) || 0) + w * k) } } }
+    const top = [...acc.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4), tot = top.reduce((x, e) => x + e[1], 0) || 1;
+    for (let k = 0; k < K; k++) { v.copy(c).addScaledVector(d, pr[k][0]).addScaledVector(n, pr[k][1]); pos.push(v.x, v.y, v.z); uv.push(A.uv.getX(best), A.uv.getY(best)); hem.push(.82); for (let b = 0; b < 4; b++) { si.push(top[b] ? top[b][0] : 0); sw.push(top[b] ? top[b][1] / tot : 0) }
+      if (k < K - 1) { const o = P.count, u = (t + 1) % NT, a0 = o + t * K + k, a1 = a0 + 1, b0 = o + u * K + k, b1 = b0 + 1; ix.push(a0, b0, a1, a1, b0, b1) } } }
+  // el corte irregular de la malla se lleva a la misma curva, debajo de la cinta, y sin costura dentada
+  for (const j of ring) { const a = an(j), t = ((Math.round(a / (2 * Math.PI) * NT) % NT) + NT) % NT, i = (t * K + 6) * 3, i1 = (t * K + 5) * 3; P.setXYZ(j, pos[i] * .7 + pos[i1] * .3, pos[i + 1] * .7 + pos[i1 + 1] * .3, pos[i + 2] * .7 + pos[i1 + 2] * .3) }
+  for (let j = 0; j < P.count; j++) if (P.getY(j) > ymin && Math.abs(P.getX(j)) < M.y.shx * .8 && A.hem.getX(j) > .3) A.hem.setX(j, .3);
+  const g = new THREE.BufferGeometry(), o = P.count; g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix.map(i => i - o)); g.computeVertexNormals();
+  const cat = (n, arr, C, size) => { const old = A[n].array, a = new C(old.length + arr.length); a.set(old); a.set(arr, old.length); G.setAttribute(n, new THREE.BufferAttribute(a, size)) };
+  const I = Array.from(G.index.array).concat(ix); const nn = g.attributes.normal.array;
+  cat('position', pos, Float32Array, 3); cat('normal', nn, Float32Array, 3); cat('uv', uv, Float32Array, 2); cat('skinIndex', si, Uint16Array, 4); cat('skinWeight', sw, Float32Array, 4); cat('hem', hem, Float32Array, 1); G.setIndex(I); G.computeBoundingSphere();
 }
 function shoeHide(M) { if (M.cloth.shoeHide) return M.cloth.shoeHide; const n = M.body.attributes.position.count, h = new Uint8Array(n);
   for (let v = 0; v < n; v++) h[v] = M.part[v] === 'foot' || (M.part[v] === 'calf' && M.tt[v] > .97) ? 1 : 0; return (M.cloth.shoeHide = h) }
@@ -279,7 +305,7 @@ function decal(M, kind, front, w) {
 }
 // casco de pelo: caras del cuero cabelludo infladas (con la textura de hebras)
 function hairShell(M, style) {
-  const thick = style === 'rulos' ? .026 : style === 'degradado' ? .0065 : style === 'corto' ? .011 : .009, ch = style === 'degradado' ? 2 : 1;
+  const thick = style === 'rulos' ? .026 : style === 'degradado' ? .0045 : style === 'corto' ? .011 : .009, ch = style === 'degradado' ? 2 : 1;
   const key = 'hair:' + style; if (M.cloth[key]) return M.cloth[key];
   const T = H.tex['hairD_' + M.sex], g = M.body, P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, I = g.index.array, mt = M.meta, n = P.count;
   const cov = new Float32Array(n);
@@ -289,7 +315,7 @@ function hairShell(M, style) {
   const map = new Map(), pos = [], uv = [], si = [], sw = [], ix = [], p = new THREE.Vector3(), nn = new THREE.Vector3(), hc = new THREE.Vector3(...mt.hc);
   for (const f of faces) for (let k = 0; k < 3; k++) { const v = I[f + k]; if (!map.has(v)) { map.set(v, pos.length / 3); p.fromBufferAttribute(P, v); nn.fromBufferAttribute(N, v);
     let th = thick * Math.min(1, .35 + cov[v] * 1.2); if (style === 'rulos') th *= .7 + .55 * (.5 + .5 * Math.sin(p.x * 160 + Math.sin(p.y * 140) * 2) * Math.sin(p.z * 150 + p.y * 90));
-    if (style === 'degradado') th *= ss(.0, .5, cov[v]);
+    if (style !== 'rulos') th *= ss(.25, .95, cov[v]);
     p.addScaledVector(nn, th + .0012); pos.push(p.x, p.y, p.z); uv.push(UV.getX(v), UV.getY(v));
     for (let c = 0; c < 4; c++) { si.push(g.attributes.skinIndex.getComponent(v, c)); sw.push(g.attributes.skinWeight.getComponent(v, c)) } } ix.push(map.get(v)) }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -345,10 +371,10 @@ function skinMat(M, L, lod) {
   const E = M.meta.eye;
   const u = { headT: { value: H.tex['head_' + M.sex] }, hairT: { value: H.tex['hair_' + M.sex] }, crop: { value: new THREE.Vector4(M.meta.lo[0], M.meta.lo[1], M.meta.hi[0], M.meta.hi[1]) },
     lipC: { value: F ? sk.clone().lerp(new THREE.Color(0x9c4a55), .42) : sk.clone().multiply(new THREE.Color(.86, .66, .64)) }, browC: { value: hr.clone().lerp(sk, .12) },
-    beardA: { value: F ? 0 : L.beard ? .95 : .28 }, eyeP: { value: new THREE.Vector3(0, E[1], E[2]) }, stubA: { value: L.hair === 'rapado' ? .8 : L.hair === 'degradado' ? .95 : .4 }, stubFull: { value: L.hair === 'rapado' ? 1 : 0 } };
+    beardA: { value: F ? 0 : L.beard ? .95 : .28 }, eyeP: { value: new THREE.Vector3(0, E[1], E[2]) }, stubA: { value: L.hair === 'rapado' ? .8 : L.hair === 'degradado' ? .95 : .4 }, stubFull: { value: L.hair === 'rapado' ? 1 : 0 }, bajo: { value: L.hair === 'rapado' ? 0 : L.hair === 'degradado' ? 2 : 1 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); VOBJ(s);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D headT,hairT;uniform vec4 crop;uniform vec3 lipC,browC,eyeP;uniform float beardA,stubA,stubFull;varying vec3 vObjP;`+GLN)
+uniform sampler2D headT,hairT;uniform vec4 crop;uniform vec3 lipC,browC,eyeP;uniform float beardA,stubA,stubFull,bajo;varying vec3 vObjP;`+GLN)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SSS)
       .replace('#include <map_fragment>', `#include <map_fragment>
 {vec2 cu=vec2((vUv.x-crop.x)/(crop.z-crop.x),(vUv.y-(1.-crop.w))/(crop.w-crop.y));
@@ -356,8 +382,11 @@ uniform sampler2D headT,hairT;uniform vec4 crop;uniform vec3 lipC,browC,eyeP;uni
   float fade=hh.g*(1.-hh.b);float stub=mix(fade,hh.g,stubFull)*stubA*(.55+.45*hh.r);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.98,.82,.8),hd.r*.25);
   diffuseColor.rgb=mix(diffuseColor.rgb,lipC,smoothstep(.15,.7,hd.r));
-  diffuseColor.rgb=mix(diffuseColor.rgb,browC,clamp(hd.g*.95,0.,.85));
-  diffuseColor.rgb=mix(diffuseColor.rgb,browC*1.1,clamp(hd.b*beardA,0.,.85));
+  // 15.7: cejas y barba con pelos, no pintadas: el ruido fino corta la mancha y el borde es más corto
+  float pw=1.-smoothstep(.0004,.0016,fwidth(vObjP.y)+fwidth(vObjP.x));float pl=mix(.5,sbn3(vObjP*vec3(1500.,700.,900.)+vec3(vObjP.y*900.,0.,0.)),pw),pb=mix(.5,sbn3(vObjP*1500.),pw);
+  diffuseColor.rgb=mix(diffuseColor.rgb,browC,smoothstep(.12,.75,hd.g)*(.38+.75*pl)*.95);
+  diffuseColor.rgb=mix(diffuseColor.rgb,browC*1.15,smoothstep(.2,.95,hd.b)*beardA*(.42+.7*pb)*.78);
+  if(bajo>.5)diffuseColor.rgb=mix(diffuseColor.rgb,browC*.9,smoothstep(.08,.42,bajo>1.5?hh.b:hh.g)*.92);
   // 15.4: degradado de verdad: casi negro donde empieza el pelo largo y piel a la altura de la oreja
   float hy=smoothstep(eyeP.y-.055,eyeP.y+.05,vObjP.y);float st2=mix(stub*mix(.3,1.36,hy),stub,stubFull);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.5,.2))),clamp(st2,0.,1.)*.6);
@@ -371,7 +400,7 @@ uniform sampler2D headT,hairT;uniform vec4 crop;uniform vec3 lipC,browC,eyeP;uni
 {vec2 cu=vec2((vUv.x-crop.x)/(crop.z-crop.x),(vUv.y-(1.-crop.w))/(crop.w-crop.y)); if(vUv.x>.6&&cu.x>0.&&cu.x<1.&&cu.y>0.&&cu.y<1.){float l=texture2D(headT,cu).r;roughnessFactor=mix(roughnessFactor,.42,smoothstep(.2,.7,l));}}
 {float tz=smoothstep(.045,.0,abs(vObjP.x))*smoothstep(eyeP.y-.07,eyeP.y-.02,vObjP.y)*step(eyeP.z-.03,vObjP.z);roughnessFactor=mix(roughnessFactor,.36,tz*.7);}`);
   };
-  m.defines = { USE_UV: '' }; m.customProgramCacheKey = () => 'sbskin3' + (hi ? 'h' : 'l'); return m;
+  m.defines = { USE_UV: '' }; m.customProgramCacheKey = () => 'sbskin4' + (hi ? 'h' : 'l'); return m;
 }
 function hairMat(M, L) {
   const ch = L.hair === 'degradado' ? 1 : 0, hr = new THREE.Color(L.hairHex ?? PAL().hairC[L.hairC]);
@@ -379,7 +408,7 @@ function hairMat(M, L) {
   const u = { hairT: { value: H.tex['hair_' + M.sex] }, crop: { value: new THREE.Vector4(M.meta.lo[0], M.meta.lo[1], M.meta.hi[0], M.meta.hi[1]) }, ch: { value: ch }, curly: { value: L.hair === 'rulos' ? 1 : 0 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D hairT;uniform vec4 crop;uniform float ch,curly;`)
+uniform sampler2D hairT;uniform vec4 crop;uniform float ch,curly;float hh1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
 {vec3 T=cross(normal,vec3(1.,0.,0.));T/=max(length(T),1e-4);vec3 Ld=directionalLights[0].direction;vec3 Hh=normalize(Ld+normalize(vViewPosition));float th=dot(T,Hh);
@@ -388,13 +417,14 @@ uniform sampler2D hairT;uniform vec4 crop;uniform float ch,curly;`)
 #endif`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 {vec2 cu=vec2((vUv.x-crop.x)/(crop.z-crop.x),(vUv.y-(1.-crop.w))/(crop.w-crop.y));vec3 h=texture2D(hairT,cu).rgb;float a=mix(h.g,h.b,ch);
- float n=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);if(a<.35+n*.3)discard;
+ vec2 hq=vUv*1500.,hi=floor(hq),hf=fract(hq);hf=hf*hf*(3.-2.*hf);
+ float n=mix(mix(hh1(hi),hh1(hi+vec2(1.,0.)),hf.x),mix(hh1(hi+vec2(0.,1.)),hh1(hi+vec2(1.,1.)),hf.x),hf.y);diffuseColor.a=smoothstep(.3,.62,a+(n-.5)*.3);if(diffuseColor.a<.3)discard;
  float cn=0.;if(curly>.5){vec2 q=vUv*2200.;vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
   float a1=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b1=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c1=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d1=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);
   cn=mix(mix(a1,b1,f.x),mix(c1,d1,f.x),f.y);}
  float sh=mix(h.r,smoothstep(.2,.8,cn),curly*.75);diffuseColor.rgb*=mix(.5,1.25,sh);}`);
   };
-  m.defines = { USE_UV: '' }; m.customProgramCacheKey = () => 'sbhair2'; return m;
+  m.defines = { USE_UV: '' }; m.customProgramCacheKey = () => 'sbhair3'; m.alphaToCoverage = true; return m;
 }
 const strandT = {};
 function strandsTex(rot) { if (strandT[rot]) return strandT[rot]; const W = 256, Hh = 512, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
@@ -456,7 +486,7 @@ function clothMat(color, rough, opt = {}) { const k = color + ':' + rough + ':' 
 ${opt.vc ? `diffuseColor.rgb=mix(vec3(.92,.92,.9),diffuseColor.rgb/max(vColor.rgb,vec3(.001)),step(.25,vColor.r))*mix(.85,1.,step(.75,vColor.r));
  diffuseColor.rgb=mix(diffuseColor.rgb,${lum < .45 ? 'vec3(.86,.86,.84)' : 'vec3(.12,.12,.13)'},smoothstep(.3,.7,vLace));
  diffuseColor.rgb*=.93+.1*sbn3(vObjP*260.);` :
- `{vec3 q=vObjP;float fib=sbn3(q*vec3(420.,900.,420.)),hea=sbn3(q*55.);diffuseColor.rgb*=.9+.12*fib*${knit}.+.06*hea;
+ `{vec3 q=vObjP;float fib=sbn3(q*vec3(420.,900.,420.)),hea=sbn3(q*55.);float fw=1.-smoothstep(.0003,.001,fwidth(q.y)+fwidth(q.x));diffuseColor.rgb*=.9+.12*mix(.5,fib,fw)*${knit}.+.06*hea;
   float hb=smoothstep(.62,.68,vHem);diffuseColor.rgb*=1.-hb*.12;
   float st=smoothstep(.012,.0,abs(vHem-.56))*step(.45,fract((q.x+q.y*.7+q.z)*230.));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${lum < .1 ? '2.4+vec3(.05)' : '.62'},st*.75);}`}
 ${pu ? `{vec3 q=vObjP;vec4 R=q.z>0.?prF:prB;vec2 u=vec2((q.x-R.x)/R.z*(q.z>0.?1.:-1.)+.5,(q.y-R.y)/R.w+.5);
@@ -471,7 +501,7 @@ ${opt.vc ? `{float h=sbn3(vObjP*vec3(300.,120.,300.))*.6+smoothstep(.3,.7,vLace)
   float fold=w1*.65+w2*.35+.25*sin(q.y*140.+w1*7.)*smoothstep(.35,.8,w2);
   float knitH=${knit}.*.05*sin(q.x*2600.+q.z*2600.)*sin(q.y*3400.);
   float hemH=smoothstep(.6,.66,vHem)*.5;
-  normal=sbBump(normal,fold*.9+knitH+hemH,${opt.kind === 'calza' ? '.001' : '.0017'},vViewPosition);}`}`);
+  float kw=max(fwidth(q.y),fwidth(q.x)+fwidth(q.z));normal=sbBump(normal,fold*.9+knitH*(1.-smoothstep(.0001,.0004,kw))+hemH,${opt.kind === 'calza' ? '.001' : '.0017'},vViewPosition);}`}`);
   };
   m.customProgramCacheKey = () => 'sbcloth2' + k;
   clothM.set(k, m); return m }

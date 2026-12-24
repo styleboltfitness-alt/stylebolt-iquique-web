@@ -40,11 +40,14 @@ void main(){float z=lz(vUv);if(z>140.){gl_FragColor=vec4(1.);return;}
     this.blur = mk({ tA: { value: null }, tD: { value: null }, nf: this.ao.uniforms.nf, px: { value: new THREE.Vector2() } }, `varying vec2 vUv;uniform sampler2D tA;uniform vec2 px;${DEPTH}
 void main(){float z=lz(vUv),s=0.,w=0.;for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 u=vUv+(vec2(float(x),float(y))+.5)*px;float q=max(0.,1.-abs(lz(u)-z)/(.05*z+.05))+1e-3;s+=texture2D(tA,u).r*q;w+=q;}gl_FragColor=vec4(vec3(s/w),1.);}`);
     // la oclusión solo oscurece la luz ambiente: lo que está a pleno sol la recibe a medias. Tinte cálido, no negro.
-    this.mix = mk({ tC: { value: null }, tA: { value: null }, amt: { value: .95 } }, `varying vec2 vUv;uniform sampler2D tC,tA;uniform float amt;
-${SAN}void main(){vec4 c=texture2D(tC,vUv);c.rgb=sbS(c.rgb);float a=texture2D(tA,vUv).r,l=dot(c.rgb,vec3(.2126,.7152,.0722));a=mix(1.,a,amt*mix(1.,.55,smoothstep(.25,1.1,l)));gl_FragColor=vec4(c.rgb*mix(vec3(a),vec3(a*.98+.02,a,a),.5)*1.,c.a);}`);
+    this.mix = mk({ pc: { value: new THREE.Vector2() }, tC: { value: null }, tA: { value: null }, amt: { value: .95 } }, `varying vec2 vUv;uniform sampler2D tC,tA;uniform float amt;uniform vec2 pc;
+${SAN}void main(){vec4 c=texture2D(tC,vUv);c.rgb=sbS(c.rgb);
+ // punto encendido suelto: no puede ser mucho más claro que sus vecinos
+ {vec3 m=max(max(sbS(texture2D(tC,vUv+vec2(pc.x,0.)).rgb),sbS(texture2D(tC,vUv-vec2(pc.x,0.)).rgb)),max(sbS(texture2D(tC,vUv+vec2(0.,pc.y)).rgb),sbS(texture2D(tC,vUv-vec2(0.,pc.y)).rgb)));c.rgb=min(c.rgb,m*1.8+.06);}
+ float a=texture2D(tA,vUv).r,l=dot(c.rgb,vec3(.2126,.7152,.0722));a=mix(1.,a,amt*mix(1.,.55,smoothstep(.25,1.1,l)));gl_FragColor=vec4(c.rgb*mix(vec3(a),vec3(a*.98+.02,a,a),.5)*1.,c.a);}`);
     this.q = new FullScreenQuad();
   }
-  setSize(w, h) { const W = Math.max(2, Math.round(w * this.k)), H = Math.max(2, Math.round(h * this.k)); this.rt.setSize(W, H); this.rt2.setSize(W, H); this.ao.uniforms.px.value.set(1 / W, 1 / H); this.blur.uniforms.px.value.set(1 / W, 1 / H); }
+  setSize(w, h) { const W = Math.max(2, Math.round(w * this.k)), H = Math.max(2, Math.round(h * this.k)); this.mix.uniforms.pc.value.set(1 / w, 1 / h); this.rt.setSize(W, H); this.rt2.setSize(W, H); this.ao.uniforms.px.value.set(1 / W, 1 / H); this.blur.uniforms.px.value.set(1 / W, 1 / H); }
   draw(r, m, t) { this.q.material = m; r.setRenderTarget(t); this.q.render(r); }
   render(r, wb, rb) {
     const c = this.camera, t = Math.tan(c.fov * Math.PI / 360) / c.zoom, U = this.ao.uniforms, D = rb.depthTexture;
