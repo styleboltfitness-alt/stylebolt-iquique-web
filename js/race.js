@@ -103,7 +103,7 @@ function invite(id) { myInv = { id, k: Math.floor(Math.random() * 1e6), until: D
 /* ---------- panel ---------- */
 const MED = ['–', 'Bronce', 'Plata', 'ORO'];
 (SB.HOOKS.qtabs ??= []).push({ id: 'race', label: 'Carreras', html() { const S = B.st().race;
-  return `<h2>CARRERAS URBANAS</h2><div>Te prestamos vehículo si no tienes uno. Derrapa con ${SB.TOUCH ? 'FRENO' : 'Espacio'}.</div>` + (inv ? `<div class="it"><span class="ok">${esc(inv.n)} te espera en ${esc(TR.find(t => t.id === inv.id).n)}</span><button class="pri" data-do="join">Unirme</button></div>` : '') +
+  return `<h2>CARRERAS URBANAS</h2><div>Te prestamos vehículo si no tienes uno. Derrapa con ${SB.TOUCH ? 'DERRAPE' : 'Espacio'}.</div>` + (inv ? `<div class="it"><span class="ok">${esc(inv.n)} te espera en ${esc(TR.find(t => t.id === inv.id).n)}</span><button class="pri" data-do="join">Unirme</button></div>` : '') +
     TR.map(T => { const s = S[T.id]; return `<div class="it"><span>${T.n}<small>${T.d}${s ? '<br>' + MED[s.m] + (s.t ? ' · récord ' + fmt(s.t) : '') : ''}</small></span><span style="white-space:nowrap"><button class="pri" data-do="go" data-v="${T.id}">Correr</button>${B.online() ? ` <button data-do="inv" data-v="${T.id}">Con la sala</button>` : ''}</span></div>`; }).join('') + `<div class="it"><small>El fantasma celeste es tu mejor tiempo. En sala, los demás corredores son personas conectadas; Kata, El Pampino y Nano son rivales del juego.</small></div>`; },
   act(a, v) { if (a === 'go') start(v); else if (a === 'inv') invite(v); else if (a === 'join' && inv) { const l = Math.max(0, (inv.until - Date.now()) / 1000 - .2), id = inv.id; inv = null; start(id, l); } } });
 SB.race = { TR, build, at, start, finish, fmt, get R() { return R; }, get lone() { return lone; } };

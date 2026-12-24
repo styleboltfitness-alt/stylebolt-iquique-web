@@ -145,6 +145,16 @@ const css=document.createElement('style');css.textContent=`
 #touch .tb#bTalk{right:max(270px,calc(env(safe-area-inset-right) + 270px));bottom:140px;width:62px;height:62px;font-size:13px}
 #touch .tb#bWeap{right:max(280px,calc(env(safe-area-inset-right) + 280px));bottom:16px;width:58px;height:58px;display:none;font-size:13px}
 body.touch #inv{display:none!important}
+#touch .tb#bGas{display:none}
+/* 15.5: pedales al manejar */
+body.driving #touch .tb#bGas{display:flex;right:max(14px,env(safe-area-inset-right));bottom:18px;width:96px;height:96px;font-size:17px;border-color:#fff}
+body.driving #touch .tb#bJump{right:max(124px,calc(env(safe-area-inset-right) + 124px));bottom:18px;width:80px;height:80px;font-size:16px}
+body.driving #touch .tb#bRun{right:max(124px,calc(env(safe-area-inset-right) + 124px));bottom:112px;width:66px;height:66px;font-size:13px}
+body.driving #touch .tb#bCar{right:max(20px,env(safe-area-inset-right));bottom:128px;width:62px;height:62px}
+body.driving #touch .tb#bCam{right:max(202px,calc(env(safe-area-inset-right) + 202px));bottom:117px}
+html body.hudL.driving #speed{right:calc(env(safe-area-inset-right,0px) + 226px)!important;bottom:22px!important}
+html body.hudP.driving #touch .tb#bCam{right:20px;bottom:204px}
+html body.hudP.driving #speed{left:16px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 236px)!important}
 #touch .tb:active{transform:scale(.93);background:rgba(255,255,255,.35)}
 @media (orientation:portrait){#touch .tb#bBlock{bottom:270px}#touch .tb#bDodge{right:max(98px,calc(env(safe-area-inset-right) + 98px));bottom:270px}#touch .tb#bCrouch{right:max(180px,calc(env(safe-area-inset-right) + 180px));bottom:270px}#touch .tb#bTalk{right:max(260px,calc(env(safe-area-inset-right) + 260px));bottom:200px}#touch .tb#bWeap{right:max(16px,env(safe-area-inset-right));bottom:350px}}
 #cmbHud{position:absolute;right:max(24px,env(safe-area-inset-right));top:40%;font:700 22px/1 'Barlow Condensed',sans-serif;color:#fff;text-align:right;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s,transform .09s;pointer-events:none}

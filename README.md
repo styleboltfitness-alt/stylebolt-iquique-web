@@ -3,6 +3,13 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.5 (3.5.0-beta.15.5, canal experimental, 24-12-2026): MANEJO, CÁMARA Y ORILLA
+- **Pedales en celular**: ACELERAR, FRENO (al detenerse espera un instante antes de retroceder) y DERRAPE; la palanca solo dobla, con curva suave al centro. Antes todo iba en la palanca y el freno no respondía mientras se doblaba.
+- **Pantalla al manejar**: velocímetro a la vista (lo tapaba BAJAR) y botones reordenados, en horizontal y vertical.
+- **Cámara al dedo**: suavizado corto e inercia al soltar; se acerca a los muros sin saltos; mira hacia dentro de la curva al manejar.
+- **Palanca**: sigue al dedo si se pasa del borde y se corre antes al empujarla a fondo.
+- **Orilla**: el mar se vuelve transparente al llegar a la arena, sin esquinas rectas.
+
 ## BETA 15.4 (3.5.0-beta.15.4, canal experimental, 24-12-2026): COLOR, AUTOS, MAR Y VEGETACIÓN
 - **Color**: los blancos a pleno sol salen blancos (hombro suave después de AgX en `js/post.js` 1.2); de noche actúa al 30 %.
 - **Autos** (`models/autos.json`, regenerado con `tools/autos_blender.py`): proporciones nuevas, camioneta doble cabina, SUV con pilar trasero y alerón; pintura con laca también en celular.

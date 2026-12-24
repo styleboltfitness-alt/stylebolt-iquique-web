@@ -68,7 +68,7 @@ const CODE = {
    float nr=1.-smoothstep(14.,60.,length(vViewPosition));float ho=sbN(vTP.xz*1.7)*.6+sbN(vTP.xz*3.9)*.4;diffuseColor.rgb*=1.-(.16*smoothstep(.55,.3,ho))*nr*(1.-dirt)*(1.-steep);
    vec3 nt=mix(pbT(tSn,tu),pbT(tZn,vTP.xz/3.4),dirt);nt.xy+=(1.-dirt)*nr*1.1*vec2(sbN(vTP.xz*1.7+vec2(.12,0.))-sbN(vTP.xz*1.7-vec2(.12,0.)),sbN(vTP.xz*1.7+vec2(0.,.12))-sbN(vTP.xz*1.7-vec2(0.,.12)));vec3 nS=normalize(vec3(nt.x,nt.z,nt.y));
    // orilla (15.4): la ola sube y baja sobre la arena, deja una lámina de agua, un borde de espuma y arena mojada
-   float oy=vTP.y,mo=0.,lam=0.;if(oy<1.1&&oy>-.3){float fa=sbN(vTP.xz*.06)*5.+sbN(vTP.xz*.021+7.)*6.,sw=.16+.15*sin(wT*.62+fa)+.05*(sbN(vTP.xz*.45)-.5)+.03*sin(wT*1.3+fa*1.7);
+   float oy=vTP.y,mo=0.,lam=0.;if(oy<1.1&&oy>-2.){float fa=sbN(vTP.xz*.06)*5.+sbN(vTP.xz*.021+7.)*6.,sw=.16+.15*sin(wT*.62+fa)+.05*(sbN(vTP.xz*.45)-.5)+.03*sin(wT*1.3+fa*1.7);
     mo=smoothstep(.62,.30,oy+.12*(sbN(vTP.xz*.22)-.5));lam=smoothstep(sw+.012,sw-.02,oy);
     float en=sbN(vTP.xz*2.6+wT*.12)*.55+sbN(vTP.xz*6.3-wT*.1)*.45,bo=smoothstep(.075,.0,abs(oy-sw+.03))*smoothstep(.25,.55,en),re=lam*smoothstep(.56,.70,en)*.55;
     diffuseColor.rgb*=1.-.46*mo;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+vec3(.03,.07,.07),lam);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.9),max(bo,re)*.9);
