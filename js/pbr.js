@@ -72,7 +72,7 @@ const CODE = {
     mo=smoothstep(.62,.30,oy+.12*(sbN(vTP.xz*.22)-.5));lam=smoothstep(sw+.012,sw-.02,oy);
     float en=sbN(vTP.xz*2.6+wT*.12)*.55+sbN(vTP.xz*6.3-wT*.1)*.45,bo=smoothstep(.075,.0,abs(oy-sw+.03))*smoothstep(.25,.55,en),re=lam*smoothstep(.56,.70,en)*.55;
     diffuseColor.rgb*=1.-.46*mo;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+vec3(.03,.07,.07),lam);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.9),max(bo,re)*.9);
-    float fr=pow(1.-abs(dot(normalize(vViewPosition),pbView(vec3(0.,1.,0.)))),4.);totalEmissiveRadiance+=wH*fr*(lam*.55*(1.-bo)+mo*(1.-lam)*.22);}
+    float fr=pow(max(0.,1.-abs(dot(normalize(vViewPosition),pbView(vec3(0.,1.,0.))))),4.);totalEmissiveRadiance+=wH*fr*(lam*.55*(1.-bo)+mo*(1.-lam)*.22);}
    normal=normalize(mix(normal,pbView(nS),.7*(1.-steep)*(1.-.85*lam)*(1.-.4*mo)));}
   `,
   bld: `

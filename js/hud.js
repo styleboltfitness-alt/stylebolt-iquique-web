@@ -39,6 +39,14 @@ body.hudL #mis.hudObjL{padding:4px 10px!important}body.hudL #misT{font-size:15px
 body.hudL #gps.hudObjL{font-size:12px!important;padding:4px 8px!important}
 body.hudL #bQ{top:${S}!important;bottom:auto!important;left:auto!important;right:calc(${R} + 350px)!important;transform:none!important;width:40px!important;height:40px!important;min-height:0!important;padding:0!important;font-size:0!important;display:flex;align-items:center;justify-content:center}
 body.hudL #bQ::after{content:'⚙';font-size:20px}
+@media (max-height:400px){
+/* 15.6: pantalla baja (iPhone acostado dentro de una app): HORA y MAPA pasan bajo MISIONES y los avisos no se pisan */
+body.hudL #touch .tb#bMap,body.hudL #touch .tb#bTime{top:calc(${S} + 48px)!important;bottom:auto!important;left:auto!important;width:42px!important;height:42px!important;font-size:12px!important}
+body.hudL #touch .tb#bMap{right:calc(${R} + 306px)!important}body.hudL #touch .tb#bTime{right:calc(${R} + 254px)!important}
+body.hudL .hudObjL{max-width:min(230px,calc(100vw - 590px))!important}
+body.hudL #zone{left:calc(50% + 24px)!important;top:36%!important;max-width:min(240px,calc(100vw - 560px))!important}
+body.hudL #ctoast{top:56%!important}body.hudL #street{left:41%!important}
+body.hudL #joyGhost{bottom:calc(${BOT} + 4px);width:104px;height:104px;line-height:104px}}
 #joyGhost{position:absolute;left:calc(${L} + 46px);bottom:calc(${BOT} + 26px);width:120px;height:120px;border-radius:50%;border:2px dashed rgba(255,255,255,.28);pointer-events:none;display:none;font:600 11px "Barlow Condensed",sans-serif;color:rgba(255,255,255,.5);text-align:center;line-height:120px;letter-spacing:.08em}
 body.hudL #joyGhost{display:block}body.hudL.joyOn #joyGhost{display:none}
 #rotHint{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,8,12,.72);pointer-events:auto}
@@ -98,7 +106,7 @@ function tick() {
     let y = 0; const top0 = port ? 96 : 0;
     for (const id of OBJ) {
       const e = $(id); if (!e) continue; e.classList.toggle('hudObj', port); e.classList.toggle('hudObjL', !port && id !== 'qTrack');
-      if (!port && id === 'qTrack') continue; // en horizontal la historia queda a la izquierda
+      if (!port && id === 'qTrack') { e.style.removeProperty('top'); e.style.removeProperty('bottom'); continue; } // en horizontal la historia queda a la izquierda
       if (!shown(e)) continue;
       e.style.setProperty('top', `calc(max(10px,env(safe-area-inset-top)) + ${top0 + y}px)`, 'important'); e.style.setProperty('bottom', 'auto', 'important');
       y += e.offsetHeight + 6;

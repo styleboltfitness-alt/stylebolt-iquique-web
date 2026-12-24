@@ -92,8 +92,8 @@ function poseCombat(F,g,a,block){const L=F.aL,R=F.aR;F.fist=Math.max(g,a&&a.name
     case'staff':case'bat':R.sh.rotation.x=lerp(-2.7,-.7,sm(a.u));R.el.rotation.x=-.25;L.sh.rotation.x=lerp(-2.5,-.9,sm(a.u));L.el.rotation.x=-.6;F.spine.rotation.y=lerp(.5,-.5,sm(a.u));break;
     case'nunchaku':R.sh.rotation.x=-1.3;R.sh.rotation.z=lerp(1.2,-.6,sm(a.u));R.el.rotation.x=-.4;F.spine.rotation.y=lerp(.5,-.5,sm(a.u));break;
     case'shoot':R.sh.rotation.x=-1.57;R.el.rotation.x=-.05;R.sh.rotation.z=0;L.sh.rotation.x=-1.45;L.sh.rotation.z=.35;L.el.rotation.x=-.5;F.spine.rotation.y=-.1;break}}
-function poseWalk(F,sp,dt){F.ph+=sp*dt*3.2;const s=Math.sin(F.ph)*clamp(sp/2,0,1)*.6;F.lL.th.rotation.x=-s;F.lR.th.rotation.x=s;F.lL.kn.rotation.x=Math.max(0,Math.cos(F.ph))*.6*clamp(sp/2,0,1)+.08;F.lR.kn.rotation.x=Math.max(0,-Math.cos(F.ph))*.6*clamp(sp/2,0,1)+.08;
-  F.aL.sh.rotation.set(s*.7,0,-.08);F.aR.sh.rotation.set(-s*.7,0,.08);F.aL.el.rotation.x=-.3;F.aR.el.rotation.x=-.3;F.hips.rotation.set(0,0,0);F.spine.rotation.set(.05,0,0);F.head.rotation.set(0,0,0);F.lR.th.rotation.z=0;F.lL.th.rotation.z=0;F.hips.position.y=1+Math.abs(Math.cos(F.ph))*.03*clamp(sp/2,0,1)}
+// 3.5: el mismo paso del protagonista (los pies apoyan de verdad)
+function poseWalk(F,sp,dt){SB.animGoku(F,dt,{speed:sp,crouch:0,air:false,turn:0,t:performance.now()/1000,flinch:0})}
 function poseStance(F,t,dt,sp=0){poseWalk(F,sp,dt);F.lL.th.rotation.x+=-.25;F.lR.th.rotation.x+=.2;F.lL.kn.rotation.x+=.25;F.lR.kn.rotation.x+=.25;F.hips.position.y=.96+Math.sin(t*6)*.012;F.lL.th.rotation.z=-.08;F.lR.th.rotation.z=.08}
 SB.fighter={buildFighter,poseCombat,poseWalk,poseStance,ATK};
 

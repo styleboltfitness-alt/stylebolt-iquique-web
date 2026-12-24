@@ -5,7 +5,7 @@
 <meta property="og:title" content="STYLE.BOLT: Iquique"><meta property="og:description" content="Juego de mundo abierto en Iquique. Entra a mi sala y juguemos.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>GTA IQUIQUE ONLINE — EVOLUCIÓN 2026 · BETA 15.5</title>
+<title>GTA IQUIQUE ONLINE — EVOLUCIÓN 2026 · BETA 15.6</title>
 <meta name="claude:search" content="Prototipo jugable de un videojuego de mundo abierto en 3D ambientado en Iquique, Chile. Caminas, corres y conduces un auto en tercera persona por la costanera, Playa Cavancha, Plaza Prat, el Paseo Baquedano, el puerto, la ZOFRI y el Cerro Dragón al atardecer, con minimapa y mapa completo. Juego sandbox de conducción y exploración urbana en el navegador.">
 <script src="js/fonts.js"></script>
 <style>
@@ -87,7 +87,7 @@ body.touch #brand{display:none}
   <div id="prompt"></div><div id="seqbar"><i></i></div>
   <div id="mis"><div id="misT"></div><div id="misS"></div></div><div id="garrow">▲</div><div id="money">$0</div>
   <div id="help"><b>WASD</b> mover · <b>Shift</b> correr (mantén para sprint) · <b>C</b> agacharse · <b>Espacio</b> saltar / freno<br><b>E</b> subir/bajar del auto · <b>Q</b> hablar · <b>Mouse</b> cámara (clic para fijar)<br><b>Misiones:</b> entra al círculo amarillo · <b>X</b> cancelar<br><b>M</b> mapa · <b>T</b> hora · <b>G</b> bocina · <b>N</b> sonido · <b>H</b> ocultar ayuda</div>
-  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i id="sbVer">BETA 15.5</i></div>
+  <div id="brand"><img class="sblogo" alt="STYLE.BOLT" src=""><i id="sbVer">BETA 15.6</i></div>
   <div id="fps"></div>
   <div id="bQ" role="button" tabindex="0">CALIDAD</div>
 </div>
@@ -124,7 +124,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
-import {depthFor,ContactAO,FilmPass,SalidaPass} from './js/post.js';import {SolLejos} from './js/luz.js';
+import {depthFor,limpiaBrillo,ContactAO,FilmPass,SalidaPass} from './js/post.js';import {SolLejos} from './js/luz.js';
 import {AUTOS,loadAutos,autoGeo,autoWheel,autoDoor} from './js/autos.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -241,9 +241,13 @@ const SC=sun.shadow.camera;SC.left=-75;SC.right=75;SC.top=75;SC.bottom=-75;SC.ne
 sun.shadow.bias=-0.00007;sun.shadow.normalBias=0.12;
 scene.add(sun,sun.target);const solL=new SolLejos(scene,sun,renderer,TOUCH);let solT=0;
 const U={night:{value:0.55}};
+// 15.6 · un solo píxel sin valor (división por cero en un brillo) hacía que el resplandor pintara de negro media pantalla en iPhone.
+// Se revisa bit a bit porque en el teléfono las comparaciones normales con "sin valor" pueden no funcionar.
+THREE.ShaderChunk.opaque_fragment=`{uvec3 sbB=floatBitsToUint(outgoingLight)&uvec3(0x7f800000u);if(any(equal(sbB,uvec3(0x7f800000u)))){sbB=floatBitsToUint(diffuseColor.rgb)&uvec3(0x7f800000u);outgoingLight=any(equal(sbB,uvec3(0x7f800000u)))?vec3(.1):diffuseColor.rgb*.5;}outgoingLight=clamp(outgoingLight,vec3(0.),vec3(300.));}
+`+THREE.ShaderChunk.opaque_fragment;
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth*PR,innerHeight*PR,{type:THREE.HalfFloatType,samples:TOUCH?2:4}));depthFor(composer);composer.addPass(new RenderPass(scene,camera));
 let AO=true;const gtao=new ContactAO(camera,TOUCH);composer.addPass(gtao);// v3.4.0-beta.13: oclusión de contacto barata, también en celular
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.2,0.4,1.05);composer.addPass(bloom);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.2,0.4,1.05);limpiaBrillo(bloom);composer.addPass(bloom);
 const grade=new FilmPass();
 composer.addPass(grade);
 // v3.4: SMAA (suaviza bordes que el MSAA no alcanza: hojas, rejas, brillos finos) en alta y ultra
@@ -258,7 +262,12 @@ function render(){if(window.__camFix)window.__camFix(camera);if(window.SBH)SBH.s
   {const half=FL.lv>=2&&!player.car;renderer.shadowMap.autoUpdate=!half;if(half&&(shF^=1))renderer.shadowMap.needsUpdate=true}
   // sombra lejana (beta 15.3)
   solL.set(Q!=='baja'&&FL.lv<4);const nw=performance.now(),sig=solL.antes(solT?Math.min(1,(nw-solT)/1000):9,sun.target.position.x,sun.target.position.y,sun.target.position.z,skyU.sunDir.value);solT=nw;
-  if(Q!=='baja')composer.render();else renderer.render(scene,camera);if(sig)sig()}
+  if(Q!=='baja'){composer.render();vigila()}else renderer.render(scene,camera);if(sig)sig()}
+// respaldo 15.6: si aun así aparece un bloque negro grande, se prueba el mismo cuadro sin resplandor y, si se arregla, el resplandor queda apagado
+const VG={t:0,n:0,px:new Uint8Array(4)};
+function negros(){const g=renderer.getContext(),W=g.drawingBufferWidth,H=g.drawingBufferHeight;renderer.setRenderTarget(null);let n=0;for(let i=0;i<24;i++){g.readPixels(Math.floor(W*((i%6)+.5)/6),Math.floor(H*(Math.floor(i/6)+.5)/4),1,1,g.RGBA,g.UNSIGNED_BYTE,VG.px);if(VG.px[0]+VG.px[1]+VG.px[2]<4)n++}return n}
+function vigila(){if(!bloom.enabled&&!gtao.enabled)return;const t=performance.now();if(t<VG.t)return;VG.t=t+(VG.n++<4?1500:12000);
+  const a=negros();if(a<5)return;for(const p of [bloom,gtao]){if(!p.enabled)continue;p.enabled=false;composer.render();const b=negros();if(b<=a-4){if(p===gtao)AO=false;console.warn('[imagen] bloque negro: se apagó',p===bloom?'el resplandor':'la oclusión',a,b);return}p.enabled=true}composer.render()}
 function setPR(){renderer.setPixelRatio(outPR());composer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);gradeRes()}
 function gradeRes(){salida.enabled=outPR()/PR>1.04;grade.uniforms.px.value.set(1/(innerWidth*PR),1/(innerHeight*PR));grade.uniforms.shp.value=Q==='ultra'?.1:Q==='alta'?.13:.18}gradeRes();
 const shExt=()=>Q==='ultra'||Q==='alta'?60:Q==='media'?55:70;
@@ -296,7 +305,7 @@ void main(){vec2 p=vW.xz;vec2 du=((p-dBox.xy)/dBox.zw+.5)/dSize;float dep=25.5;i
 float amp=clamp(dep/5.,.3,1.);float e=.6;float h0=H(p);vec3 n=normalize(vec3(-(H(p+vec2(e,0.))-h0)/e*.35*amp,1.,-(H(p+vec2(0.,e))-h0)/e*.35*amp));
 float cd=length(cameraPosition.xz-p);float wk=wOn*exp(-cd/350.);float fz=.5;
 if(wk>.001){vec3 d1=texture2D(wN,p/31.+t*vec2(.011,.006)).rgb*2.-1.;vec3 d2=texture2D(wN,p/9.7-t*vec2(.017,-.009)).rgb*2.-1.;vec2 nd=d1.xy*.65+d2.xy*.45;n=normalize(vec3(n.x+nd.x*.32*wk,1.,n.z+nd.y*.32*wk));fz=clamp(.5+(d1.x+d2.y)*.6,0.,1.);}
-vec3 v=normalize(cameraPosition-vW);vec3 nf=normalize(mix(n,vec3(0.,1.,0.),.55));float fr=min(.02+.98*pow(1.-max(dot(nf,v),0.),5.),.55);
+vec3 v=normalize(cameraPosition-vW);vec3 nf=normalize(mix(n,vec3(0.,1.,0.),.55));float fr=min(.02+.98*pow(1.-clamp(dot(nf,v),0.,1.),5.),.55);
 vec3 r=reflect(-v,n);vec3 sk=mix(hor*.82,zen,clamp(r.y*2.4+.28,0.,1.));float light=.35+.75*clamp(sunDir.y*2.,0.,1.);
 vec3 shallow=vec3(.05,.30,.32)*light;vec3 wc=mix(deep,shallow,exp(-dep*.22));wc=mix(wc,vec3(.40,.37,.28)*light,exp(-dep*2.1)*.78);
 float sd=max(dot(r,sunDir),0.);vec3 col=mix(wc,sk,fr*(.45+.35*clamp(dep/3.,0.,1.)))+sunC*(pow(sd,250.)*5.+pow(sd,18.)*.18);
@@ -461,7 +470,7 @@ function finishRoads(){crosswalks();const g=new THREE.BufferGeometry();g.setAttr
   const rm=new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6});
   rm.onBeforeCompile=sh=>{sh.uniforms.uSunDir=skyU.sunDir;sh.uniforms.uSunC=skyU.sunC;sh.uniforms.uNight=U.night;sh.uniforms.cBaq={value:new THREE.Color(0x9a7b58)};sh.uniforms.cWood={value:new THREE.Color(0x7a5a3a)};sh.uniforms.cProm={value:new THREE.Color(0xd8cbb2)};sh.uniforms.cProm2={value:new THREE.Color(0xcdbfa6)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;').replace('#include <project_vertex>','#include <project_vertex>\nvRP=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;uniform vec3 uSunDir,uSunC,cBaq,cWood,cProm,cProm2;uniform float uNight;float rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+SBNZ).replace('#include <opaque_fragment>',`
-      {vec3 vv=normalize(vRP-cameraPosition);vec3 rr=reflect(vv,vec3(0.,1.,0.));float sd=max(dot(rr,normalize(uSunDir)),0.);float gr=pow(1.-abs(vv.y),3.);
+      {vec3 vv=normalize(vRP-cameraPosition);vec3 rr=reflect(vv,vec3(0.,1.,0.));float sd=max(dot(rr,normalize(uSunDir)),0.);float gr=pow(max(0.,1.-abs(vv.y)),3.);
        outgoingLight+=uSunC*(pow(sd,30.)*.32+pow(sd,6.)*.03)*gr*(1.-uNight)*step(diffuseColor.r,.3);}
       #include <opaque_fragment>`).replace('#include <color_fragment>',`#include <color_fragment>
       float dark=step(diffuseColor.r,.2);vec2 rp=vRP.xz;
@@ -774,7 +783,7 @@ function buildLandmarks(){
   const parts=[];
   /* --- Plaza Prat: Torre del Reloj y Teatro Municipal --- */
   const py=blocks.get('0,0').top,W=0xf5f1e6;
-  // 3.5.0-beta.15.5: la torre, el teatro, el casino y el suelo de la plaza los arma js/plaza.js con su trazado real. Aquí solo se gastan
+  // 3.5.0-beta.15.6: la torre, el teatro, el casino y el suelo de la plaza los arma js/plaza.js con su trazado real. Aquí solo se gastan
   // los mismos números al azar de antes (para no cambiar el resto de la ciudad) y se ubican los árboles reales de la plaza.
   for(let k=0;k<136;k++)rnd();
   for(const[x,z]of[[-10.5,-33],[-11.1,-18.8],[-12.9,-16.8],[-13.8,-29.1],[-19.9,-33],[-21.1,-28.2],[-21.4,-12.2],[-9.4,-25.6],[16.5,-31],[3.3,-15.6],[-15.7,1.9],[-20.1,15.8],[13,-1.8],[14.5,2.2],[19.2,10],[19.4,-3.9],[13.8,10.9],[-28.2,12],[-28.5,28.7],[-29.2,-17.8],[-29.3,-5.7],[11.9,20.9],[18.7,33.5],[7.3,17.9],[-28.2,-53.6]])palms.push([x,py,z,.92+Math.abs(Math.sin(x*3.1+z))*.3]);
@@ -1305,29 +1314,61 @@ function getLook(){try{return lookFix(JSON.parse(localStorage.getItem('sb_look_v
 function setLook(lk,save=true){const L=lookFix(lk);if(save)try{localStorage.setItem('sb_look_v1',JSON.stringify(L))}catch(_){}
   if(!nico)return L;const o=nico.root;const n=buildGoku(L);n.root.position.copy(o.position);n.root.rotation.copy(o.rotation);n.root.visible=o.visible;
   o.parent&&o.parent.remove(o);o.traverse(m=>{if(m.isMesh){m.geometry.dispose();if(m.material!==GKM)m.material.dispose()}});nico=n;dispatchEvent(new CustomEvent('sb-look',{detail:L}));return L}
+// 15.6 · paso con apoyo real: cada pie se planta y se queda quieto en el suelo mientras el cuerpo avanza. Se calcula dónde va el tobillo
+// (talón, planta, punta) y de ahí salen cadera, rodilla y tobillo. th/kn miden lo mismo que el esqueleto humano (45 y 43 cm).
+// largo de un paso (m) según la velocidad (m/s): al correr los pasos se alargan, no se multiplican
+const STEPS=[[0,.4],[1.4,.68],[2.2,.86],[3.4,1.14],[4.8,1.46],[7.4,1.9],[9,2.1]];
+function stepLenAt(v){for(let i=1;i<STEPS.length;i++)if(v<=STEPS[i][0]){const a=STEPS[i-1],b=STEPS[i];return lerp(a[1],b[1],(v-a[0])/(b[0]-a[0]))}return 2.1}
+const LEG_A=.45,LEG_B=.43,_gq=new THREE.Quaternion(),_gh=new THREE.Quaternion(),_gx=new THREE.Vector3(1,0,0),_gz=new THREE.Vector3(0,0,1);
+// tobillo respecto de la cadera para una fracción u del ciclo (0 = el talón toca el suelo)
+function footAt(u,s,sl,run,spr,lift,out){
+  const A=2*sl*s,zf=A*lerp(.47,.4,run),pitch0=-lerp(.3,.04,run)*Math.min(1,sl/.6),pitch1=lerp(.72,1.0,run)*Math.min(1,sl/.6);
+  const st=w=>{const c=zf-A*w,h=pitch0*(1-sst(0,lerp(.2,.12,run),w)),q=pitch1*sst(lerp(.5,.42,run),1.04,w);
+    if(q>0){const C=Math.cos(q),S=Math.sin(q);return[c+.13+.07*S-.13*C,.07*C+.13*S,q]}const C=Math.cos(h),S=Math.sin(h);return[c-.05+.07*S+.05*C,.07*C-.05*S,h]};
+  if(u<s){const r=st(u/s);out.z=r[0];out.y=r[1];out.p=r[2];return out}
+  const v=(u-s)/(1-s),a=st(1),b=st(0),m=-2*sl*(1-s),v2=v*v,v3=v2*v,b1=Math.sin(Math.PI*Math.pow(v,lerp(.75,.8,run)));
+  out.z=(2*v3-3*v2+1)*a[0]+(v3-2*v2+v)*m*lerp(.75,.7,run)+(3*v2-2*v3)*b[0]+(v3-v2)*m*lerp(.25,.45,run);
+  out.y=lerp(a[1],b[1],sst(0,1,v))+(lerp(.075,.36,run)+spr*.12)*b1*lift;
+  out.p=lerp(a[2],b[2],sst(.05,.85,v))+run*(.62+spr*.2)*Math.sin(Math.PI*Math.min(1,v*1.25))*(v<.8?1:0);return out}
 function animGoku(G,dt,st){
-  // beta 14: peso. El tronco se adelanta al acelerar y se echa atrás al frenar, la cadera carga la pierna de apoyo y gira con pasos cortos
+  // beta 14: peso. El tronco se adelanta al acelerar y se echa atrás al frenar
   const sp=st.speed,ac=G.psp===undefined?0:clamp((sp-G.psp)/Math.max(dt,.008),-14,12);G.psp=sp;G.acc=lerp(G.acc||0,ac,Math.min(1,dt*7));
-  const piv=sp<.4&&!st.air?clamp(Math.abs(st.turn)*1.3,0,.45):0;G.ph+=piv*dt*9;const mv=Math.max(piv,clamp(sp/1.0,0,1)),run=clamp((sp-2.2)/2.6,0,1),spr=clamp((sp-5.6)/1.8,0,1),cr=st.crouch,air=st.air?1:0,t=st.t;
-  const stepLen=lerp(lerp(.72,1.15,run),1.45,spr)*(cr?.7:1);G.ph+=sp*dt*Math.PI/stepLen;
-  const idle=(1-mv)*(1-air);const T={};
-  const legs=(sg,o)=>{const p=G.ph+o,sw=Math.sin(p)*lerp(.42,.85,run)*(1+spr*.15)*mv,kn=Math.max(0,Math.cos(p))*lerp(.55,1.45,run)*mv+.06+Math.max(0,-Math.sin(p))*.12*mv;
-    T['th'+sg]=-sw-.95*cr-air*.55;T['kn'+sg]=kn+1.85*cr+air*1.1;T['ft'+sg]=-.15*cr+Math.max(0,Math.sin(p))*lerp(.25,.42,run)*mv-Math.max(0,-Math.sin(p))*Math.max(0,Math.cos(p+.6))*.22*mv-air*.3};
-  legs('L',0);legs('R',Math.PI);{const q=G.land;for(const g of['L','R']){T['th'+g]-=.6*q;T['kn'+g]+=1.2*q;T['ft'+g]-=.6*q}}
-  const as=lerp(.55,1.0,run)*mv;
-  T.shL=Math.sin(G.ph)*as-air*.7-cr*.3-st.flinch*2.3;T.shR=-Math.sin(G.ph)*as-air*.7-cr*.3-st.flinch*2.1;
-  T.elL=-(.18+run*1.15+cr*.4+st.flinch*1.4+.38*mv*Math.max(0,-Math.sin(G.ph)));T.elR=-(.18+run*1.15+cr*.4+st.flinch*1.5+.38*mv*Math.max(0,Math.sin(G.ph)));
-  T.szL=-(.07+air*.35+run*.05);T.szR=.07+air*.35+run*.05;
-  T.hy=1.0-cr*.38+Math.abs(Math.cos(G.ph))*.045*mv*(1+run)-run*.04-G.land*.14+idle*Math.sin(t*1.7)*.006;
-  T.hx=idle*Math.sin(t*.45)*.025+Math.cos(G.ph)*.02*mv*(1-run*.7);
-  T.hry=Math.sin(G.ph)*.13*mv;T.hrz=-st.turn*(.05+.1*clamp((sp-2)/5,0,1))*clamp(sp/2,0,1)+Math.cos(G.ph)*.04*mv*(1-run*.5)+idle*Math.sin(t*.45)*.03;
-  T.sx=run*.13+spr*.12+cr*.32+G.land*.22+clamp(G.acc*(G.acc>0?.03:.022),-.2,.24)*(1-air)+idle*Math.sin(t*1.7)*.012;T.sry=-Math.sin(G.ph)*.2*mv+st.turn*.12*mv;T.srz=-Math.cos(G.ph)*.03*mv*(1-run*.5);
-  T.hdy=idle*Math.sin(t*.37)*Math.sin(t*.13)*.6+(1-idle)*st.turn*.32+Math.sin(G.ph)*.24*mv;T.hdx=-T.sx*.6;
-  const k=Math.min(1,dt*14),P=G.pose;for(const key in T)P[key]=P[key]===undefined?T[key]:lerp(P[key],T[key],k);
-  G.lL.th.rotation.x=P.thL;G.lR.th.rotation.x=P.thR;G.lL.kn.rotation.x=P.knL;G.lR.kn.rotation.x=P.knR;G.lL.ft.rotation.x=P.ftL;G.lR.ft.rotation.x=P.ftR;
-  G.aL.sh.rotation.set(P.shL,0,P.szL);G.aR.sh.rotation.set(P.shR,0,P.szR);G.aL.el.rotation.x=P.elL;G.aR.el.rotation.x=P.elR;
-  G.hips.position.set(P.hx,P.hy,0);G.hips.rotation.set(0,P.hry,P.hrz);G.spine.rotation.set(P.sx,P.sry,P.srz);G.head.rotation.set(P.hdx,P.hdy,0);
-  G.land=Math.max(0,G.land-dt*4);
+  // se suavizan las causas (velocidad, agacharse, salto), no la pose: así el pie no se atrasa ni resbala
+  const k=Math.min(1,dt*12),P=G.pose||(G.pose={}),sm=(n,v,q=k)=>P[n]=P[n]===undefined?v:lerp(P[n],v,q);
+  const v=sm('v',sp,Math.min(1,dt*18)),piv=sm('piv',sp<.4&&!st.air?clamp(Math.abs(st.turn)*1.3,0,.6):0),cr=sm('cr',+st.crouch||0),air=sm('air',st.air?1:0,Math.min(1,dt*16)),fl=sm('fl',st.flinch||0),tn=sm('tn',st.turn||0),t=st.t;
+  const run=sst(2,3.1,v),spr=clamp((v-5.4)/2,0,1),mv=Math.max(sst(.02,.55,v),piv),land=G.land||0,q=1-mv;
+  const sl=stepLenAt(v)*(1-.25*cr);G.ph+=sp*dt*Math.PI/sl+piv*dt*8;
+  const s=lerp(lerp(.62,.31,run),.25,spr),sn=Math.sin(G.ph),cs=Math.cos(G.ph),idle=q*(1-air),slow=1-run;
+  // cadera: alta al pasar sobre la pierna que carga (caminar) o en el aire (correr); se corre hacia el pie de apoyo y cae al otro lado
+  const shift=Math.sin(t*.45)*idle,ph2=2*(G.ph-Math.PI*(.5+s));
+  let hy=1-cr*.38-land*.16+idle*Math.sin(t*1.7)*.004-idle*.006+mv*(lerp(-.03,-.052,run)-spr*.02+Math.cos(ph2)*lerp(.02,-.034,run));
+  const hx=shift*.028+cs*.022*mv*(1-run*.6),hry=sn*lerp(.1,.17,run)*mv,lean=-tn*(.05+.1*clamp((v-2)/5,0,1))*clamp(v/2,0,1);
+  const hrz=lean+cs*lerp(.05,.035,run)*mv+shift*.035;
+  const F=[],lf=1-.35*cr;for(let i=0;i<2;i++){const u=((G.ph-Math.PI/2+i*Math.PI)/(2*Math.PI)%1+1)%1;const f=footAt(u,s,sl*(piv>sst(.02,.55,v)?0:1),run,spr,lf,{z:0,y:0,p:0});
+    const sg=i?1:-1;f.z=lerp(sg*(-.02-.13*cr),f.z,mv);f.y=lerp(.07,f.y,mv);f.p*=mv;f.on=u<s||mv<.3;F.push(f)}
+  // la pierna no se estira más de lo que mide: si un pie apoyado queda lejos, baja la cadera
+  for(const f of F)if(f.on)hy=Math.min(hy,f.y+.05+Math.sqrt(Math.max(.01,.8775*.8775-f.z*f.z)));
+  G.hips.position.set(hx,hy,0);G.hips.rotation.set(0,hry,hrz);_gh.copy(G.hips.quaternion).invert();
+  for(let i=0;i<2;i++){const L=i?G.lR:G.lL,f=F[i],sg=i?1:-1,H=hy-.05,dz=f.z,dy=H-f.y,d=clamp(Math.hypot(dz,dy),.2,.8785);
+    const a=Math.acos(clamp((LEG_A*LEG_A+d*d-LEG_B*LEG_B)/(2*LEG_A*d),-1,1)),kn=Math.PI-Math.acos(clamp((LEG_A*LEG_A+LEG_B*LEG_B-d*d)/(2*LEG_A*LEG_B),-1,1));
+    let th=-(Math.atan2(dz,dy)+a),ft=clamp(f.p-th-kn,-.75,.85),K=kn;
+    // en el aire: una rodilla adelante y la otra pierna suelta atrás
+    if(air>.001){const fw=(sn>=0)===(i===0);th=lerp(th,fw?-1.0:.12,air);K=lerp(K,fw?1.25:.85,air);ft=lerp(ft,.35,air)}
+    // apertura: los pies caen casi en línea al avanzar y al ancho de la cadera al parar
+    const ab=lean-hx/.9*(1-air)-sg*lerp(.045,.075,run)*mv+sg*(.035*q+.08*cr);
+    L.th.quaternion.copy(_gh).multiply(_gq.setFromAxisAngle(_gz,ab)).multiply(_gq.setFromAxisAngle(_gx,th));L.kn.rotation.x=K;if(L.ft)L.ft.rotation.x=ft}
+  // tronco contra la cadera, cabeza estable mirando adelante
+  const bob=Math.cos(ph2+.6),sx=lerp(.025,.17,run)*mv+spr*.09+cr*.32+land*.22+clamp(G.acc*(G.acc>0?.03:.022),-.2,.24)*(1-air)+idle*Math.sin(t*1.7)*.012+bob*.012*mv*(1+run);
+  const sry=-sn*lerp(.2,.34,run)*mv+tn*.12*mv,srz=-cs*lerp(.045,.05,run)*mv-shift*.03;
+  G.spine.rotation.set(sx,sry,srz);
+  G.head.rotation.set(-sx*.75-bob*.012*mv,idle*Math.sin(t*.37)*Math.sin(t*.13)*.6-(hry+sry)*.85*mv+q*tn*.32+tn*.25*mv,-(hrz-lean*.4+srz)*.6);
+  // brazos: péndulo con el codo atrasado; al correr, codo doblado y mano que cruza hacia el pecho
+  G.grip=run*.62*mv+.12;const as=lerp(.36,.66,run)*(1+spr*.25)*mv,lag=lerp(.35,.15,run);
+  for(let i=0;i<2;i++){const A=i?G.aR:G.aL,sg=i?1:-1,w=(i?-1:1)*Math.sin(G.ph),wl=(i?-1:1)*Math.sin(G.ph-lag),fwd=Math.max(0,-wl),bk=Math.max(0,wl);
+    const el=.2+idle*.04+mv*(slow*(.08+.34*fwd)+run*(1.36+.14*fwd-.34*bk))+cr*.4*(1-run*.6);
+    A.sh.rotation.set(w*as+run*.16*mv-air*.55-cr*.3-fl*2.2,-sg*(run*.38*mv+.1)*(1-air*.5),sg*(.075+air*.45+run*.07+cr*.06)-shift*.02);
+    A.el.rotation.x=-(el+air*.55+fl*1.45)}
+  G.land=Math.max(0,land-dt*4);
 }
 // pies en el suelo: cada pie busca su altura (solera, pendiente); la cadera baja al pie más bajo y la otra rodilla se dobla
 function plantFeet(G,dt,on){const F=G.fi||(G.fi={L:0,R:0}),y=player.y,f=player.face;
@@ -1846,7 +1887,7 @@ for(const ev of ['pointerdown','touchstart','mousedown'])qp.addEventListener(ev,
 qp.addEventListener('change',e=>{if(e.target.id==='qAuto'){window.__noAuto=!e.target.checked;try{localStorage.setItem('sb_auto0',window.__noAuto?'1':'')}catch(_){}resetFL()}if(e.target.id==='qFps')showFps(e.target.checked)});
 $('bQ').addEventListener('click',()=>qPanel(qp.style.display!=='block'));$('bQ').addEventListener('touchend',e=>{e.preventDefault();qPanel(qp.style.display!=='block')});
 function toggleMap(){mapOpen=!mapOpen;$('big').style.display=mapOpen?'block':'none';if(mapOpen){document.exitPointerLock?.();drawBig()}}
-function cycleTime(){CLK.mode=(CLK.mode+1)%4;if(CLK.mode===0){setClock(CLK.h);showZone('Hora automática','El día avanza solo · 1 hora = 1 minuto')}else{timeIdx=CLK.mode-1;applyT(TIMES[timeIdx],true);showZone(TIMES[timeIdx].n+' fijo','Presiona T para cambiar')}}
+function cycleTime(){CLK.mode=(CLK.mode+1)%4;if(CLK.mode===0){setClock(CLK.h);showZone('Hora automática','El día avanza solo · 1 hora = 1 minuto')}else{timeIdx=CLK.mode-1;CLK.h=CLK_H[timeIdx];applyT(TIMES[timeIdx],true);showZone(TIMES[timeIdx].n+' fijo',TOUCH?'Toca HORA para cambiar':'Presiona T para cambiar')}}
 
 function nearestCar(){let best=null,bd=4.5;for(const c of cars){const d=Math.hypot(c.x-player.x,c.z-player.z);if(d<bd){bd=d;best=c}}return best}
 function doorPt(c,out){const lx=Math.cos(c.h),lz=-Math.sin(c.h),fx=Math.sin(c.h),fz=Math.cos(c.h),k=c.M.W/2+out,f=c.doorZ0-c.doorLen*.55;return{x:c.x+lx*k+fx*f,z:c.z+lz*k+fz*f}}
@@ -2175,7 +2216,7 @@ function updateWorld(dt,t){
     if(P.idle>0){P.idle-=dt}else if((P.nx-=dt)<0){P.nx=rr(10,40);if(P.beh==='calm'||P.beh==='phone')P.idle=rr(3,8);else if(P.beh==='walk'&&dp<49&&!pc&&!(P.scare>0)){P.wave=2.4;P.idle=2.4;if(Math.random()<.5)say(()=>[P.x,groundAt(P.x,P.z)+2.1,P.z],pick(['¡Wena, campeón!','¡Buena polera!','¡Hola!','¡Vamo\' que se puede!','¡Grande, Style.Bolt!']),2)}}
     if(P.wave>0)P.wave-=dt;
     const stop=(dp<1.4*1.4&&!pc)||P.talk>0||P.idle>0&&!(P.scare>0);const pv=P.v*(P.scare>0?Math.max(1,3.2/P.v):1);
-    if(!stop){P.s+=pv*P.dir*dt;P.ph+=pv*dt*(pv>2.2?2.6:3.4)}P.pose=stop?(P.wave>0?'wave':P.beh==='phone'&&!(P.talk>0)?'phone':'idle'):pv>2.2?'run':P.beh==='phone'?'phonew':'walk';
+    if(!stop){P.s+=pv*P.dir*dt;P.ph+=pv*dt*Math.PI/stepLenAt(pv>2.2?3.4:P.beh==='phone'?1:1.4)/(P._sz||1)}P.pose=stop?(P.wave>0?'wave':P.beh==='phone'&&!(P.talk>0)?'phone':'idle'):pv>2.2?'run':P.beh==='phone'?'phonew':'walk';
     if(P.s>P.P.len-1){P.dir=-1}else if(P.s<1){P.dir=1}
     const y=groundAt(x,z);const ht=P.talk>0||P.wave>0?Math.atan2(player.x-x,player.z-z):P.idle>0&&P.beh==='calm'?Math.atan2(-1,.2)+P.off*.1:Math.atan2(dirx,dirz);P.hh=P.hh===undefined?ht:P.hh+angDiff(ht,P.hh)*Math.min(1,dt*6);const h=P.hh;
     const sw=Math.sin(P.ph)*(stop?0:.5);
@@ -2220,10 +2261,10 @@ camera.position.set(400,200,2400);camera.lookAt(0,0,2100);
 build().catch(e=>{console.error(e);go.textContent='Error al cargar: '+e.message});
 function respawn(x,z,face=0){if(player.seq)player.seq=null;if(player.car){const c=player.car;c.vx=c.vz=0;c.speed=0;c.engine=false;player.car=null;$('speed').style.display='none';$('bCar').textContent='AUTO';$('bRun').textContent='CORRER';$('bJump').textContent='SALTO';if(TOUCH)keys.Gas=keys.Space=keys.KeyS=false;$('bGas').classList.remove('on')}
   motoOff();nico.root.visible=true;player.x=x;player.z=z;player.y=groundAt(x,z);player.vy=0;player.face=face;player.crouch=0;player.crouchOn=false;cam.init=false;cam.dist=4.8;cam.yaw=face+Math.PI}
-const API={solL,get lampPts(){return buildLamps.L},U,hitCars,enterCar(c){player.crouchOn=false;c.locked=false;enterDone(c)},timeScale:1,noTraffic:false,renderNow:render,paused:false,step,nextCam,traffic,trafficPaths,addSkid,puff,get gameT(){return gameT},carView,centro:CEN,addSeg,zonas:ZR,zonaAt,inRZ,cenTopAt,terrainH:terrainHGrid,get pedIM(){return pedIM},get mapC(){return mapC},bld,misStart,shake:v=>{shake=Math.max(shake,v)},joy,renderer,get Q(){return Q},carGeo,CARM,CAR_MODELS,buildGoku,animGoku,getLook,setLook,lookFix,PAL,LOOK_DEF,RESV,spawnCar:(...a)=>{const c=new Car(...a);cars.push(c);return c},cityEast,duneX,cliffX,coastX,blocks,mapRoads,drawBig,get mapOpen(){return mapOpen},toggleMap,drawMini,zoneAt,MX0,MZ0,MS,respawn,HOOKS,addColC,platforms,keys,cam,nearestCar,TOUCH,angDiff,get LOGO(){return LOGO},get LOGO_IMG(){return LOGO_IMG},canvasTex,toggleCar,THREE,scene,camera,player,cars,MIS,peds,POIS,showZone,say,groundAt,roadTopAt:RTOP,collide,get nico(){return nico},get timeIdx(){return timeIdx},setTime(i){timeIdx=i;CLK.mode=0;setClock(CLK_H[i])},setClock(h){CLK.mode=0;setClock(h)},CLK,get clock(){return CLK.h},sigState,inSig,get started(){return started},sfx,$,rr,pick,clamp,lerp,costX,GYM};
+const API={stepLenAt,negros,setQTo,solL,get lampPts(){return buildLamps.L},U,hitCars,enterCar(c){player.crouchOn=false;c.locked=false;enterDone(c)},timeScale:1,noTraffic:false,renderNow:render,paused:false,step,nextCam,traffic,trafficPaths,addSkid,puff,get gameT(){return gameT},carView,centro:CEN,addSeg,zonas:ZR,zonaAt,inRZ,cenTopAt,terrainH:terrainHGrid,get pedIM(){return pedIM},get mapC(){return mapC},bld,misStart,shake:v=>{shake=Math.max(shake,v)},joy,renderer,get Q(){return Q},carGeo,CARM,CAR_MODELS,buildGoku,animGoku,getLook,setLook,lookFix,PAL,LOOK_DEF,RESV,spawnCar:(...a)=>{const c=new Car(...a);cars.push(c);return c},cityEast,duneX,cliffX,coastX,blocks,mapRoads,drawBig,get mapOpen(){return mapOpen},toggleMap,drawMini,zoneAt,MX0,MZ0,MS,respawn,HOOKS,addColC,platforms,keys,cam,nearestCar,TOUCH,angDiff,get LOGO(){return LOGO},get LOGO_IMG(){return LOGO_IMG},canvasTex,toggleCar,THREE,scene,camera,player,cars,MIS,peds,POIS,showZone,say,groundAt,roadTopAt:RTOP,collide,get nico(){return nico},get timeIdx(){return timeIdx},setTime(i){timeIdx=i;CLK.mode=0;setClock(CLK_H[i])},setClock(h){CLK.mode=0;setClock(h)},CLK,get clock(){return CLK.h},sigState,inSig,get started(){return started},sfx,$,rr,pick,clamp,lerp,costX,GYM};
 // registro de versiones: global del juego, canal y versión de cada componente (ver panel de control del desarrollo)
-API.VERSION={juego:'3.5.0-beta.15.5',nombre:'GTA IQUIQUE ONLINE — EVOLUCIÓN 2026 · BETA 15.5',canal:'experimental',fecha:'2026-12-24',componentes:{'js/luz.js':'1.0','js/baquedano.js':'1.1','js/plaza.js':'1.1','js/baq_data.js':'1.0','js/sector_union.js':'1.0','js/lugares.js':'1.1','js/historias.js':'1.0','js/hitos.js':'1.1','js/barrio.js':'1.0','js/sector_brava.js':'1.0','js/sector_norte.js':'1.0','js/lod.js':'1.0','js/rincones.js':'1.0','js/post.js':'1.2','js/autos.js':'1.1','js/calle.js':'1.2','js/cuadras.js':'1.0','js/b12.js':'1.0','js/costa.js':'1.0','js/eventos.js':'1.0','js/focus.js':'1.0','js/fonts.js':'1.0','js/foto.js':'1.0','js/garaje.js':'1.0','js/memorias.js':'1.1','js/noche.js':'1.0','js/race.js':'1.1','js/surf.js':'1.0','js/centro_data.js':'1.0','js/sector_cav.js':'1.0','js/hud.js':'1.2.1','js/spawnsel.js':'1.0.1','js/roads2.js':'1.1','js/arch.js':'1.3','js/transfer.js':'1.0','js/wheel.js':'1.0','index.html':'4.2','js/combat.js':'3.4','js/net.js':'1.4','js/cine.js':'1.3.2','js/pbr.js':'1.8','js/foliage.js':'3.0','js/gfx.js':'1.1','js/human.js':'1.7','js/dojo.js':'1.0','js/dojo2.js':'1.0','js/quests.js':'2.2','js/kine.js':'2.2','js/locals.js':'2.3.1','js/places.js':'1.0','js/city.js':'1.9','js/street.js':'1.6','js/gps.js':'1.1','js/paraglide.js':'1.1','js/start.js':'1.3.1','js/save.js':'1.1','js/vitals.js':'1.0','js/mqroom.js':'1.0','models':'1.1','tex':'1.1'}};
-{const v=document.getElementById('sbVer');if(v)v.textContent='BETA 15.5 · v'+API.VERSION.juego+(API.VERSION.canal==='estable'?'':' ('+API.VERSION.canal+')')}
+API.VERSION={juego:'3.5.0-beta.15.6',nombre:'GTA IQUIQUE ONLINE — EVOLUCIÓN 2026 · BETA 15.6',canal:'experimental',fecha:'2026-12-24',componentes:{'js/luz.js':'1.0','js/baquedano.js':'1.1','js/plaza.js':'1.1','js/baq_data.js':'1.0','js/sector_union.js':'1.0','js/lugares.js':'1.1','js/historias.js':'1.0','js/hitos.js':'1.1','js/barrio.js':'1.0','js/sector_brava.js':'1.0','js/sector_norte.js':'1.0','js/lod.js':'1.0','js/rincones.js':'1.0','js/post.js':'1.3','js/autos.js':'1.1','js/calle.js':'1.2','js/cuadras.js':'1.0','js/b12.js':'1.0','js/costa.js':'1.0','js/eventos.js':'1.0','js/focus.js':'1.0','js/fonts.js':'1.0','js/foto.js':'1.0','js/garaje.js':'1.0','js/memorias.js':'1.1','js/noche.js':'1.0','js/race.js':'1.1','js/surf.js':'1.0','js/centro_data.js':'1.0','js/sector_cav.js':'1.0','js/hud.js':'1.3','js/spawnsel.js':'1.0.1','js/roads2.js':'1.1','js/arch.js':'1.3','js/transfer.js':'1.0','js/wheel.js':'1.0','index.html':'4.2','js/combat.js':'3.5','js/net.js':'1.4','js/cine.js':'1.3.2','js/pbr.js':'1.9','js/foliage.js':'3.0','js/gfx.js':'1.1','js/human.js':'1.8','js/dojo.js':'1.0','js/dojo2.js':'1.0','js/quests.js':'2.2','js/kine.js':'2.2','js/locals.js':'2.3.1','js/places.js':'1.0','js/city.js':'1.9','js/street.js':'1.6','js/gps.js':'1.1','js/paraglide.js':'1.1','js/start.js':'1.3.1','js/save.js':'1.1','js/vitals.js':'1.0','js/mqroom.js':'1.0','models':'1.1','tex':'1.1'}};
+{const v=document.getElementById('sbVer');if(v)v.textContent='BETA 15.6 · v'+API.VERSION.juego+(API.VERSION.canal==='estable'?'':' ('+API.VERSION.canal+')')}
 window.SB=API;API.grade=grade;API.sunDir=skyU.sunDir.value;API.fl=FL;API.setFL=setFL;API.tickFPS=tickFPS;try{const f=(localStorage.getItem('sb_fl2')||'').split(':');if(!window.__noAuto&&f[0]===Q&&+f[1]>0)setFL(+f[1],false)}catch(_){}loop();window.dispatchEvent(new Event('sb-ready'));
 window.__game={MIS,peds,costX,coastX,GYM,camera,scene,player,cars,cam,keys,get started(){return started},set started(v){started=v},go:()=>go.onclick(),toggleCar,applyTime,groundAt};
 }

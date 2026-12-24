@@ -382,7 +382,7 @@ function hairMat(M, L) {
 uniform sampler2D hairT;uniform vec4 crop;uniform float ch,curly;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
-{vec3 T=normalize(cross(normal,vec3(1.,0.,0.)));vec3 Ld=directionalLights[0].direction;vec3 Hh=normalize(Ld+normalize(vViewPosition));float th=dot(T,Hh);
+{vec3 T=cross(normal,vec3(1.,0.,0.));T/=max(length(T),1e-4);vec3 Ld=directionalLights[0].direction;vec3 Hh=normalize(Ld+normalize(vViewPosition));float th=dot(T,Hh);
  float s1=pow(sqrt(max(0.,1.-th*th)),110.),s2=pow(sqrt(max(0.,1.-(th-.18)*(th-.18))),26.);float nl=clamp(dot(normal,Ld)*.6+.4,0.,1.)*smoothstep(.25,.6,abs(dot(normal,normalize(vViewPosition))));
  reflectedLight.directSpecular+=directionalLights[0].color*(s1*.035*(1.-curly*.6)*(vec3(.4)+diffuseColor.rgb*3.)+s2*.12*diffuseColor.rgb)*nl;}
 #endif`)
@@ -547,7 +547,7 @@ function drive(R) {
   mq.shL.copy(mq.s).multiply(R.aR.sh.quaternion); mq.elL.copy(mq.shL).multiply(R.aR.el.quaternion);
   mq.thR.copy(mq.h).multiply(R.lL.th.quaternion); mq.knR.copy(mq.thR).multiply(R.lL.kn.quaternion); mq.ftR.copy(mq.knR).multiply(R.lL.ft.quaternion);
   mq.thL.copy(mq.h).multiply(R.lR.th.quaternion); mq.knL.copy(mq.thL).multiply(R.lR.kn.quaternion); mq.ftL.copy(mq.knL).multiply(R.lR.ft.quaternion);
-  const fist = R.fist || 0;
+  const fist = Math.max(R.fist || 0, R.grip || 0);
   for (const i of M.order) {
     const n = M.names[i], p = M.parent[i], b = bones[i]; let src = null;
     switch (n) {
@@ -658,7 +658,7 @@ const CROWD = { ready: false };
 H.crowd = CROWD;
 function buildCrowd() {
   const peds = SB.peds, pim = SB.pedIM; if (!peds || !peds.length || !pim) return; const t0 = performance.now();
-  const K = 6, KR = 5, KP = 4, nv = SB.Q === 'baja' ? 3 : CROWD_V.length, HC = [0x0c0907, 0x17100b, 0x2a1a10, 0x3a2416, 0x15110e, 0x6e6a66], SK = [0xcfa07c, 0xc2916c, 0xb98562, 0xa87452, 0x8e5c40, 0x774a34];
+  const K = 8, KR = 6, KP = 6, nv = SB.Q === 'baja' ? 3 : CROWD_V.length, HC = [0x0c0907, 0x17100b, 0x2a1a10, 0x3a2416, 0x15110e, 0x6e6a66], SK = [0xcfa07c, 0xc2916c, 0xb98562, 0xa87452, 0x8e5c40, 0x774a34];
   const cap = new Array(nv).fill(0), rnd = Math.random;
   peds.forEach((P, i) => { P._cv = i % nv; cap[P._cv]++;
     P._cs = new THREE.Color(SK[Math.floor(rnd() * SK.length)]); P._ch = new THREE.Color(HC[Math.floor(rnd() * HC.length)]);
@@ -681,7 +681,7 @@ function buildCrowd() {
     for (let f = 0; f < NF; f++) {
       const jog = f >= K + 3 + KP, pw = f >= K + 3 && !jog, walk = f < K || jog || pw, sp = jog ? 3.4 : pw ? 1 : 1.4, ph = (jog ? (f - K - 3 - KP) / KR : pw ? (f - K - 3) / KP : f / K) * Math.PI * 2;
       // animGoku avanza la fase antes de posar: se descuenta para que cada cuadro quede en su fase exacta
-      const run = Math.max(0, Math.min(1, (sp - 2.2) / 2.6)), sl = .72 + (1.15 - .72) * run; R.ph = ph - (walk ? sp * Math.PI / sl : 0); R.pose = {}; R.psp = undefined; R.acc = 0;
+      const sl = SB.stepLenAt(sp); R.ph = ph - (walk ? sp * Math.PI / sl : 0); R.pose = {}; R.psp = undefined; R.acc = 0;
       SB.animGoku(R, 1, { speed: walk ? sp : 0, crouch: 0, air: false, turn: 0, t: 1, flinch: 0 }); if (walk) R.ph = ph;
       if (f === K + 1 || pw) { R.aR.sh.rotation.set(-.55, 0, -.12); R.aR.el.rotation.x = -1.75; R.head.rotation.x = .42; if (!pw) { R.aL.sh.rotation.set(-.4, 0, .1); R.aL.el.rotation.x = -1.5; } }
       if (f === K + 2) { R.aR.sh.rotation.set(-.2, 0, 2.5); R.aR.el.rotation.x = -.5; }

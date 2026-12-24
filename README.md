@@ -3,6 +3,12 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.6 (3.5.0-beta.15.6, canal experimental, 24-12-2026): IMAGEN ENTERA EN IPHONE Y PASO REAL
+- **Rectángulo negro en iPhone**: un píxel sin valor en un brillo se repartía con el resplandor. Ahora se limpia en cada material y en cada paso de imagen (`js/post.js` 1.3); si aun así aparece un bloque negro, el juego lo detecta y apaga solo ese efecto.
+- **Caminar y correr** (`animGoku` en index.html): cada pie se planta y queda quieto mientras el cuerpo avanza; al correr los pasos se alargan en vez de multiplicarse. Mismo paso para peatones, rivales y otros jugadores.
+- **Pantalla baja (iPhone acostado)**: HORA y MAPA ya no tapan AGACHAR; el cartel de historia vuelve a su sitio al girar el teléfono; los avisos no se pisan.
+- **Hora fija**: el reloj muestra la hora del cielo elegido (antes quedaba la anterior) y el aviso dice "Toca HORA" en celular.
+
 ## BETA 15.5 (3.5.0-beta.15.5, canal experimental, 24-12-2026): MANEJO, CÁMARA Y ORILLA
 - **Pedales en celular**: ACELERAR, FRENO (al detenerse espera un instante antes de retroceder) y DERRAPE; la palanca solo dobla, con curva suave al centro. Antes todo iba en la palanca y el freno no respondía mientras se doblaba.
 - **Pantalla al manejar**: velocímetro a la vista (lo tapaba BAJAR) y botones reordenados, en horizontal y vertical.
