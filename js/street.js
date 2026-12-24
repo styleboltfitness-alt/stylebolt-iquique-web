@@ -90,7 +90,7 @@ if (CD && CEN) {
     } else {
       // paseos peatonales: faroles ornamentales y bancas a ambos lados
       for (const sd of [-1, 1]) along(P, s.k === 'baq' ? 24 : 20, (x, z, dx, dz) => { const nx = -dz * sd, nz = dx * sd, o = s.k === 'baq' ? 4.6 : s.w / 2 - 1, px = x + nx * o, pz = z + nz * o; if (!free(px, pz, .6)) return; const y = SB.groundAt(px, pz);
-        L.farol.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3); // 1.6: los faroles de fierro del paseo los dibuja plaza.js
+        if (!L.farol.some(q => Math.hypot(q[0] - px, q[2] - pz) < (s.k === 'baq' ? 8.5 : 11))) { L.farol.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3); } // 1.6: los faroles de fierro del paseo los dibuja plaza.js
         if (rnd() < .45) { const bx = px + dx * 3, bz = pz + dz * 3; if (free(bx, bz, 1)) { L.bench.push([bx, y, bz, 1, Math.atan2(-nx, -nz)]); SB.addColC(bx, bz, 1, 1); } } });
     }
   }
