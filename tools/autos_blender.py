@@ -8,32 +8,33 @@ from mathutils.bvhtree import BVHTree
 BODY, ACC, GLASS, RUB, PLA, CHR, HEAD, TAIL, WHT, DARKM = range(10)
 
 # Estaciones: z, ancho relativo, piso, alto de hombro, y del capó/techo, ancho arriba, tipo
-SPEC = {
- 'sedan': dict(L=4.5, W=1.8, wb=1.35, belt=.93, roof=1.44, cowl=1.0, rf=.28, rr=-.78, deck=-1.42, bp=-.22, cp=-.95, hoodF=.79, deckR=.93, tum=.75, clad=0),
- 'hatch': dict(L=3.9, W=1.74, wb=1.2, belt=.95, roof=1.47, cowl=.95, rf=.26, rr=-1.55, deck=-1.84, bp=-.3, cp=-1.22, hoodF=.81, deckR=.98, tum=.76, clad=0),
- 'suv': dict(L=4.6, W=1.9, wb=1.45, belt=1.06, roof=1.78, cowl=1.08, rf=.5, rr=-1.95, deck=-2.2, bp=-.18, cp=-1.32, hoodF=.97, deckR=1.08, tum=.79, clad=1),
- 'pickup': dict(L=5.0, W=1.9, wb=1.6, belt=1.04, roof=1.7, cowl=1.04, rf=.46, rr=-.52, deck=-.7, bp=-.02, cp=-.45, hoodF=.97, deckR=1.05, tum=.79, clad=1, bed=1),
+SPEC = {  # beta 15.4: parabrisas más tendido, cintura que sube hacia atrás, camioneta doble cabina, SUV con pilar trasero
+ 'sedan': dict(L=4.5, W=1.8, wb=1.35, belt=.92, roof=1.43, cowl=1.04, rf=.12, rr=-.9, deck=-1.6, bp=-.24, cp=-1.02, hoodF=.83, deckR=1.0, tum=.74, clad=0, kick=.05),
+ 'hatch': dict(L=3.9, W=1.74, wb=1.2, belt=.94, roof=1.47, cowl=1.0, rf=.16, rr=-1.5, deck=-1.84, bp=-.26, cp=-1.08, hoodF=.85, deckR=1.02, tum=.76, clad=0, kick=.07),
+ 'suv': dict(L=4.6, W=1.9, wb=1.45, belt=1.05, roof=1.72, cowl=1.12, rf=.36, rr=-1.84, deck=-2.2, bp=-.16, cp=-1.04, hoodF=1.0, deckR=1.12, tum=.78, clad=1, kick=.06, quarter=1),
+ 'pickup': dict(L=5.0, W=1.9, wb=1.6, belt=1.05, roof=1.72, cowl=1.12, rf=.42, rr=-1.0, deck=-1.14, bp=-.08, cp=-.93, hoodF=1.0, deckR=1.09, tum=.79, clad=1, bed=1, kick=.03),
 }
 lerp = lambda a, b, t: a + (b - a) * t
 
 def cage(S):
-    L2, W2, B, R = S['L'] / 2, S['W'] / 2, S['belt'], S['roof']
+    L2, W2, B, R = S['L'] / 2, S['W'] / 2, S['belt'], S['roof']; BK = B + S['kick']
+    bel = lambda z: lerp(B, BK, min(1, max(0, (S['cowl'] - z) / (S['cowl'] - S['deck']))) ** 1.5)
     def plan(z):  # planta: frente y cola redondeados
-        u = abs(z) / L2; return W2 * (1 - (.14 if z > 0 else .1) * max(0, (u - .68) / .32) ** 2.4)
+        u = abs(z) / L2; return W2 * (1 - (.12 if z > 0 else .08) * max(0, (u - .66) / .34) ** 2.6)
     def hood(z):  # altura capó / maletero
-        if z >= S['cowl']: t = (z - S['cowl']) / (L2 - S['cowl']); return lerp(B + .03, S['hoodF'], t ** 1.5)
-        t = (S['deck'] - z) / max(.05, L2 + S['deck']); return lerp(B + .03, S['deckR'], max(0, t))
+        if z >= S['cowl']: t = (z - S['cowl']) / (L2 - S['cowl']); return lerp(B + .035, S['hoodF'], t ** 2)
+        t = (S['deck'] - z) / max(.05, L2 + S['deck']); return lerp(BK + .03, S['deckR'], max(0, t))
     st = []
     def sec(z, top, xr, ybot=None, shoulder=None, kind='h', sx=1.):
-        w = plan(z) * sx; sh = shoulder if shoulder is not None else min(B - .015, top - .035); yb = ybot if ybot is not None else (.27 if S['clad'] else .2)
+        w = plan(z) * sx; sh = shoulder if shoulder is not None else min(bel(z) - .015, top - .035); yb = ybot if ybot is not None else (.27 if S['clad'] else .2)
         ym = lerp(yb, sh, .56)
         P = [(0, yb), (w * .8, yb), (w * .965, yb + .05), (w * .995, lerp(yb, ym, .5)), (w, ym), (w * .985, sh - .06)]
         if kind == 'h': P += [(w * .93, sh + .005), (w * .74, top - .012), (w * .4, top + .012), (0, top + .022)]
-        else: P += [(w * .925, B), (xr, top - .055), (xr * .74, top), (0, top + .02)]
+        else: P += [(w * .925, bel(z)), (xr, top - .05), (xr * .74, top), (0, top + .02)]
         st.append((z, P, kind))
     rise = .1
     # frente
-    sec(L2, S['hoodF'] - .1, 0, ybot=.27 + rise * S['clad'], shoulder=S['hoodF'] - .16, sx=.9)
+    sec(L2, S['hoodF'] - .1, 0, ybot=.27 + rise * S['clad'], shoulder=S['hoodF'] - .16, sx=.93)
     sec(L2 - .07, S['hoodF'] - .005, 0, ybot=.23 + rise * S['clad'], sx=.985)
     sec(L2 - .32, hood(L2 - .32), 0, ybot=.2 + rise * S['clad'])
     for t in (.62, .3): z = lerp(S['cowl'], L2, t); sec(z, hood(z), 0)
@@ -47,11 +48,12 @@ def cage(S):
     sec(S['bp'] - .05, R, xr * 1.01, kind='g')
     if S['cp'] - S['rr'] < .0 or True:
         sec(S['cp'], R - .012, xr * .99, kind='g'); icp = len(st) - 1
-        if S['rr'] < S['cp'] - .1: sec(S['rr'], R - .04, xr * .95, kind='g')
+        if S.get('quarter'): sec(S['cp'] - .09, R - .014, xr * .99, kind='g'); sec(S['rr'] + .3, R - .03, xr * .975, kind='g')
+        if S['rr'] < S['cp'] - .1: sec(S['rr'], R - .05, xr * .95, kind='g')
         elif S['rr'] > S['cp'] + .1:  # sedán: la luneta empieza antes del pilar C
             st.pop(); sec(S['rr'], R - .03, xr * .97, kind='g'); icp = len(st) - 1
     irr = len(st) - 1
-    ide = len(st); sec(S['deck'], B + .045, W2 * .9, kind='c')
+    ide = len(st); sec(S['deck'], BK + .045, W2 * .9, kind='c')
     if S['deck'] > -L2 + .5:
         for t in (.35, .72): z = lerp(S['deck'], -L2, t); sec(z, hood(z), 0)
     sec(-L2 + .1, S['deckR'] + (0 if S['deck'] > -L2 + .5 else .0), 0, ybot=.27 + rise * S['clad'], sx=.99)
@@ -61,7 +63,7 @@ def cage(S):
         row = [bm.verts.new((x, y, z)) for x, y in P]
         if k == 'c':  # base del parabrisas: la fila del techo cae casi al borde del capó
             w = P[4][0]; ys = P[9][1]
-            for j, (x, y) in enumerate([(w * .925, B), (w * .84, ys - .025), (w * .5, ys), (0, ys + .012)]): row[6 + j].co = (x, y, z)
+            for j, (x, y) in enumerate([(w * .925, bel(z)), (w * .84, ys - .025), (w * .5, ys), (0, ys + .012)]): row[6 + j].co = (x, y, z)
         V.append(row)
     n = len(V)
     for i in range(n - 1):
@@ -72,7 +74,8 @@ def cage(S):
             if irr <= i < ide and j >= 7: m = GLASS
             if j == 6 and irf <= i < irr or (j == 6 and i == irf - 1): m = GLASS
             if j == 6 and i == ib: m = PLA
-            if j == 6 and i >= icp and S['rr'] >= S['cp'] - .1: m = BODY
+            if j == 6 and i >= icp and i < ide:
+                m = (PLA if i == icp else GLASS if i == icp + 1 else BODY) if S.get('quarter') else BODY
             f.material_index = m; f.smooth = True
     for row, rv in ((V[0], 0), (V[-1], 1)):
         for a in range(4):
@@ -82,11 +85,11 @@ def cage(S):
         e = bm.edges.get((a, b)); 
         if e: e[cr] = c
     for i in range(n - 1):
-        crease(V[i][6], V[i + 1][6], .45); crease(V[i][2], V[i + 1][2], .5); crease(V[i][4], V[i + 1][4], .25)
-        if ic <= i < ide: crease(V[i][7], V[i + 1][7], .55)
+        crease(V[i][6], V[i + 1][6], .7); crease(V[i][2], V[i + 1][2], .5); crease(V[i][4], V[i + 1][4], .42)
+        if ic <= i < ide: crease(V[i][7], V[i + 1][7], .7)
     for j in range(6, 9):
         for i in (ic, irf, irr, ide): crease(V[i][j], V[i][j + 1], .65)
-    for j in range(9): crease(V[0][j], V[0][j + 1], .15); crease(V[-1][j], V[-1][j + 1], .3)
+    for j in range(9): crease(V[0][j], V[0][j + 1], .5); crease(V[-1][j], V[-1][j + 1], .5)
     g = bmesh.ops.mirror(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], axis='X', merge_dist=1e-4)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
@@ -181,7 +184,7 @@ def build(mk, hi):
         def tl(x0, x1, ya, yb):
             f = rrect(x0, x1, ya, yb, 0, .5, .02); return lambda u, v: (sx * (f(u, v)[0] + (3 - L2) * math.tan(.45)), f(u, v)[1], -3.)
         td = (-sx * math.sin(.45), 0, math.cos(.45))
-        if mk in ('suv', 'hatch', 'pickup'): bx = (W2 * .76, W2 * 1.16, hb - .32, hb - .06)
+        if mk in ('suv', 'hatch', 'pickup'): bx = (W2 * .76, W2 * 1.16, hb - .27, hb - .09)
         else: bx = (W2 * .5, W2 * 1.2, hb - .2, hb - .075)
         patch(tl(*bx), td, 5 * k, 3 * k, RUB, .004)
         patch(tl(lerp(bx[0], bx[1], .05), lerp(bx[0], bx[1], .95), lerp(bx[2], bx[3], .42), lerp(bx[2], bx[3], .93)), td, 5 * k, 2, TAIL, .01)
@@ -206,18 +209,18 @@ def build(mk, hi):
                 if (a[1][0] - a[0][0]).cross(a[3][0] - a[0][0]).dot(a[0][1]) < 0: a = a[::-1]
                 for t3 in ((0, 1, 2), (0, 2, 3)): (tgt or out).tri([tuple(a[x][0]) for x in t3], [tuple(a[x][1]) for x in t3], m)
             prev = cur
-    B = S['belt']; zf = S['cowl'] - .12; zb = S['bp']; ze = max(S['cp'] + (.12 if mk != 'suv' else 0), -wb + .28); n = 9 if hi else 4
-    if mk == 'pickup': ze = S['deck'] + .1
+    B = S['belt']; BK = B + S['kick']; bl = lambda z: lerp(B, BK, min(1, max(0, (S['cowl'] - z) / (S['cowl'] - S['deck']))) ** 1.5); zf = S['cowl'] - .12; zb = S['bp']; ze = max(S['cp'] + (.12 if mk != 'suv' else 0), -wb + .28); n = 9 if hi else 4
+    if mk == 'pickup': ze = S['cp'] + .06
     ys = .33 + .1 * cl
     for sx in (-1, 1):
-        vert = lambda z, top=B - .02: [(lerp(ys, top, i / n), z + .02 * math.sin(i / n * 3.1)) for i in range(n + 1)]
+        vert = lambda z: [(lerp(ys, bl(z) - .02, i / n), z + .02 * math.sin(i / n * 3.1)) for i in range(n + 1)]
         if hi or True:
             line(vert(zf), .009, RUB, sx); line(vert(zb), .009, RUB, sx); line(vert(ze), .009, RUB, sx)
             line([(ys, lerp(zf, ze, i / 6)) for i in range(7)], .009, RUB, sx)
         if S.get('bed'): line(vert(S['deck'] - .06), .012, RUB, sx)
-        line([(B - .005, lerp(zf + .1, S['deck'] + .1, i / 10)) for i in range(11)], .02, CHR if mk != 'pickup' else RUB, sx, .006)
-        for zz in (zb + .16, ze + .16) if mk != 'pickup' else (zb + .16,):
-            p, nn = hit((sx * 3, B - .115, zz), (-sx, 0, 0))
+        line([(bl(lerp(zf + .1, S['deck'] + .1, i / 10)) - .004, lerp(zf + .1, S['deck'] + .1, i / 10)) for i in range(11)], .018, CHR if mk == 'sedan' else RUB, sx, .006)
+        for zz in (zb + .16, ze + .16):
+            p, nn = hit((sx * 3, bl(zz) - .12, zz), (-sx, 0, 0))
             if p: box(out, (p.x + sx * .014, p.y, p.z), (.022, .024, .17), ACC)
         for z in (wb, -wb):  # labio del guardabarros
             line([(.375 + .42 * math.sin(a), z + .42 * math.cos(a)) for a in np.linspace(-.12, math.pi + .12, 25 if hi else 13)], .045, PLA if cl else BODY, sx, .008)
@@ -245,7 +248,10 @@ def build(mk, hi):
             top_line([(sx * .02 + .35 * sx * i / 5 - (.1), S['cowl'] - .1 - .05 * math.sin(i / 5 * 1.4)) for i in range(6)], .016, RUB, .012)
     top_line([(lerp(-W2 * .66, W2 * .66, i / (2 * n)), L2 - .13 - .0 * i) for i in range(2 * n + 1)], .009, RUB)
     if mk == 'suv':
-        for sx in (-1, 1): box(out, (sx * W2 * .7, S['roof'] + .035, -.75), (.035, .03, 2.1), CHR)
+        for sx in (-1, 1): box(out, (sx * W2 * .7, S['roof'] + .012, -.7), (.035, .035, 1.7), CHR)
+    if mk in ('suv', 'hatch'):  # alerón sobre la luneta
+        box(out, (0, S['roof'] - .085, S['rr'] - .05), (W2 * 1.3, .05, .2), BODY)
+    if hi or mk != 'pickup': box(out, (0, S['roof'] + .02, max(S['rr'], S['cp']) + .16), (.035, .06, .16), RUB)
     if mk == 'pickup':  # barra antivuelco
         for sx in (-1, 1): box(out, (sx * (W2 - .24), 1.3, S['deck'] - .28), (.06, .55, .06), RUB)
         box(out, (0, 1.57, S['deck'] - .28), (S['W'] - .42, .06, .06), RUB)

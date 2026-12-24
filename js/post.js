@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · post.js 1.1 (beta 15.3) · OCLUSIÓN DE CONTACTO Y REVELADO DE COLOR
+// STYLE.BOLT: Iquique · post.js 1.2 (beta 15.4) · OCLUSIÓN DE CONTACTO Y REVELADO DE COLOR
 // ContactAO: sombra suave donde los objetos se tocan (pie de muros, bajo autos y personas). Usa la profundidad que el
 // render ya produjo, a media resolución, sin volver a dibujar la escena: por eso también funciona en celular.
 // FilmPass: nitidez, viñeta, curva AgX con contraste de película y paso a sRGB, todo en una sola pasada.
@@ -48,8 +48,8 @@ void main(){vec4 c=texture2D(tC,vUv);float a=texture2D(tA,vUv).r,l=dot(c.rgb,vec
 
 export class FilmPass extends Pass {
   constructor() {
-    super(); this.uniforms = { tDiffuse: { value: null }, vig: { value: .22 }, sat: { value: 1.2 }, con: { value: 1.28 }, exp: { value: 1 }, shp: { value: .18 }, px: { value: new THREE.Vector2() } };
-    this.m = mk(this.uniforms, `varying vec2 vUv;uniform sampler2D tDiffuse;uniform float vig,sat,con,exp,shp;uniform vec2 px;
+    super(); this.uniforms = { tDiffuse: { value: null }, vig: { value: .22 }, sat: { value: 1.2 }, con: { value: 1.28 }, exp: { value: 1 }, blc: { value: 0 }, shp: { value: .18 }, px: { value: new THREE.Vector2() } };
+    this.m = mk(this.uniforms, `varying vec2 vUv;uniform sampler2D tDiffuse;uniform float vig,sat,con,exp,shp,blc;uniform vec2 px;
 vec3 agx(vec3 c){
  const mat3 A=mat3(vec3(.6274,.0691,.0164),vec3(.3293,.9195,.0880),vec3(.0433,.0113,.8956)),B=mat3(vec3(1.6605,-.1246,-.0182),vec3(-.5876,1.1329,-.1006),vec3(-.0728,-.0083,1.1187));
  const mat3 I=mat3(vec3(.856627153315983,.137318972929847,.11189821299995),vec3(.0951212405381588,.761241990602591,.0767994186031903),vec3(.0482516061458583,.101439036467562,.811302368396859));
@@ -62,7 +62,10 @@ void main(){vec4 c=texture2D(tDiffuse,vUv);
  vec3 a=texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb,b=texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb,d=texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb,e=texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb;
  vec3 mn=min(min(a,b),min(min(d,e),c.rgb)),mx=max(max(a,b),max(max(d,e),c.rgb));c.rgb=clamp(c.rgb+(c.rgb-(a+b+d+e)*.25)*shp,mn,mx);
  vec2 q=vUv-.5;c.rgb*=exp*(1.-vig*dot(q,q)*2.2);
- vec3 o=agx(c.rgb);gl_FragColor=vec4(mix(o*12.92,1.055*pow(max(o,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,o)),1.);}`);
+ vec3 o=agx(c.rgb);o=mix(o*12.92,1.055*pow(max(o,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,o));
+ // blancos limpios (beta 15.4): AgX deja el blanco al sol en gris; se estira la parte alta con hombro suave, sin quemar
+ vec3 w=o*1.3;w=1.045*w/pow(1.+w*w*w*w*w,vec3(.2));float l=dot(o,vec3(.2126,.7152,.0722));w=mix(o,w,smoothstep(.12,.6,l)*.75+.25);
+ gl_FragColor=vec4(mix(o,w,blc),1.);}`);
     this.q = new FullScreenQuad(this.m);
   }
   render(r, wb, rb) { this.uniforms.tDiffuse.value = rb.texture; this.uniforms.exp.value = r.toneMappingExposure; r.setRenderTarget(this.renderToScreen ? null : wb); this.q.render(r); }

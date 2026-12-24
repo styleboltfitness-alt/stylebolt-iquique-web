@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · pbr.js 1.6 (beta 15.3: muros de tabla, zinc y bloque; beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 1.7 (beta 15.3: muros de tabla, zinc y bloque; beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
@@ -16,7 +16,7 @@ try {
   P.ok = true;
 } catch (e) { console.warn('pbr: texturas no cargaron', e); }
 
-const DECL = NAMES.map(n => `uniform sampler2D t${KEY[n]}c;uniform sampler2D t${KEY[n]}n;`).join('') + `
+const DECL = NAMES.map(n => `uniform sampler2D t${KEY[n]}c;uniform sampler2D t${KEY[n]}n;`).join('') + `uniform float wT;uniform vec3 wH;
 vec3 pbT(sampler2D t,vec2 uv){vec3 p=texture2D(t,uv).rgb;vec2 xy=p.rg*2.-1.;return vec3(xy,sqrt(max(0.,1.-dot(xy,xy))));}
 float pbL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 vec3 pbView(vec3 nw){return normalize((viewMatrix*vec4(nw,0.)).xyz);}
@@ -43,6 +43,9 @@ const CODE = {
    float gm=.72+.56*sbF(vSP.xz*.11+5.),spot=smoothstep(.55,.75,sbN(vSP.xz*.9))*smoothstep(.5,.8,sbN(vSP.xz*.13+9.));
    vec3 pav=vec3(.33,.315,.29)*clamp(c/${av('V')},.35,1.9)*gm*(1.-.3*spot);
    if(vColor.r>.6)pav*=vec3(1.42,1.3,1.08);
+   // plaza: pastelones de 1,2 m con junta y tono propio por pieza, en vez de una mancha lisa (15.4)
+   if(vColor.r>.66&&vColor.r<.72&&vColor.b<.55){vec2 q=vSP.xz/1.2,f=fract(q);float w=max(fwidth(q.x),fwidth(q.y)),a=1.-smoothstep(.3,.9,w);vec2 e=min(f,1.-f);float j=1.-smoothstep(.008,.022+w,min(e.x,e.y));
+    float tn=sbN(floor(q)*3.7+.5);pav*=1.+a*(.26*(tn-.5));pav*=1.-.42*j*a;vec2 g=abs(fract(vSP.xz/9.6)-.5);pav=mix(pav,pav*vec3(.66,.60,.56),smoothstep(.435,.44,max(g.x,g.y))*(1.-smoothstep(.02,.08,fwidth(vSP.x)/9.6)));}
    #ifdef USE_INSTANCING_COLOR
    vec2 bq=abs(mod(vSP.xz+50.,100.)-50.);float er=smoothstep(38.2,37.4,max(bq.x,bq.y)+.5*sbN(vSP.xz*1.3))*step(vColor.r,.6);
    vec3 ce=mix(texture2D(tZc,vSP.xz/3.1).rgb,texture2D(tZc,vSP.zx/11.+.3).rgb,.4);pav=mix(pav,vec3(.42,.355,.27)*clamp(ce/${av('Z')},.3,1.9)*gm,er);
@@ -63,7 +66,14 @@ const CODE = {
    diffuseColor.rgb=mix(mix(diffuseColor.rgb*.5+sandC*.5,rockC,steep*.85),dirtC,dirt);
    // arena pisada: hoyos suaves de cerca
    float nr=1.-smoothstep(14.,60.,length(vViewPosition));float ho=sbN(vTP.xz*1.7)*.6+sbN(vTP.xz*3.9)*.4;diffuseColor.rgb*=1.-(.16*smoothstep(.55,.3,ho))*nr*(1.-dirt)*(1.-steep);
-   vec3 nt=mix(pbT(tSn,tu),pbT(tZn,vTP.xz/3.4),dirt);nt.xy+=(1.-dirt)*nr*1.1*vec2(sbN(vTP.xz*1.7+vec2(.12,0.))-sbN(vTP.xz*1.7-vec2(.12,0.)),sbN(vTP.xz*1.7+vec2(0.,.12))-sbN(vTP.xz*1.7-vec2(0.,.12)));vec3 nS=normalize(vec3(nt.x,nt.z,nt.y));normal=normalize(mix(normal,pbView(nS),.7*(1.-steep)));}
+   vec3 nt=mix(pbT(tSn,tu),pbT(tZn,vTP.xz/3.4),dirt);nt.xy+=(1.-dirt)*nr*1.1*vec2(sbN(vTP.xz*1.7+vec2(.12,0.))-sbN(vTP.xz*1.7-vec2(.12,0.)),sbN(vTP.xz*1.7+vec2(0.,.12))-sbN(vTP.xz*1.7-vec2(0.,.12)));vec3 nS=normalize(vec3(nt.x,nt.z,nt.y));
+   // orilla (15.4): la ola sube y baja sobre la arena, deja una lámina de agua, un borde de espuma y arena mojada
+   float oy=vTP.y,mo=0.,lam=0.;if(oy<1.1&&oy>-.3){float fa=sbN(vTP.xz*.06)*5.+sbN(vTP.xz*.021+7.)*6.,sw=.16+.15*sin(wT*.62+fa)+.05*(sbN(vTP.xz*.45)-.5)+.03*sin(wT*1.3+fa*1.7);
+    mo=smoothstep(.62,.30,oy+.12*(sbN(vTP.xz*.22)-.5));lam=smoothstep(sw+.012,sw-.02,oy);
+    float en=sbN(vTP.xz*2.6+wT*.12)*.55+sbN(vTP.xz*6.3-wT*.1)*.45,bo=smoothstep(.075,.0,abs(oy-sw+.03))*smoothstep(.25,.55,en),re=lam*smoothstep(.56,.70,en)*.55;
+    diffuseColor.rgb*=1.-.46*mo;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+vec3(.03,.07,.07),lam);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.9),max(bo,re)*.9);
+    float fr=pow(1.-abs(dot(normalize(vViewPosition),pbView(vec3(0.,1.,0.)))),4.);totalEmissiveRadiance+=wH*fr*(lam*.55*(1.-bo)+mo*(1.-lam)*.22);}
+   normal=normalize(mix(normal,pbView(nS),.7*(1.-steep)*(1.-.85*lam)*(1.-.4*mo)));}
   `,
   bld: `
   {vec2 eu=uq/2.4;vec3 ce=texture2D(tEc,eu).rgb;float k=solid;
@@ -107,6 +117,7 @@ function inject(mat, kind) {
   mat.customProgramCacheKey = () => key + '|pbr-' + kind;
   mat.needsUpdate = true;
 }
+U.wT = (window.SB_MAT.seaU || {}).t || { value: 0 }; U.wH = (window.SB_MAT.seaU || {}).hor || { value: new THREE.Color(0) };
 if (P.ok) {
   const M = window.SB_MAT;
   inject(M.road, 'road'); inject(M.slab, 'slab'); inject(M.slab2, 'slab'); inject(M.terrain, 'terrain');

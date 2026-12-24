@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · v2.9 · VEGETACIÓN REALISTA
+// STYLE.BOLT: Iquique · v3.0 (beta 15.4) · VEGETACIÓN REALISTA
 // Reemplaza las palmeras, árboles y arbustos de bloques por follaje con hojas dibujadas (texturas con transparencia):
 // palmeras con tronco anillado y hojas que se curvan, árboles con copa de cientos de hojas y arbustos tupidos.
 // Reutiliza las mismas posiciones (matrices de instancia) de la vegetación vieja, que queda oculta; nada se borra.
@@ -54,9 +54,9 @@ const frondT = tex(256, 1024, (g, w, h) => {
 });
 // corteza anillada de palmera
 const barkT = tex(256, 512, (g, w, h) => {
-  g.fillStyle = '#6e5a44'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#8d7d68'; g.fillRect(0, 0, w, h);
   for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(${rr(60, 120) | 0},${rr(50, 95) | 0},${rr(35, 70) | 0},.25)`; g.fillRect(0, y, w, 2); }
-  for (let y = 0; y < h; y += rr(14, 22)) { g.fillStyle = 'rgba(40,30,22,.55)'; g.fillRect(0, y, w, rr(2, 4)); g.fillStyle = 'rgba(160,140,115,.35)'; g.fillRect(0, y + 4, w, 2); }
+  for (let y = 0; y < h; y += rr(14, 22)) { g.fillStyle = 'rgba(58,46,35,.55)'; g.fillRect(0, y, w, rr(2, 4)); g.fillStyle = 'rgba(190,174,150,.4)'; g.fillRect(0, y + 4, w, 2); }
   for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(30,25,20,${rr(.1, .35)})`; g.fillRect(rr(0, w), rr(0, h), rr(1, 3), rr(4, 12)); }
 });
 barkT.wrapS = barkT.wrapT = THREE.RepeatWrapping;
@@ -87,6 +87,24 @@ function crownGeo(n, rx, ry, rz, cy, size) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
+// 15.4: copa por masas (cada rama lleva su propio bulto de hojas) en vez de una sola bola; mismas tarjetas, misma cantidad
+function treeCrownGeo(n, R, cy, size, nb) {
+  const parts = [], N = []; const bl = [[0, .55, 0, .62]]; for (let k = 0; k < nb; k++) { const a = k / nb * 6.28 + rr(-.35, .35), d = rr(.5, .72); bl.push([Math.cos(a) * d, rr(-.32, .3), Math.sin(a) * d, rr(.42, .58)]); }
+  for (const [x, y, z, r] of bl) { const g = crownGeo(Math.max(4, Math.round(n / bl.length)), r * R, r * R * .72, r * R, 0, size * (.6 + r * .5)); g.translate(x * R, cy + y * R * .75, z * R); parts.push(g);
+    // la normal mezcla el bulto con la copa entera: luz arriba, sombra propia entre masas
+    const p = g.attributes.position, q = g.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(q, i); w.set(p.getX(i), (p.getY(i) - cy) * 1.2, p.getZ(i)).normalize(); v.lerp(w, .4).normalize(); q.setXYZ(i, v.x, v.y, v.z); } }
+  const P = [], M = [], U = [], I = []; for (const g of parts) { const b = P.length / 3; P.push(...g.attributes.position.array); M.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); for (const i of g.index.array) I.push(i + b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+}
+// tronco con ramas que entran en la copa
+function branchTrunkGeo(h, r0, r1) {
+  const P = [], N = [], U = [], I = []; const seg = (a, b, ra, rb, m = 6) => { const d = new THREE.Vector3().subVectors(b, a).normalize(), s = new THREE.Vector3(d.y, -d.x, .01).normalize(), t = new THREE.Vector3().crossVectors(d, s), o = P.length / 3;
+    for (const [c, r, v] of [[a, ra, 0], [b, rb, 1]]) for (let j = 0; j <= m; j++) { const an = j / m * 6.2832, n = s.clone().multiplyScalar(Math.cos(an)).addScaledVector(t, Math.sin(an)); P.push(c.x + n.x * r, c.y + n.y * r, c.z + n.z * r); N.push(n.x, n.y, n.z); U.push(j / m, v); }
+    for (let j = 0; j < m; j++) { const k = o + j; I.push(k, k + 1, k + m + 1, k + 1, k + m + 2, k + m + 1); } };
+  const f = new THREE.Vector3(.06, h * .62, .03); seg(new THREE.Vector3(0, 0, 0), f, r0, r0 * .7, 8); seg(f, new THREE.Vector3(.02, h * 1.12, -.05), r0 * .66, r1 * .6);
+  for (let k = 0; k < 4; k++) { const a = k * 1.57 + .5; seg(f, new THREE.Vector3(Math.cos(a) * 1.15, h * 1.12 + (k % 2) * .3, Math.sin(a) * 1.15), r0 * .42, r1 * .35, 5); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
 const trunkGeo = (h, r0, r1) => new THREE.CylinderGeometry(r1, r0, h, 8).translate(0, h / 2, 0);
 // palmera: tronco curvo (como la vieja: sube 7,6 m y se corre 0,9 m) + hojas en arco
 const PALM_H = 7.6, PALM_X = .9;
@@ -98,9 +116,9 @@ function palmTrunkGeo() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
 function palmCrownGeo() {
-  const P = [], N = [], U = [], I = []; const nf = LOW ? 10 : 16, segs = LOW ? 5 : 8;
+  const P = [], N = [], U = [], I = []; const nf = LOW ? 10 : 20, segs = LOW ? 5 : 8;
   for (let f = 0; f < nf; f++) {
-    const yaw = f / nf * Math.PI * 2 + rr(-.15, .15), up = f % 3 === 0 ? rr(.55, .9) : rr(.05, .45), L = rr(2.9, 3.6), W = rr(1.0, 1.25);
+    const yaw = f / nf * Math.PI * 2 + rr(-.15, .15), up = f % 3 === 0 ? rr(.6, 1.1) : rr(-.1, .5), L = rr(3.1, 4.0), W = rr(1.0, 1.25);
     const dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     let px = PALM_X, py = PALM_H + .05, pz = 0, pitch = up; const b0 = P.length / 3;
     for (let k = 0; k <= segs; k++) { const t = k / segs, w = W * (.25 + .75 * Math.sin(Math.PI * Math.min(1, t * 1.05 + .05))) / 2, fold = .35;
@@ -130,13 +148,13 @@ const greenTint = i => col.setHSL(rr(.2, .3), rr(.15, .35), rr(.62, .82));
 function replacePalms() { const src = SB_FOL.palm; src.visible = false;
   H.palmTrunk = cloneIM(src, palmTrunkGeo(), barkMat); H.palmCrown = cloneIM(src, palmCrownGeo(), frondMat, { colors: i => col.setHSL(rr(.17, .24), rr(.2, .4), rr(.7, .9)) }); H.stats.palmeras = src.count; }
 function replaceTrees() { const src = SB_FOL.tree; src.visible = false;
-  H.treeTrunk = cloneIM(src, trunkGeo(3.4, .3, .16), woodMat); H.treeCrown = cloneIM(src, crownGeo(LOW ? 36 : TOUCH ? 60 : 120, 2.4, 1.8, 2.4, 4.4, TOUCH ? 2.0 : 1.8), leafMatTree, { colors: greenTint }); H.stats.arboles = src.count; }
+  H.treeTrunk = cloneIM(src, branchTrunkGeo(3.4, .26, .16), woodMat); H.treeCrown = cloneIM(src, treeCrownGeo(LOW ? 36 : TOUCH ? 66 : 126, 2.55, 4.5, TOUCH ? 1.75 : 1.5, 5), leafMatTree, { colors: greenTint }); H.stats.arboles = src.count; }
 function replaceShrubs() { const src = SB_FOL.shrub; src.visible = false;
   // los arbustos viejos eran icosaedros de radio 1 centrados en el suelo
   H.shrub = cloneIM(src, crownGeo(LOW ? 22 : 40, 1.0, .75, 1.0, .3, 1.15), leafMatShrub, { colors: i => col.setHSL(rr(.22, .32), rr(.1, .3), rr(.7, .9)) }); H.stats.arbustos = src.count; }
 function replaceStreetTrees() {
   const geo = SB.street.treeGeo; if (!geo) return; const trunkOnly = new THREE.BufferGeometry(); let n = 0;
-  const crown = crownGeo(LOW ? 32 : TOUCH ? 50 : 100, 2.1, 1.7, 2.1, 4.6, TOUCH ? 1.9 : 1.7);
+  const crown = treeCrownGeo(LOW ? 32 : TOUCH ? 56 : 105, 2.25, 4.6, TOUCH ? 1.65 : 1.45, 5);
   // tronco + rejilla: tomamos la geometría vieja sin la copa (la copa eran los vértices blancos)
   const C = geo.attributes.color, keep = []; for (let i = 0; i < geo.attributes.position.count; i += 3) { if (!(C.getX(i) > .9 && C.getY(i) > .9 && C.getZ(i) > .9)) keep.push(i); }
   if (!geo.index) { for (const a of ['position', 'normal', 'color']) { const src = geo.attributes[a], arr = new Float32Array(keep.length * 9); keep.forEach((i, k) => { for (let j = 0; j < 9; j++) arr[k * 9 + j] = src.array[i * 3 + j]; }); trunkOnly.setAttribute(a, new THREE.BufferAttribute(arr, 3)); } }

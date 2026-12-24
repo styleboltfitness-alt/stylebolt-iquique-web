@@ -3,6 +3,14 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.4 (3.5.0-beta.15.4, canal experimental, 24-12-2026): COLOR, AUTOS, MAR Y VEGETACIÓN
+- **Color**: los blancos a pleno sol salen blancos (hombro suave después de AgX en `js/post.js` 1.2); de noche actúa al 30 %.
+- **Autos** (`models/autos.json`, regenerado con `tools/autos_blender.py`): proporciones nuevas, camioneta doble cabina, SUV con pilar trasero y alerón; pintura con laca también en celular.
+- **Orilla** (`js/pbr.js` 1.7): la ola sube y baja por la arena, deja lámina de agua, borde de espuma y arena mojada; espuma en encaje en el mar.
+- **Vegetación** (`js/foliage.js` 3.0): árboles con ramas y copa por masas, palmeras más tupidas; matas de la plaza con hojas y pasto sin briznas negras.
+- **Plaza Prat** con pastelones; se quitó una franja suelta que cruzaba Baquedano (punta sin ancho en los datos de manzanas).
+- **Protagonista**: degradado que se funde con la piel. **Letreros**: 48 nombres inventados en vez de 16.
+
 ## BETA 15.3 (3.5.0-beta.15.3, canal experimental, 24-12-2026): SALTO DE CALIDAD VISUAL
 - **Sol en toda la ciudad** (`js/luz.js`): segundo mapa de sombras de 520 m de lado en celular y 840 m en computador, solo con lo que no se mueve; se redibuja al avanzar o al cambiar el sol.
 - **Aire**: bruma por distancia con el color del sol; atardecer dorado en vez de morado; más contraste entre sol y sombra.

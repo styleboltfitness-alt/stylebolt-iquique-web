@@ -358,7 +358,10 @@ uniform sampler2D headT,hairT;uniform vec4 crop;uniform vec3 lipC,browC,eyeP;uni
   diffuseColor.rgb=mix(diffuseColor.rgb,lipC,smoothstep(.15,.7,hd.r));
   diffuseColor.rgb=mix(diffuseColor.rgb,browC,clamp(hd.g*.95,0.,.85));
   diffuseColor.rgb=mix(diffuseColor.rgb,browC*1.1,clamp(hd.b*beardA,0.,.85));
-  diffuseColor.rgb=mix(diffuseColor.rgb,browC*1.2,clamp(stub,0.,.8));}}
+  // 15.4: degradado de verdad: casi negro donde empieza el pelo largo y piel a la altura de la oreja
+  float hy=smoothstep(eyeP.y-.055,eyeP.y+.05,vObjP.y);float st2=mix(stub*mix(.3,1.36,hy),stub,stubFull);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.5,.2))),clamp(st2,0.,1.)*.6);
+  diffuseColor.rgb=mix(diffuseColor.rgb,browC*1.1,clamp(st2,0.,.95));}}
 {vec3 q=vObjP;float n1=sbn3(q*26.),n2=sbn3(q*90.+7.);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.76);diffuseColor.rgb*=.95+.07*n1+.035*n2;
  vec3 ax=vec3(abs(q.x),q.y,q.z);float rd=smoothstep(.034,.0,length(ax-vec3(.04,eyeP.y-.036,eyeP.z-.012)))*.8
   +smoothstep(.022,.0,length(q-vec3(0.,eyeP.y-.038,eyeP.z+.028)))*.7+smoothstep(.03,.0,length((ax-vec3(.074,eyeP.y-.005,eyeP.z-.11))*vec3(.6,1.,1.)))*.7;
@@ -368,7 +371,7 @@ uniform sampler2D headT,hairT;uniform vec4 crop;uniform vec3 lipC,browC,eyeP;uni
 {vec2 cu=vec2((vUv.x-crop.x)/(crop.z-crop.x),(vUv.y-(1.-crop.w))/(crop.w-crop.y)); if(vUv.x>.6&&cu.x>0.&&cu.x<1.&&cu.y>0.&&cu.y<1.){float l=texture2D(headT,cu).r;roughnessFactor=mix(roughnessFactor,.42,smoothstep(.2,.7,l));}}
 {float tz=smoothstep(.045,.0,abs(vObjP.x))*smoothstep(eyeP.y-.07,eyeP.y-.02,vObjP.y)*step(eyeP.z-.03,vObjP.z);roughnessFactor=mix(roughnessFactor,.36,tz*.7);}`);
   };
-  m.defines = { USE_UV: '' }; m.customProgramCacheKey = () => 'sbskin2' + (hi ? 'h' : 'l'); return m;
+  m.defines = { USE_UV: '' }; m.customProgramCacheKey = () => 'sbskin3' + (hi ? 'h' : 'l'); return m;
 }
 function hairMat(M, L) {
   const ch = L.hair === 'degradado' ? 1 : 0, hr = new THREE.Color(L.hairHex ?? PAL().hairC[L.hairC]);
