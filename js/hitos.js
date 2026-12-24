@@ -1,10 +1,10 @@
-// STYLE.BOLT: Iquique · hitos.js 1.0 (beta 15) · CATEDRAL, ESTACIÓN, CEMENTERIO N.º 1 Y ESTADIO
+// STYLE.BOLT: Iquique · hitos.js 1.1 (beta 15.1) · CATEDRAL, ESTACIÓN, CEMENTERIO N.º 1, ESTADIO Y PALACIO ASTORECA
 // Lugar y planta reales (© OpenStreetMap contributors, ODbL). Volumen y elementos según las fichas del Consejo de Monumentos
 // Nacionales y del estadio. Alturas finas, colores y tumbas son una interpretación: no es un levantamiento.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
 await new Promise(r => { const w = () => SB.street ? r() : setTimeout(w, 250); w(); }); // el terreno ya está armado
 const { THREE } = SB, LOW = SB.TOUCH || SB.Q === 'baja', LM = Object.assign({}, ...(SB.zonas || []).map(q => q.lm || {}));
-export const COL = { cat: { muro: 0xe6d9b8, borde: 0xf5f1e6, cupula: 0x7f959c, techo: 0x8a8f8e, puerta: 0x5a3a25 }, est: { muro: 0xe9dfc6, borde: 0xf6f2e8, techo: 0x8c4a38, puerta: 0x35524a, hierro: 0x2e3a3a }, cem: { muro: 0xe4dccb, borde: 0xf2eee4 }, std: { piel: 0xeef2f4, hormigon: 0xb4b1aa, asiento: 0x5fa8cf } };
+export const COL = { ast: { muro: 0xe3d3a4, borde: 0xf6f2e6, techo: 0x8d8f8c, puerta: 0x54392a, piso: 0x8a6f55 }, cat: { muro: 0xe6d9b8, borde: 0xf5f1e6, cupula: 0x7f959c, techo: 0x8a8f8e, puerta: 0x5a3a25 }, est: { muro: 0xe9dfc6, borde: 0xf6f2e8, techo: 0x8c4a38, puerta: 0x35524a, hierro: 0x2e3a3a }, cem: { muro: 0xe4dccb, borde: 0xf2eee4 }, std: { piel: 0xeef2f4, hormigon: 0xb4b1aa, asiento: 0x5fa8cf } };
 let seed = 90121; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a), pick = a => a[rnd() * a.length | 0];
 const M = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1));
 const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cy = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
@@ -136,4 +136,33 @@ if (LM.estadio) { const c = COL.std, cx = 2012.5, cz = 3131.5, RX = 62, RZ = 100
   SB.platforms.push({ x0: cx - RX - .4, x1: cx + RX + .4, z0: cz - 4, z1: cz + 4, y: Y }, { x0: cx - 4, x1: cx + 4, z0: cz - RZ - .4, z1: cz + RZ + .4, y: Y });
   { const R = []; for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (let i = 0; i < 12; i++) { const y = Y - (i + 1) * .27, r = (dx ? RX : RZ) + .6 + i * .75, x = cx + dx * r, z = cz + dz * r; if (y < SB.groundAt(x, z) + .02) break; const w = dx ? .8 : 8, d = dx ? 8 : .8; SB.platforms.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y }); R.push([bx(w, 3, d), 0xb9b5ab, M(x, y - 1.5, z)]); } if (R.length) put(R, 0, 0, 0); }
   const T = SB.canvasTex(1024, 96, (g, W, H) => { g.clearRect(0, 0, W, H); g.fillStyle = '#2d3a42'; g.font = '700 74px "Barlow Condensed",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ESTADIO TIERRA DE CAMPEONES', W / 2, H / 2 + 4); }), s = new THREE.Mesh(new THREE.PlaneGeometry(26, 2.45), new THREE.MeshStandardMaterial({ map: T, transparent: true, roughness: .6 })); s.position.set(cx - RX * 1.115, Y + 5.6, cz); s.rotation.y = -Math.PI / 2; SB.scene.add(s); out.estadio = [cx, cz]; }
+
+/* ================= PALACIO ASTORECA (fachada a O'Higgins, al sur) =================
+   Dos pisos, tres cuerpos simétricos, porches con balaustres, balcones corridos y cuerpo central con frontón y arco de
+   medio punto sobre la terraza del segundo piso. Planta real (OSM); alturas y colores son interpretación. */
+if (SB.scene) { const c = COL.ast, x = 60.8, z = 466.8, ry = -.0468, W = 38, H1 = 4.7, H2 = 4.4, HT = H1 + H2, P = 2.9, B = .45, L = [], A = (g, k, m, q) => L.push([g, k, m, q]);
+  const gy = Math.max(...[[42, 466], [80, 467], [42, 440], [64, 440], [80, 446]].map(q => SB.groundAt(q[0], q[1]))), y = gy;
+  // cuerpo principal y ala del fondo, con zócalo y cornisas
+  const body = (x0, x1, z0, z1) => { const w = x1 - x0, d = z1 - z0, X = (x0 + x1) / 2, Z = (z0 + z1) / 2; A(bx(w + .3, 2, d + .3), 0xa39a88, M(X, B - 1, Z)); A(bx(w, HT, d), c.muro, M(X, B + HT / 2, Z), 1); for (const [h, o, t] of [[H1, .25, .3], [HT, .5, .35], [HT + .28, .9, .2]]) A(bx(w + o, t, d + o), c.borde, M(X, B + h, Z)); A(bx(w + .3, .75, d + .3), c.borde, M(X, B + HT + .7, Z)); A(bx(w - .3, .1, d - .3), c.techo, M(X, B + HT + 1.06, Z), 2); };
+  body(-W / 2, W / 2, -22.6, -P); body(-W / 2, 3.4, -27.9, -22.5);
+  const at = (m, X, Y, Z) => m.clone().multiply(M(X, Y, Z)), win = (m, ww, h, b) => { A(bx(ww + .42, h + .36, .12), c.borde, at(m, 0, b + h / 2, .03)); A(bx(ww, h, .14), GLASS, at(m, 0, b + h / 2, .05)); A(bx(.07, h, .06), c.borde, at(m, 0, b + h / 2, .13)); A(bx(ww, .07, .06), c.borde, at(m, 0, b + h * .66, .13)); A(bx(ww + .8, .16, .34), c.borde, at(m, 0, b + h + .3, .1)); A(bx(ww + .6, .12, .26), c.borde, at(m, 0, b - .16, .08)); };
+  const door = (m, ww, h) => { A(bx(ww + .5, h + .3, .12), c.borde, at(m, 0, h / 2, .03)); A(bx(ww, h - .75, .16), c.puerta, at(m, 0, (h - .75) / 2, .05)); A(bx(ww, .6, .14), GLASS, at(m, 0, h - .3, .05)); for (const e of [-1, 1]) { A(bx(ww * .34, .8, .05), 0x6d4c38, at(m, e * ww / 4, .75, .14)); A(bx(ww * .34, 1.1, .05), 0x6d4c38, at(m, e * ww / 4, 1.95, .14)); } A(bx(ww + .9, .18, .36), c.borde, at(m, 0, h + .3, .1)); };
+  // baranda de balaustres torneados entre dos puntos de la fachada
+  const rail = (x0, x1, Y, Z) => { const w = x1 - x0, n = Math.max(2, Math.round(w / (LOW ? .42 : .24))); A(bx(w, .1, .2), c.borde, M((x0 + x1) / 2, Y + .98, Z)); A(bx(w, .1, .16), c.borde, M((x0 + x1) / 2, Y + .14, Z)); for (let i = 0; i < n; i++) { const X = x0 + (i + .5) * w / n; if (LOW) A(bx(.09, .78, .09), c.borde, M(X, Y + .55, Z)); else { A(cy(.035, .065, .4, 6), c.borde, M(X, Y + .74, Z)); A(cy(.065, .04, .4, 6), c.borde, M(X, Y + .36, Z)); } } };
+  const col = (X, Y, Z, h, r = .15) => { A(bx(r * 3, .3, r * 3), c.borde, M(X, Y + .15, Z)); A(cy(r * .82, r, h - .55, LOW ? 8 : 12), c.borde, M(X, Y + h / 2, Z)); A(bx(r * 2.9, .16, r * 2.9), c.borde, M(X, Y + h - .2, Z)); A(bx(r * 3.6, .12, r * 3.6), c.borde, M(X, Y + h - .06, Z)); };
+  // porche corrido abajo, balcón corrido arriba
+  A(bx(W, 2, P), 0xa39a88, M(0, B - 1, -P / 2)); A(bx(W, .06, P), c.piso, M(0, B + .02, -P / 2)); A(bx(W + .3, .34, P + .25), c.borde, M(0, B + H1 - .1, -P / 2)); A(bx(W, .05, P), c.piso, M(0, B + H1 + .09, -P / 2));
+  A(bx(W + .5, .3, P + .45), c.borde, M(0, B + HT - .05, -P / 2)); A(bx(W + .7, .12, P + .7), c.techo, M(0, B + HT + .15, -P / 2), 2);
+  const Z = -.22, C = 4.6, xs = [4.6, 7.95, 11.3, 14.65, 18.7]; for (const e of [-1, 1]) { for (let i = 0; i < xs.length; i++) { col(e * xs[i], B, Z, H1 - .2, .17); col(e * xs[i], B + H1, Z, H2 - .2, .14); if (i) { const a = e * xs[i - 1], b = e * xs[i]; for (const Y of [B, B + H1]) rail(Math.min(a, b) + .22, Math.max(a, b) - .22, Y, Z); } }
+    for (const X of [6.3, 9.65, 13, 16.6]) { win(M(e * X, B, -P), 1.35, 2.7, .75); door(M(e * X, B + H1, -P), 1.3, 3); } }
+  // cuerpo central: acceso, arco sobre la terraza y frontón
+  door(M(0, B, -P), 2.3, 3.6); door(M(0, B + H1, -P), 2, 3.2); for (const e of [-1, 1]) { win(M(e * 2.9, B, -P), .9, 2.7, .75); win(M(e * 2.9, B + H1, -P), .9, 2.5, .7); col(e * 1.9, B, Z, H1 - .2, .17); rail(Math.min(e * 2.1, e * 4.4), Math.max(e * 2.1, e * 4.4), B, Z); } rail(-4.35, 4.35, B + H1, Z);
+  { const s = new THREE.Shape(), w = C + .35, h = H2 + 1.1, r = 3.35; s.moveTo(-w, 0); s.lineTo(-r, 0); s.lineTo(-r, h - r - .75); s.absarc(0, h - r - .75, r, Math.PI, 0, true); s.lineTo(r, 0); s.lineTo(w, 0); s.lineTo(w, h); s.lineTo(-w, h); s.lineTo(-w, 0);
+    A(new THREE.ExtrudeGeometry(s, { depth: .34, bevelEnabled: false, curveSegments: LOW ? 10 : 20 }), c.muro, M(0, B + H1, -.36), 1);
+    const k = new THREE.Shape(); k.absarc(0, 0, r + .24, 0, Math.PI, false); k.absarc(0, 0, r, Math.PI, 0, true); A(new THREE.ExtrudeGeometry(k, { depth: .14, bevelEnabled: false, curveSegments: LOW ? 10 : 20 }), c.borde, M(0, B + H1 + h - r - .75, -.06)); A(bx(.5, .7, .3), c.borde, M(0, B + H1 + h - .6, .02));
+    const T = B + H1 + h; A(bx(2 * w + .5, .32, P + .8), c.borde, M(0, T, -P / 2)); A(tri(2 * w + .5, 2.1, .3), c.muro, M(0, T + .12, -.32), 1); for (const e of [-1, 1]) { const l = Math.hypot(w + .25, 2.1); A(bx(l + .2, .24, .6), c.borde, M(e * (w + .25) / 2, T + 1.2, -.16, 0, 0, -e * Math.atan2(2.1, w + .25))); } A(cy(.55, .55, .12, 18), c.borde, M(0, T + .85, 0, 0, Math.PI / 2)); A(cy(.4, .4, .14, 18), GLASS, M(0, T + .85, .02, 0, Math.PI / 2)); A(roof(2 * w, 2, P + 3.2, .25), c.techo, M(0, T + .05, -P - 3), 2); A(bx(2 * w, 1.3, 3.2), c.muro, M(0, T - .55, -P - 1.5), 1); }
+  // escalinata, ventanas de los costados y del fondo
+  for (let i = 0; i < 3; i++) A(bx(4.4 - i * .4, .15, .34), 0xb9b1a1, M(0, B - .4 + i * .15, .82 - i * .32));
+  for (const e of [-1, 1]) for (let k = 0; k < 6; k++) { const m = M(e * W / 2, B, -P - 1.8 - k * 3.2, e * Math.PI / 2); win(m, 1.2, 2.5, .8); win(at(m, 0, H1, 0), 1.2, 2.4, .8); }
+  put(L, x, y, z, ry); out.astoreca = [x, z]; }
 SB.hitos = out;

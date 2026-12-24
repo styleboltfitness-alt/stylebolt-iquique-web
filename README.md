@@ -3,6 +3,9 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.1 (3.5.0-beta.15.1, canal experimental, 24-12-2026)
+- **Palacio Astoreca** (`js/hitos.js`): dos pisos, tres cuerpos simétricos, porches con balaustres, balcones corridos y cuerpo central con frontón y arco. Planta de OpenStreetMap y forma según descripciones publicadas; alturas y colores son interpretación.
+
 ## GTA IQUIQUE ONLINE — EVOLUCIÓN 2026 · BETA 15 (3.5.0-beta.15, canal experimental, 23-12-2026): IQUIQUE RECONOCIBLE
 - **Calles reales**: interior de Playa Brava y centro norte con 183 tramos de calle, 232 manzanas y las huellas de edificios que existen en OpenStreetMap (`scripts/sector_osm.py` → `js/sector_brava.js`, `js/sector_norte.js`). Las casas de relleno son genéricas y sin torres inventadas; el resto de la ciudad no cambió.
 - **Barrios** (`js/barrio.js`): rejas, panderetas, portones y antejardines en unas 1.970 casas, armados solo cerca de la cámara.
