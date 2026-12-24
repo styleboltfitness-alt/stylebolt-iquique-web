@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · street.js 1.5 (beta 13: autos estacionados con sombra y más densidad en celular; beta 12: las carreras despejan los autos estacionados; beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
+// STYLE.BOLT: Iquique · street.js 1.6 (beta 15.2: faroles de fierro en el paseo; beta 13: autos estacionados con sombra y más densidad en celular; beta 12: las carreras despejan los autos estacionados; beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
 // Mobiliario urbano en las veredas (árboles con alcorque, basureros, bolardos, bancas, paraderos con techo),
 // tapas de alcantarilla y sumideros en el asfalto, y autos estacionados junto a la solera.
 // Todo con InstancedMesh (pocas llamadas de dibujo) y colisiones simples para que no se atraviesen.
@@ -61,7 +61,7 @@ for (const b of SB.blocks.values()) {
 
 // ---------- centro histórico real (calles de OpenStreetMap): mobiliario por cada vereda ----------
 const CD = window.SB_CENTRO_DATA, CEN = SB.centro && SB.centro.blocks.length ? SB.centro : null;
-L.lamp = [];
+L.lamp = []; L.farol = [];
 if (CD && CEN) {
   const offP = (P, i, o) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; return [-dz / l * o, dx / l * o, dx / l, dz / l]; };
   const nearOther = (s, x, z) => CD.streets.some(t => t !== s && t.n !== s.n && t.pts.some((p, i) => { if (i === 0) return false; const a = t.pts[i - 1]; const ex = p[0] - a[0], ez = p[1] - a[1], L2 = ex * ex + ez * ez || 1; const u = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / L2)); return Math.hypot(a[0] + ex * u - x, a[1] + ez * u - z) < t.w / 2 + 5.5; }));
@@ -90,7 +90,7 @@ if (CD && CEN) {
     } else {
       // paseos peatonales: faroles ornamentales y bancas a ambos lados
       for (const sd of [-1, 1]) along(P, s.k === 'baq' ? 24 : 20, (x, z, dx, dz) => { const nx = -dz * sd, nz = dx * sd, o = s.k === 'baq' ? 4.6 : s.w / 2 - 1, px = x + nx * o, pz = z + nz * o; if (!free(px, pz, .6)) return; const y = SB.groundAt(px, pz);
-        L.lamp.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3);
+        L.farol.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3); // 1.6: los faroles de fierro del paseo los dibuja plaza.js
         if (rnd() < .45) { const bx = px + dx * 3, bz = pz + dz * 3; if (free(bx, bz, 1)) { L.bench.push([bx, y, bz, 1, Math.atan2(-nx, -nz)]); SB.addColC(bx, bz, 1, 1); } } });
     }
   }
@@ -175,4 +175,4 @@ function clearPath(pts, r = 7) {
   for (const l of Object.values(L.car)) for (const q of l) { if (!q.im || !near.has(Math.floor(q[0] / 12) + ',' + Math.floor(q[2] / 12)) || !pts.some(p => (p[0] - q[0]) ** 2 + (p[1] - q[2]) ** 2 < r * r)) continue; q.m0 = new THREE.Matrix4(); q.im.getMatrixAt(q.i, q.m0); q.im.setMatrixAt(q.i, m0); q.im.instanceMatrix.needsUpdate = true; for (const c of q.cols || []) c.off = true; gone.push(q); }
   return gone.length;
 }
-SB.street = { lamps: L.lamp, clearPath, restore, tiles, treeGeo: TYPES.tree.geo, counts: { arboles: L.tree.length, basureros: L.bin.length, bancas: L.bench.length, paraderos: L.stop.length, tapas: L.man.length, sumideros: L.drain.length, bolardos: L.bol.length, autos: parked } };
+SB.street = { lamps: L.lamp.concat(L.farol), faroles: L.farol, clearPath, restore, tiles, treeGeo: TYPES.tree.geo, counts: { arboles: L.tree.length, basureros: L.bin.length, bancas: L.bench.length, paraderos: L.stop.length, tapas: L.man.length, sumideros: L.drain.length, bolardos: L.bol.length, autos: parked } };
