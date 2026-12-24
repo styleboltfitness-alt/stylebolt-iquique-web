@@ -55,7 +55,7 @@ css.textContent = `
 document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'cineUI';
 ui.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div id="cineT"><b></b><span></span></div>
-<div id="cineM"><img class="logo" alt="STYLE.BOLT Focus Club"><div class="sub">GTA IQUIQUE ONLINE</div><div class="sub2">EVOLUCIÓN 2026 · BETA 15.2</div>
+<div id="cineM"><img class="logo" alt="STYLE.BOLT Focus Club"><div class="sub">GTA IQUIQUE ONLINE</div><div class="sub2">EVOLUCIÓN 2026 · BETA 15.3</div>
 <button data-a="cont" class="main">Continuar</button><button data-a="new">Iniciar partida</button><button data-a="online">Modo online</button><button data-a="cc">Personaje</button><button data-a="opt">Opciones</button><button data-a="code">Código de partida</button><div class="load"></div></div>
 <div id="cineO"></div>`;
 document.body.appendChild(ui);

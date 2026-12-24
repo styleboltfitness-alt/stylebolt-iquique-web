@@ -1,4 +1,4 @@
-// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.5 (beta 14: peatones con rostro, ropa y contextura propias, paso continuo y sombra al pie; beta 13: polera y short con caída de tela, piel menos saturada; beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
+// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.6 (beta 14: peatones con rostro, ropa y contextura propias, paso continuo y sombra al pie; beta 13: polera y short con caída de tela, piel menos saturada; beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
 // Base humana libre MakeHuman (CC0) con esqueleto de 53 huesos (dedos incluidos), piel con rostro (labios, cejas, barba),
 // ojos con iris, pelo, ropa generada sobre el cuerpo y logo STYLE.BOLT. Lo mueve el mismo rig de poses del juego
 // (caminar, correr, combate, sentarse…), así que nada de la jugabilidad cambia: solo se reemplaza lo que se ve.
@@ -311,7 +311,8 @@ function hairExtra(M, style) {
     g.computeVertexNormals(); push(g, y => ss(hc[1] - .2, hc[1] - .05, y));
     const r = new THREE.TorusGeometry(.024, .008, 6, 14); r.rotateX(1.2); r.translate(0, hc[1] + .005, hc[2] - .118); push(r) }
   if (style === 'largo') { const g = new THREE.CylinderGeometry(.1, .125, .4, 30, 12, true, Math.PI * .5 + .5, Math.PI - 1.0); g.translate(0, hc[1] - .13, hc[2] - .01); g.userData.curtain = true; const P = g.attributes.position;
-    for (let v = 0; v < P.count; v++) { const y = P.getY(v), x = P.getX(v), z = P.getZ(v); const wav = .006 * Math.sin(y * 60 + x * 40); P.setX(v, x * (1 + wav)); if (y > hc[1] - .02) P.setZ(v, z + (y - (hc[1] - .02)) * .15) }
+    for (let v = 0; v < P.count; v++) { const y = P.getY(v), x = P.getX(v), z = P.getZ(v); const wav = .006 * Math.sin(y * 60 + x * 40); const t = Math.max(0, (y - (hc[1] - .02)) / .09); // arriba se cierra siguiendo el cráneo; abajo cae en puntas
+      if (t > 0) { const a = Math.min(1, t) * Math.PI / 2, r = Math.cos(a), cz = hc[2] - .01; P.setXYZ(v, x * r, hc[1] - .02 + Math.sin(a) * .112, cz + (z - cz) * r); } else { const k = ss(hc[1] - .33, hc[1] - .1, y); P.setX(v, x * (.8 + .2 * k) * (1 + wav * 3)); P.setZ(v, z + .012 * Math.sin(y * 26) * (1 - k)); } }
     g.computeVertexNormals(); push(g, y => ss(hc[1] - .28, hc[1] - .02, y)) }
   return (M.cloth[key] = parts.length ? parts : null);
 }
@@ -607,7 +608,10 @@ function bakeFrame(R, g) {
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); rest.push(v.x, v.y, v.z); m.applyBoneTransform(i, v); tmp[i * 3] = v.x * s; tmp[i * 3 + 1] = v.y * s; tmp[i * 3 + 2] = v.z * s;
       slot.push(sl === 3 && col && col.getX(i) < .25 ? 4 : sl) }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tmp, 3)); if (IX) tg.setIndex(Array.from(IX)); tg.computeVertexNormals();
-    pos.push(...tmp); nor.push(...tg.attributes.normal.array); const ix = IX || [...Array(P.count).keys()]; for (const k of ix) idx.push(k + base) });
+    // 1.6: los vértices repetidos por la textura comparten normal (sin raya en la espalda) y la ropa va 7 mm por fuera de la piel
+    const nn = tg.attributes.normal.array, W = new Map(); for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 2500) + ',' + Math.round(P.getY(i) * 2500) + ',' + Math.round(P.getZ(i) * 2500), w = W.get(k); if (w) { w[0] += nn[i * 3]; w[1] += nn[i * 3 + 1]; w[2] += nn[i * 3 + 2]; w[3].push(i); } else W.set(k, [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2], [i]]); }
+    const of = sl === 1 ? .009 : sl === 2 ? .006 : 0; for (const [a, b, c, L] of W.values()) { const l = Math.hypot(a, b, c) || 1; for (const i of L) { nn[i * 3] = a / l; nn[i * 3 + 1] = b / l; nn[i * 3 + 2] = c / l; if (of) { tmp[i * 3] += a / l * of; tmp[i * 3 + 1] += b / l * of; tmp[i * 3 + 2] += c / l * of; } } }
+    pos.push(...tmp); nor.push(...nn); const ix = IX || [...Array(P.count).keys()]; for (const k of ix) idx.push(k + base) });
   return { pos: new THREE.Float32BufferAttribute(pos, 3), nor: new THREE.Float32BufferAttribute(nor, 3), slot, idx, rest } }
 let crowdMat = {};
 function crowdMaterial(M) { const key = M.sex; if (crowdMat[key]) return crowdMat[key]; const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, metalness: 0, envMapIntensity: .4 }), E = M.meta.eye, Y = M.y;
@@ -636,17 +640,17 @@ vCC=slot<.5?cSkin:slot<1.5?cTop:slot<2.5?cBot:slot<3.5?(cVar.w<.35?vec3(.045):cV
  }else if(s<1.5){ // ropa de arriba: lisa, listada, bicolor, camisa a cuadros o con estampado
   float z=vVar.z*6.,h=q.y;vec3 k=mix(vec3(.85,.84,.8),vec3(.06,.07,.09),step(.35,dot(c,vec3(.33))));
   if(z<1.)c=mix(c,k,step(.5,fract(h*13.))*.85);
-  else if(z<2.)c=mix(c,k,step(.19,abs(q.x)));
+  else if(z<2.)c=mix(c,k,smoothstep(.168,.172,abs(q.x))*step(uY.y-.2,q.y));
   else if(z<3.){vec2 g=abs(fract(vec2(q.x*11.,h*11.))-.5);c*=.72+.5*step(.28,g.x)*.5+.5*step(.28,g.y)*.5;c=mix(c,k,.5*step(.46,max(g.x,g.y)));if(q.z>0.&&abs(q.x)<.009)c*=.6;}
   else if(z<4.){vec2 g=vec2(q.x/.085,(h-uY.x-.12)/.06);if(q.z>0.&&max(abs(g.x),abs(g.y))<1.){vec2 r=vec2(g.x*1.42,g.y);float ds=vVar.w<.4?smoothstep(.12,.06,abs(length(r)-.72))+step(abs(r.x),.5)*step(abs(r.y),.12):vVar.w<.7?step(.5,fract(r.y*2.+.25))*step(abs(r.x),1.1-.3*abs(r.y)):step(abs(r.y),.2)*step(abs(r.x),1.25);c=mix(c,k*.92,min(ds,1.)*.85);}}
-  c*=.88+.14*sbn3(q*vec3(12.,15.,12.))+.08*sbn3(q*110.);
+  c*=.88+.14*sbn3(q*vec3(12.,15.,12.))+.08*sbn3(q*110.);c*=.8+.2*smoothstep(.0,.16,abs(q.x)-.06+step(.02,q.z)*.2)*1.+.12*smoothstep(uY.x-.1,uY.y,q.y);
  }else if(s<2.5){c*=.86+.16*sbn3(q*vec3(16.,14.,16.))+.09*sbn3(q*150.);c*=1.-.22*smoothstep(.02,.0,abs(abs(q.x)-.1)-.0)*step(.8,vVar.w);}
  else if(s>4.5)c*=.6+.6*sbn3(q*vec3(160.,26.,160.));
  diffuseColor.rgb*=c;}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{float s=vSl.x;vec3 q=vR;if(s>.5&&s<2.5){float w=sbn3(q*vec3(11.,13.,11.)),f=w*.7+.3*sbn3(q*vec3(24.,34.,24.)+3.);normal=sbBump(normal,f,.0045,vViewPosition);}if(!(dot(normal,normal)>.2))normal=vec3(0.,0.,1.);}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
+{float s=vSl.x;vec3 q=vR;if(s>.5&&s<2.5){float w=sbn3(q*vec3(11.,13.,11.)),f=w*.7+.3*sbn3(q*vec3(24.,34.,24.)+3.);/* pliegues que cuelgan en la polera y se juntan en la cintura, la rodilla y el tobillo */float g=s<1.5?sbn3(vec3(q.x*26.+q.y*7.,q.y*5.,q.z*22.)):sbn3(vec3(q.x*15.+q.y*9.,q.y*21.,q.z*15.))*(.55*smoothstep(.2,.0,abs(q.y-.12))+.4*smoothstep(.12,.0,abs(q.y-.5))+.15);normal=sbBump(normal,f+g*1.1,.011,vViewPosition);}if(!(dot(normal,normal)>.2))normal=vec3(0.,0.,1.);}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
 if(!(gl_FragColor.r>=0.&&gl_FragColor.g>=0.&&gl_FragColor.b>=0.&&gl_FragColor.r<200.))gl_FragColor=vec4(diffuseColor.rgb*.5,1.);`);
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 cHairDark(vec3 c){return c*.22;}\nvoid main() {') };
-  m.customProgramCacheKey = () => 'sbcrowd3' + key; return (crowdMat[key] = m) }
+  m.customProgramCacheKey = () => 'sbcrowd5' + key; return (crowdMat[key] = m) }
 const CROWD = { ready: false };
 H.crowd = CROWD;
 function buildCrowd() {

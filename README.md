@@ -3,6 +3,15 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.3 (3.5.0-beta.15.3, canal experimental, 24-12-2026): SALTO DE CALIDAD VISUAL
+- **Sol en toda la ciudad** (`js/luz.js`): segundo mapa de sombras de 520 m de lado en celular y 840 m en computador, solo con lo que no se mueve; se redibuja al avanzar o al cambiar el sol.
+- **Aire**: bruma por distancia con el color del sol; atardecer dorado en vez de morado; más contraste entre sol y sombra.
+- **Fachadas**: ventanas hundidas 16 cm con marco y sombra propia, vidrios que reflejan cielo y perfil de ciudad, muros de tabla, zinc acanalado, bloque o estuco según el edificio.
+- **Personas** (`js/human.js`): sin costura en la espalda ni piel atravesando la ropa, pliegues en la tela, pelo largo con forma de cabeza.
+- **Suelo y noche**: pasto con briznas y manchones secos; fachadas iluminadas por los faroles; las marcas de misión ya no cruzan el cielo.
+- **Nitidez** (`js/post.js` 1.1): el lienzo sale siempre a la resolución de la pantalla (hasta ×3); si el 3D se calcula con menos píxeles, un paso final reconstruye los bordes (adaptación de FSR 1 EASU de AMD, licencia MIT). El ajuste automático ya no baja de ×1,7 en celular (antes ×1,4) y actúa bajo 29 cuadros por segundo (antes 40). Texturas de color completas en celular con calidad media.
+- En calidad baja no hay sombra lejana ni muros con textura.
+
 ## BETA 15.2 (3.5.0-beta.15.2, canal experimental, 24-12-2026): ZONA PILOTO
 - **Paseo Baquedano** (`js/baquedano.js`, `scripts/baquedano.py` → `js/baq_data.js`): 84 casas armadas una por una sobre su planta (63 desde datos abiertos y 21 de relleno, marcadas `e:1`), con corredores, balcones, balaustres, miradores y frontones; numeración real en 30; nombres de museos e instituciones.
 - **Plaza Arturo Prat** (`js/plaza.js`): trazado real de jardines, piletas, árboles, escaños y rieles; Torre del Reloj de 25 m con la hora del juego, Teatro Municipal, Casino Español y Sociedad Protectora de Empleados.

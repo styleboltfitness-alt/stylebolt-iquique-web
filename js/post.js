@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · post.js 1.0 (beta 13) · OCLUSIÓN DE CONTACTO Y REVELADO DE COLOR
+// STYLE.BOLT: Iquique · post.js 1.1 (beta 15.3) · OCLUSIÓN DE CONTACTO Y REVELADO DE COLOR
 // ContactAO: sombra suave donde los objetos se tocan (pie de muros, bajo autos y personas). Usa la profundidad que el
 // render ya produjo, a media resolución, sin volver a dibujar la escena: por eso también funciona en celular.
 // FilmPass: nitidez, viñeta, curva AgX con contraste de película y paso a sRGB, todo en una sola pasada.
@@ -66,4 +66,35 @@ void main(){vec4 c=texture2D(tDiffuse,vUv);
     this.q = new FullScreenQuad(this.m);
   }
   render(r, wb, rb) { this.uniforms.tDiffuse.value = rb.texture; this.uniforms.exp.value = r.toneMappingExposure; r.setRenderTarget(this.renderToScreen ? null : wb); this.q.render(r); }
+}
+
+// 1.1 (beta 15.3) · SALIDA A LA RESOLUCIÓN DE LA PANTALLA
+// El 3D se puede calcular con menos píxeles que los de la pantalla; antes el navegador lo estiraba y se veía pixelado.
+// Este paso reconstruye los bordes siguiendo su dirección (adaptación de FSR 1, EASU, de AMD, licencia MIT) y da nitidez al final.
+export class SalidaPass extends Pass {
+  constructor() {
+    super(); this.uniforms = { tDiffuse: { value: null }, nit: { value: .35 } };
+    this.m = mk(this.uniforms, `varying vec2 vUv;uniform sampler2D tDiffuse;uniform float nit;
+float lu(vec3 c){return c.g+.5*(c.r+c.b);}
+void tap(inout vec3 aC,inout float aW,vec2 off,vec2 dir,vec2 len,float lob,float clp,vec3 c){vec2 v=vec2(dot(off,dir),dot(off,vec2(-dir.y,dir.x)))*len;float d=min(dot(v,v),clp),b=.4*d-1.,a=lob*d-1.;b*=b;a*=a;b=1.5625*b-.5625;float w=b*a;aC+=c*w;aW+=w;}
+void dirL(inout vec2 dir,inout float len,float w,float A,float B,float C,float D,float E){float x=D-B,y=E-A,l=clamp(abs(x)/max(max(abs(D-C),abs(C-B)),1e-4),0.,1.),k=clamp(abs(y)/max(max(abs(E-C),abs(C-A)),1e-4),0.,1.);dir+=vec2(x,y)*w;len+=(l*l+k*k)*w;}
+vec3 T(ivec2 p,ivec2 s){return texelFetch(tDiffuse,clamp(p,ivec2(0),s-1),0).rgb;}
+void main(){ivec2 s=textureSize(tDiffuse,0);vec2 pp=vUv*vec2(s)-.5,fp=floor(pp);pp-=fp;ivec2 q=ivec2(fp);
+ vec3 b=T(q+ivec2(0,-1),s),c=T(q+ivec2(1,-1),s),e=T(q+ivec2(-1,0),s),f=T(q,s),g=T(q+ivec2(1,0),s),h=T(q+ivec2(2,0),s),i=T(q+ivec2(-1,1),s),j=T(q+ivec2(0,1),s),k=T(q+ivec2(1,1),s),l=T(q+ivec2(2,1),s),n=T(q+ivec2(0,2),s),o=T(q+ivec2(1,2),s);
+ float bL=lu(b),cL=lu(c),eL=lu(e),fL=lu(f),gL=lu(g),hL=lu(h),iL=lu(i),jL=lu(j),kL=lu(k),lL=lu(l),nL=lu(n),oL=lu(o);
+ vec2 dir=vec2(0.);float len=0.;
+ dirL(dir,len,(1.-pp.x)*(1.-pp.y),bL,eL,fL,gL,jL);dirL(dir,len,pp.x*(1.-pp.y),cL,fL,gL,hL,kL);dirL(dir,len,(1.-pp.x)*pp.y,fL,iL,jL,kL,nL);dirL(dir,len,pp.x*pp.y,gL,jL,kL,lL,oL);
+ float r=dot(dir,dir);if(r<3e-5)dir=vec2(1.,0.);else dir*=inversesqrt(r);
+ len*=.5;len*=len;float st=1./max(abs(dir.x),abs(dir.y));vec2 l2=vec2(1.+(st-1.)*len,1.-.5*len);float lob=.5-.29*len,clp=1./lob;
+ vec3 aC=vec3(0.);float aW=0.;
+ tap(aC,aW,vec2(0.,-1.)-pp,dir,l2,lob,clp,b);tap(aC,aW,vec2(1.,-1.)-pp,dir,l2,lob,clp,c);tap(aC,aW,vec2(-1.,1.)-pp,dir,l2,lob,clp,i);tap(aC,aW,vec2(0.,1.)-pp,dir,l2,lob,clp,j);
+ tap(aC,aW,-pp,dir,l2,lob,clp,f);tap(aC,aW,vec2(-1.,0.)-pp,dir,l2,lob,clp,e);tap(aC,aW,vec2(1.,1.)-pp,dir,l2,lob,clp,k);tap(aC,aW,vec2(2.,1.)-pp,dir,l2,lob,clp,l);
+ tap(aC,aW,vec2(2.,0.)-pp,dir,l2,lob,clp,h);tap(aC,aW,vec2(1.,0.)-pp,dir,l2,lob,clp,g);tap(aC,aW,vec2(1.,2.)-pp,dir,l2,lob,clp,o);tap(aC,aW,vec2(0.,2.)-pp,dir,l2,lob,clp,n);
+ vec3 mn=min(min(f,g),min(j,k)),mx=max(max(f,g),max(j,k)),x=clamp(aC/aW,mn,mx);
+ // nitidez con tope local: realza sin dejar halos
+ vec3 m=(b+c+e+h+i+l+n+o)*.0625+(f+g+j+k)*.125;x=clamp(x+(x-m)*nit,mn-(mx-mn)*.08,mx+(mx-mn)*.08);
+ gl_FragColor=vec4(clamp(x,0.,1.),1.);}`);
+    this.q = new FullScreenQuad(this.m);
+  }
+  render(r, wb, rb) { this.uniforms.tDiffuse.value = rb.texture; r.setRenderTarget(this.renderToScreen ? null : wb); this.q.render(r); }
 }

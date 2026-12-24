@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · baquedano.js 1.0 (beta 15.2) · CASAS DEL PASEO BAQUEDANO, UNA POR UNA
+// STYLE.BOLT: Iquique · baquedano.js 1.1 (beta 15.3: luz de faroles de noche) · CASAS DEL PASEO BAQUEDANO, UNA POR UNA
 // Planta, frente y numeración reales de cada casa (js/baq_data.js: OpenStreetMap, Google Open Buildings y Microsoft vía Overture Maps).
 // Elementos según la norma de la Zona Típica del Consejo de Monumentos Nacionales: pino oregón, galería con balaustres y pilares,
 // cornisas, sombreadero de azotea, mirador, muros en pasteles suaves y ornamentos blancos. La combinación que lleva cada casa, su
@@ -44,8 +44,8 @@ MATB.onBeforeCompile = s => { s.uniforms.uNight = SB.U.night; s.vertexShader = s
     if(vK>5.5){vec2 t=vLq.xz/.6,i=floor(t),f=abs(fract(t)-.5);float w=max(fwidth(t.x),fwidth(t.y));diffuseColor.rgb*=(mod(i.x+i.y,2.)<.5?.93:1.05)*(.93+.14*rh(i))*(1.-.32*smoothstep(.485-w,.5,max(f.x,f.y))*(1.-smoothstep(.3,.9,w)))*(.86+.24*rn(vLq.xz*.35));}
     else if(vK>4.5){vec2 q=fract(vec2(h,vLq.y)/.34)-.5;float d=abs(length(q)-.36),e=abs(abs(q.x)-abs(q.y));float w=fwidth(h/.34);diffuseColor.rgb*=mix(1.,.35+.75*smoothstep(.12,.05,min(d,e*.7)),1.-smoothstep(.2,.7,w));}}`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(vK>3.5&&vK<4.5)roughnessFactor=.14;')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vK>3.5&&vK<4.5){float h=vLq.x+vLq.z,a=rh(floor(vec2(h/1.9,vLq.y/4.3))+3.);totalEmissiveRadiance+=vec3(1.,.66,.32)*step(.55,a)*smoothstep(.45,.85,uNight)*(.35+.3*rn(vec2(h,vLq.y)*2.));}'); };
-MATB.customProgramCacheKey = () => 'baq2';
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{float fa=.45+.55*pow(.5+.5*cos((vLq.z+vLq.x*.3)*.2618),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.7,.42)*smoothstep(.45,.9,uNight)*.13*fa;}\nif(vK>3.5&&vK<4.5){float h=vLq.x+vLq.z,a=rh(floor(vec2(h/1.9,vLq.y/4.3))+3.);totalEmissiveRadiance+=vec3(1.,.66,.32)*step(.55,a)*smoothstep(.45,.85,uNight)*(.35+.3*rn(vec2(h,vLq.y)*2.));}'); };
+MATB.customProgramCacheKey = () => 'baq3';
 export const MATR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide, envMapIntensity: .5 });
 MATR.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aU;varying vec2 vU;').replace('#include <project_vertex>', '#include <project_vertex>\nvU=aU;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU;').replace('#include <color_fragment>', `#include <color_fragment>

@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · pbr.js 1.5 (beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 1.6 (beta 15.3: muros de tabla, zinc y bloque; beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
@@ -11,8 +11,8 @@ const KEY = { asfalto: 'A', baldosa: 'B', adoquin: 'Q', madera: 'W', arena: 'S',
 const loader = new THREE.TextureLoader(), U = {}, P = { loaded: 0, ok: false };
 const load = (f, srgb) => new Promise((res, rej) => loader.load(f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, SB.renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; P.loaded++; res(t); }, undefined, rej));
 try {
-  const suf = SMALL ? '_s' : '';
-  await Promise.all(NAMES.map(async n => { const [c, nr] = await Promise.all([load(`tex/${n}_c${suf}.webp`, true), n === 'muro' ? null : load(`tex/${n}_n${suf}.webp`, false)]); U['t' + KEY[n] + 'c'] = { value: c }; U['t' + KEY[n] + 'n'] = { value: nr }; }));
+  const suf = SMALL ? '_s' : '', sc = SB.Q === 'baja' ? '_s' : ''; // 1.6: color completo también en celular; el relieve sigue liviano
+  await Promise.all(NAMES.map(async n => { const [c, nr] = await Promise.all([load(`tex/${n}_c${sc}.webp`, true), n === 'muro' ? null : load(`tex/${n}_n${suf}.webp`, false)]); U['t' + KEY[n] + 'c'] = { value: c }; U['t' + KEY[n] + 'n'] = { value: nr }; }));
   P.ok = true;
 } catch (e) { console.warn('pbr: texturas no cargaron', e); }
 
@@ -83,6 +83,14 @@ const CODE = {
     diffuseColor.rgb=mix(diffuseColor.rgb,gc,gz*.92);roughnessFactor=mix(roughnessFactor,.12,gz);metalnessFactor=mix(metalnessFactor,.5,gz);
     if(v>=.7)diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.30,.20,.15),vec3(.42,.45,.46),step(.85,v)),tw*op*step(fq.y,.24)*.8);
     float cor=smoothstep(.0,.6,topd-.2);diffuseColor.rgb*=mix(1.,.86+.14*cor,tw);}
+   // muros distintos según el edificio (15.3): estuco, tabla horizontal, zinc acanalado o bloque pintado, con relieve
+   {float bajo=step(vInfo.y-vInfo.x,11.),mt=fract(sd*17.3)*bajo,q=k*wall,dn=length(vViewPosition),cerca=1.-smoothstep(45.,110.,dn);vec3 up=vec3(0.,1.,0.);
+    if(mt>.62&&mt<.84){float y=uq.y/.19,fy=fract(y),w=fwidth(y),a=1.-smoothstep(.25,.7,w);diffuseColor.rgb*=1.-q*a*.42*(1.-smoothstep(0.,.16,fy));diffuseColor.rgb*=1.+q*.1*(sbN(vec2(floor(y)*3.1,floor(uq.x/2.9)))-.5);normal=normalize(normal+pbView(-up)*.22*q*a*(1.-fy));}
+    else if(mt>=.84){float x=uq.x/.2,w=fwidth(x),a=1.-smoothstep(.2,.6,w),c=cos(x*6.2832);normal=normalize(normal+pbView(tg)*.75*q*a*sin(x*6.2832));diffuseColor.rgb*=1.-q*a*.16*(.5-.5*c);float ox=smoothstep(.55,.85,sbN(vec2(uq.x*.8,uq.y*.25)+sd*7.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.13,.07),q*ox*.45);roughnessFactor=mix(roughnessFactor,.5,q*(1.-ox));}
+    else if(mt>.46){vec2 b=vec2(uq.x/.4,uq.y/.2);b.x+=.5*mod(floor(b.y),2.);vec2 fb=fract(b);float w=max(fwidth(b.x),fwidth(b.y)),a=1.-smoothstep(.25,.8,w);float j=1.-smoothstep(.03,.09,min(min(fb.x,1.-fb.x)*2.,min(fb.y,1.-fb.y)));diffuseColor.rgb*=1.-q*a*.24*j;diffuseColor.rgb*=1.+q*a*.1*(sbN(floor(b)*1.7)-.5);}
+    // cinta entre pisos y remate superior: canto iluminado arriba y sombra debajo
+    float ci=smoothstep(.05,.03,abs(fq.y-.045))*upper*wall*(1.-win)*cerca;normal=normalize(normal+pbView(up)*.5*ci*step(.045,fq.y));diffuseColor.rgb*=1.-.35*wall*upper*(1.-win)*smoothstep(.05,.0,1.-fq.y);
+    diffuseColor.rgb*=1.-.4*k*smoothstep(.95,.55,topd)*step(.55,topd);}
    // de lejos la grilla de ventanas se funde con el muro en vez de titilar
    float fw=smoothstep(.12,.42,fwidth(uq.y)/3.3)*win;diffuseColor.rgb=mix(diffuseColor.rgb,bc0*.42,fw*.6);}
   `,
