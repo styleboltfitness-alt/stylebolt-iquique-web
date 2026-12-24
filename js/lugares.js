@@ -99,7 +99,7 @@ function zoom(k, px, py) { an++; const s0 = V.s; V.s *= k; lim(); const r = 1 / 
 
 /* ---------- dibujo ---------- */
 const bbox = p => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of p) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); } return [a, b, c, d]; };
-const BL = CD.blocks.map(b => [b.p, bbox(b.p), b.t]), BD = CD.bld.map(b => [b.p, bbox(b.p)]), GR = (CD.green || []).map(b => [b.p, bbox(b.p), b.t]), LMK = (CD.zonas || []).flatMap(q => Object.entries(q.lm || {}).map(([k, p]) => [p, bbox(p), k]));
+const BL = CD.blocks.map(b => [b.p, bbox(b.p), b.t]), BD = [...CD.bld.filter(b => !b.x).map(b => b.p), ...(window.SB_BAQ ? [...SB_BAQ.casas.map(h => h.p), SB_BAQ.teatro, SB_BAQ.casino, SB_BAQ.protectora] : [])].map(p => [p, bbox(p)]), GR = (CD.green || []).map(b => [b.p, bbox(b.p), b.t]), LMK = (CD.zonas || []).flatMap(q => Object.entries(q.lm || {}).map(([k, p]) => [p, bbox(p), k]));
 let RD = null; const lens = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 function draw() {
   if (!SB.mapOpen) return; const f = dpr(), W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * f) || cv.height !== Math.round(H * f)) { cv.width = Math.round(W * f); cv.height = Math.round(H * f); }
