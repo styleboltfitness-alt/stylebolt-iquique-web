@@ -99,20 +99,25 @@ if (SB.Q === 'media' || SB.TOUCH) MAT.glass.visible = false; // celular: baranda
 
 // ---------- letreros: atlas de nombres genéricos ----------
 const NAMES = ['Panadería La Tirana', 'Ferretería Norte Grande', 'Botillería El Morro', 'Minimarket Los Héroes', 'Peluquería Brava', 'Óptica Tarapacá', 'Sushi Cavancha', 'Empanadas Doña Rosa',
-  'Bazar El Pampino', 'Ciber Café Puerto', 'Zapatería Dragón', 'Librería del Centro', 'Café Camanchaca', 'Botica del Puerto', 'Pollos El Salitre', 'Heladería Costanera'];
+  'Bazar El Pampino', 'Ciber Café Puerto', 'Zapatería Dragón', 'Librería del Centro', 'Café Camanchaca', 'Botica del Puerto', 'Pollos El Salitre', 'Heladería Costanera',
+  // 15.4: 48 nombres inventados en vez de 16, para que no se repita el mismo letrero en la cuadra
+  'Relojería El Minuto', 'Cordonería Pampa', 'Carnicería Don Lucho', 'Verdulería Pica', 'Fotocopias Sur', 'Cerrajería La Llave', 'Lavandería Espuma', 'Mueblería Pino Oregón',
+  'Repuestos El Pistón', 'Vidriería Norte', 'Florería Camila', 'Dulces de Matilla', 'Jugos Mango y Guayaba', 'Marisquería La Caleta', 'Picá del Muelle', 'Pastelería Chumbeque',
+  'Librería Oficina 12', 'Juguetería Trompo', 'Telas La Rueca', 'Bicicletas Dunas', 'Tienda de Surf Ola', 'Celulares Señal', 'Tostaduría Altiplano', 'Barbería Navaja',
+  'Costuras Marta', 'Pinturas Arcoíris', 'Eléctrica Voltio', 'Disquería Vinilo', 'Té y Hierbas Colchane', 'Sandwichería Ñato', 'Maletas El Viaje', 'Artesanía Isluga'];
 const SCOL = [['#101418', '#f4efe2'], ['#7a1410', '#fff2d8'], ['#0d4b52', '#eafcff'], ['#f2c230', '#1a1a1a'], ['#1f3b8a', '#ffffff'], ['#efe9dc', '#1b2a36'], ['#2e5d2a', '#f6f6e8'], ['#c4561a', '#fff7ea']];
-const AW = 1024, AH = 1024, CW = 512, CHh = 128; // 2 columnas × 8 filas
+const FIL = NAMES.length / 2, AW = 1024, AH = 2048, CW = 512, CHh = AH / FIL; // 2 columnas × 24 filas
 const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; const cx = cv.getContext('2d');
 NAMES.forEach((n, i) => {
-  const x = (i % 2) * CW, y = Math.floor(i / 2) * CHh, [bg, fg] = SCOL[i % SCOL.length];
-  cx.fillStyle = bg; cx.fillRect(x, y, CW, CHh); cx.strokeStyle = fg; cx.globalAlpha = .5; cx.lineWidth = 4; cx.strokeRect(x + 8, y + 8, CW - 16, CHh - 16); cx.globalAlpha = 1;
-  cx.fillStyle = fg; let fs = 58; cx.font = `700 ${fs}px system-ui,Arial`; while (cx.measureText(n).width > CW - 50 && fs > 20) { fs -= 2; cx.font = `700 ${fs}px system-ui,Arial`; }
+  const x = (i % 2) * CW, y = Math.floor(i / 2) * CHh, [bg, fg] = SCOL[(i + (i >> 3)) % SCOL.length];
+  cx.fillStyle = bg; cx.fillRect(x, y, CW, CHh); cx.strokeStyle = fg; cx.globalAlpha = .5; cx.lineWidth = 4; cx.strokeRect(x + 6, y + 6, CW - 12, CHh - 12); cx.globalAlpha = 1;
+  cx.fillStyle = fg; let fs = 50; cx.font = `700 ${fs}px system-ui,Arial`; while (cx.measureText(n).width > CW - 50 && fs > 20) { fs -= 2; cx.font = `700 ${fs}px system-ui,Arial`; }
   cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(n, x + CW / 2, y + CHh / 2 + 2);
 });
 const signTex = new THREE.CanvasTexture(cv); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = Math.min(8, SB.renderer.capabilities.getMaxAnisotropy()); signTex.generateMipmaps = true;
 const MSIGN = STD(0xffffff, .45, 0, { map: signTex, emissiveMap: signTex, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0 });
 function signFace(i) { // cara frontal del letrero con su celda del atlas
-  const g = new THREE.PlaneGeometry(3.6, .6), u0 = (i % 2) * .5, v1 = 1 - Math.floor(i / 2) / 8, v0 = v1 - 1 / 8, uv = g.attributes.uv;
+  const g = new THREE.PlaneGeometry(3.6, .6), u0 = (i % 2) * .5, v1 = 1 - Math.floor(i / 2) / FIL, v0 = v1 - 1 / FIL, uv = g.attributes.uv;
   uv.setXY(0, u0, v1); uv.setXY(1, u0 + .5, v1); uv.setXY(2, u0, v0); uv.setXY(3, u0 + .5, v0); return g;
 }
 

@@ -1,4 +1,4 @@
-// STYLEBOLT: IQUIQUE · Ciudad viva v1.7
+// STYLEBOLT: IQUIQUE · Ciudad viva · city.js 1.9 (beta 15.2: palomas con cuerpo redondeado y alas plegadas; beta 12: puntos de vereda en grilla)
 // Reloj y clima en pantalla (camanchaca, viento con arena, llovizna rara), animales (perros, gatos, palomas, gaviotas, pelícanos)
 // y peatones que esperan el semáforo y cruzan por los pasos de cebra del centro.
 const ready = () => new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -68,11 +68,17 @@ const box = (w, h, d, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new 
 
 /* ---------------- puntos de vereda cerca del jugador ---------------- */
 const streets = SB.mapRoads.filter(r => r.kind === 'street');
+// puntos de vereda de toda la ciudad en una grilla de 40 m: buscar uno cerca no depende de la suerte
+let swG = null;
+function swGrid() {
+  swG = new Map();
+  for (const r of streets) for (let i = 0; i + 1 < r.pts.length; i++) { const a = r.pts[i], b = r.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, o = r.w ? r.w / 2 + 1.7 : 8.6;
+    for (let d = 5; d < L; d += 9) for (const s of [-1, 1]) { const x = a[0] + dx * d - dz * o * s, z = a[1] + dz * d + dx * o * s, k = Math.floor(x / 40) + ',' + Math.floor(z / 40); (swG.get(k) || swG.set(k, []).get(k)).push([x, z, dx, dz]); } }
+}
 function sidewalkPoint(px, pz, rmin, rmax) {
-  for (let k = 0; k < 30; k++) { const r = streets[Math.floor(Math.random() * streets.length)]; const i = Math.floor(Math.random() * (r.pts.length - 1)); const a = r.pts[i], b = r.pts[i + 1];
-    const t = Math.random(), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; const d = Math.hypot(x - px, z - pz); if (d < rmin || d > rmax) continue;
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, s = Math.random() < .5 ? -1 : 1;
-    return { x: x + nx * 8.6 * s, z: z + nz * 8.6 * s, dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L }; }
+  if (!swG) swGrid(); const c = [], R = Math.ceil(rmax / 40), i0 = Math.floor(px / 40), j0 = Math.floor(pz / 40);
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (const q of swG.get((i0 + i) + ',' + (j0 + j)) || []) { const d = Math.hypot(q[0] - px, q[1] - pz); if (d >= rmin && d <= rmax) c.push(q); }
+  for (let k = 0; k < 12 && c.length; k++) { const q = c.splice(Math.floor(Math.random() * c.length), 1)[0]; if (SB.collide({ x: q[0], z: q[1] }, .6) || SB.groundAt(q[0], q[1]) < .3) continue; return { x: q[0], z: q[1], dx: q[2], dz: q[3] }; }
   return null;
 }
 
@@ -140,13 +146,14 @@ function updCats(dt, t, px, pz) {
 
 /* ---------------- aves (instanciadas): palomas en Plaza Prat, gaviotas y pelícanos en la costa ---------------- */
 function birdMeshes(n, bodyC, wingC, size) {
-  const bg = new THREE.BoxGeometry(.18 * size, .14 * size, .42 * size); bg.translate(0, 0, 0);
-  const hg = new THREE.BoxGeometry(.1 * size, .1 * size, .12 * size); hg.translate(0, .07 * size, .24 * size);
-  const body = new THREE.InstancedMesh(mergeG([bg, hg]), mat(bodyC), n);
+  const bg = new THREE.SphereGeometry(.5, 7, 5); bg.scale(.19 * size, .17 * size, .36 * size);
+  const hg = new THREE.SphereGeometry(.5, 6, 4); hg.scale(.1 * size, .11 * size, .12 * size); hg.translate(0, .11 * size, .17 * size);
+  const tg = new THREE.BoxGeometry(.1 * size, .02 * size, .16 * size); tg.translate(0, .01 * size, -.22 * size);
+  const body = new THREE.InstancedMesh(mergeG([bg, hg, tg]), mat(bodyC), n);
   const wg = new THREE.BoxGeometry(.5 * size, .02 * size, .22 * size); wg.translate(.25 * size, 0, 0);
   const wl = new THREE.InstancedMesh(wg, mat(wingC), n), wr = new THREE.InstancedMesh(wg, mat(wingC), n);
   for (const m of [body, wl, wr]) { m.frustumCulled = false; scene.add(m); }
-  return { body, wl, wr, n };
+  return { body, wl, wr, n, size };
 }
 function mergeG(gs) { // fusión simple de BoxGeometry (no indexadas)
   const parts = gs.map(g => g.index ? g.toNonIndexed() : g); let n = 0; for (const g of parts) n += g.attributes.position.count;
@@ -156,13 +163,15 @@ function mergeG(gs) { // fusión simple de BoxGeometry (no indexadas)
 const o3 = new THREE.Object3D(), mW = new THREE.Matrix4(), mB = new THREE.Matrix4(), mR = new THREE.Matrix4();
 function setBird(B, i, x, y, z, h, flap, pitch = 0) {
   o3.position.set(x, y, z); o3.rotation.set(pitch, h, 0, 'YXZ'); o3.scale.set(1, 1, 1); o3.updateMatrix(); B.body.setMatrixAt(i, o3.matrix); mB.copy(o3.matrix);
+  if (flap > 1.3) { // posada: alas plegadas contra el cuerpo
+    for (const [m, s] of [[B.wr, 1], [B.wl, -1]]) { mR.makeRotationZ(-1.25 * s); mR.scale(o3.scale.set(.24 * s, 1.4, 1.05)); mR.setPosition(s * .075 * B.size, .045 * B.size, -.03 * B.size); mW.multiplyMatrices(mB, mR); m.setMatrixAt(i, mW); } return; }
   mR.makeRotationZ(flap); mW.multiplyMatrices(mB, mR); B.wr.setMatrixAt(i, mW);
   mR.makeRotationZ(Math.PI - flap); mW.multiplyMatrices(mB, mR); B.wl.setMatrixAt(i, mW);
 }
 const upd = B => { B.body.instanceMatrix.needsUpdate = B.wl.instanceMatrix.needsUpdate = B.wr.instanceMatrix.needsUpdate = true; };
 const vis = (B, v) => { B.body.visible = B.wl.visible = B.wr.visible = v; };
 // palomas
-const PIG = birdMeshes(LOW ? 14 : 26, 0x7d8189, 0x5d6169, 1.3); const pig = [];
+const PIG = birdMeshes(LOW ? 14 : 26, 0x7d8189, 0x5d6169, .95); const pig = [];
 for (let i = 0; i < PIG.n; i++) { const a = rr(0, 6.28), r = rr(6, 34); pig.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0, h: rr(0, 6.28), st: 'ground', t: rr(0, 3), ph: rr(0, 6), tx: 0, tz: 0 }); }
 function updPigeons(dt, t, px, pz, running) {
   const near = Math.hypot(px, pz) < 260; vis(PIG, near); if (!near) return;
@@ -229,4 +238,4 @@ SB.HOOKS.world.push((dt, t, px, pz) => {
   hudT -= dt; if (hudT < 0) { hudT = .5; const h = SB.clock, hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
     clk.innerHTML = `<b>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b>${WNAME[W.cur]}${SB.CLK.mode ? ' · fija' : ''}`; }
 });
-SB.city = { W, dogs, cats, pig, cross, setWeather(w) { W.cur = w; W.left = 3; }, scare };
+SB.city = { W, buildDog, sidewalkPoint, dogs, cats, pig, cross, setWeather(w) { W.cur = w; W.left = 3; }, scare };

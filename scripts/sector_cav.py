@@ -48,6 +48,18 @@ for i,(t,nd) in W.items():
   elif t.get('landuse')=='grass' or t.get('leisure') in('park','garden','pitch','swimming_pool'):
     kind='pool' if t.get('leisure')=='swimming_pool' else 'pitch' if t.get('leisure')=='pitch' else 'grass'
     green.append({'t':kind,'p':[list(q) for q in pts[:-1]]})
+# Pisos de torres sin dato en OSM. La cámara de una foto del usuario se ubicó cruzando 4 edificios del plano (error 2 px de 2000);
+# con esa posición, el borde superior de cada torre da su altura. id de OSM -> pisos, color aproximado de la fachada
+ALT={'620165438':(13,0xcdb67e),'620165449':(25,0x8fa5aa),'788593097':(24,0xd8d3c8),'620165454':(25,0xd8d3c8),'620165450':(29,0xbfc9cd),'1388079795':(18,0x8d8a82),
+ '620165423':(19,0xe2dfd8),'620165426':(14,0xd5d0c6),'620165428':(19,0xb9a48c),'620165445':(21,0xdcd9d2),'620165447':(17,0xcfc09a),'620165435':(14,0x7c5a4a),
+ '620165441':(3,0xe4e2dc),'620165442':(3,0xdcd8cf)}
+def alturas(bld,W,N):   # las dos torres cilíndricas quedan en la punta, fuera del borde suavizado del juego: se agregan igual
+  for i,(f,c) in ALT.items():
+    p=[[round(N[k][0],1),round(N[k][1],1)] for k in W[i][1] if k in N][:-1];mx,mz=sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p)
+    b=next((b for b in bld if abs(sum(q[0] for q in b['p'])/len(b['p'])-mx)<3 and abs(sum(q[1] for q in b['p'])/len(b['p'])-mz)<3),None)
+    if not b:b={'p':p};bld.append(b)
+    b.update(f=f,s='mod',c=c)
+alturas(bld,W,N)
 # lotes por frente de calle donde OSM no tiene huellas (casas y edificios bajos del barrio Cavancha)
 import random
 from shapely.ops import unary_union

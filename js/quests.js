@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · v2.1 · MISIONES
+// STYLE.BOLT: Iquique · quests.js 2.2 (beta 12: pestañas e historia de 11 capítulos) · MISIONES
 // Historia principal (7 capítulos), misiones secundarias de personajes (NPC con "!"), encargos al teléfono,
 // lugares por descubrir, niveles con XP y desbloqueos. Todo se guarda en stats.q (save.js).
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -46,7 +46,7 @@ body.touch #qTrack{bottom:auto;top:max(96px,env(safe-area-inset-top));max-width:
 #qBtn{position:absolute;right:calc(max(20px,env(safe-area-inset-right)) + 84px);top:max(160px,env(safe-area-inset-top));font:700 15px "Barlow Condensed",sans-serif;background:rgba(10,10,12,.7);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:6px 12px;min-height:36px;cursor:pointer;pointer-events:auto;z-index:6}
 body.touch #qBtn{top:max(10px,env(safe-area-inset-top));right:236px;padding:4px 10px;min-height:34px}
 #qBtn.new::after{content:'!';display:inline-block;margin-left:5px;background:#c86bff;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-size:12px}
-#qP{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,94vw);max-height:88vh;overflow:auto;background:rgba(12,12,14,.96);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;padding:14px 18px;font:500 16px/1.3 "Barlow Condensed",sans-serif;z-index:50;display:none}
+#qP{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,94vw);max-height:88vh;overflow:auto;background:rgba(12,12,14,.96);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;padding:14px 18px;font:500 16px/1.3 "Barlow Condensed",sans-serif;z-index:50;display:none}
 #qP h2{margin:0 0 4px;font:400 28px Anton,Impact,sans-serif}
 #qP h3{margin:12px 0 4px;font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#bbb}
 #qP .it{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -115,7 +115,7 @@ SB.HOOKS.world.push(dt => {
 
 /* ======================= HISTORIA ======================= */
 const dragonPOI = () => SB.POIS.find(p => p.n === 'Cerro Dragón');
-const STORY = [
+const STORY = [ // 7 capítulos originales + 4 de la beta 12
   { t: 'Bienvenido a Iquique', d: 'Llega al Style.Bolt Focus Club, frente a Playa Brava', at: () => [SB.GYM.x, SB.GYM.z], chk: { near: () => [SB.GYM.x, SB.GYM.z, 45] }, money: 300, xp: 100 },
   { t: 'Primer entrenamiento', d: 'Entrena en una máquina o pégale al saco del dojo', at: () => [SB.GYM.x, SB.GYM.z], chk: { ev: ['gym', 'bag'] }, money: 300, xp: 120 },
   { t: 'El sensei', d: 'Gana un sparring en el dojo STYLE.BOLT', at: () => [SB.dojo.cx, SB.dojo.cz], chk: { ev: ['spar'], ok: v => v === true }, money: 500, xp: 180 },
@@ -123,6 +123,11 @@ const STORY = [
   { t: 'Rivales en la costanera', d: 'Gana una pelea callejera contra Los Cóndor Negro', at: null, chk: { ev: ['street'] }, money: 700, xp: 250 },
   { t: 'Torneo STYLE.BOLT', d: 'Gana una pelea del torneo (habla con el sensei)', at: () => [SB.dojo.cx, SB.dojo.cz], chk: { ev: ['tround'], ok: v => v === true }, money: 1000, xp: 350 },
   { t: 'Leyenda del Norte', d: 'Sube a la cima del Cerro Dragón y mira Iquique entero', at: () => { const p = dragonPOI(); return p ? [p.x, p.z] : null; }, chk: { near: () => { const p = dragonPOI(); return p ? [p.x, p.z, 140] : null; } }, money: 2000, xp: 500 },
+  // beta 12: la historia continúa con las actividades nuevas
+  { t: 'La ola de Cavancha', d: 'Corre una ola completa en bodyboard (tabla roja en la arena de Cavancha)', at: () => SB.surf && [SB.surf.spots[0].x, SB.surf.spots[0].z], chk: { ev: ['surf'], ok: v => v >= 300 }, money: 600, xp: 250 },
+  { t: 'Postales para el club', d: 'Saca 3 postales con la cámara (tecla B o MISIONES > Postales)', at: null, chk: { ev: ['postal'], ok: v => v >= 3 }, money: 800, xp: 250 },
+  { t: 'Motor y corazón', d: 'Gana una medalla en cualquier carrera urbana', at: null, chk: { ev: ['race'], ok: v => v >= 1 }, money: 1200, xp: 400 },
+  { t: 'Memoria del norte', d: 'Encuentra 3 Memorias del Salitre (aparecen con camanchaca o de madrugada)', at: null, chk: { ev: ['memoria'], ok: v => v >= 3 }, money: 1500, xp: 500 },
 ];
 function storyStep() { return STORY[Q().story] || null; }
 function storyAdvance() {
@@ -209,7 +214,11 @@ SB.HOOKS.world.push(dt => { if (!SB.started) return; offerT -= dt; if (offerT > 
 /* ======================= PANEL DE MISIONES ======================= */
 let open = false;
 function openPanel(v) { open = v ?? !open; panel.style.display = open ? 'block' : 'none'; if (open) { qBtn.classList.remove('new'); draw(); try { document.exitPointerLock && document.exitPointerLock(); } catch (_) {} } }
+let tab = 'mis';
 function draw() {
+  const tabs = SB.HOOKS.qtabs || [], T = tabs.find(t => t.id === tab);
+  const bar = tabs.length ? `<div id="qTabs"><button data-tab="mis" class="${T ? '' : 'on'}">Misiones</button>` + tabs.map(t => `<button data-tab="${t.id}" class="${t === T ? 'on' : ''}">${esc(t.label)}</button>`).join('') + '<button data-a="close">✕</button></div>' : '';
+  if (T) { panel.innerHTML = bar + T.html(); return; }
   const q = Q(), lv = lvlOf(xp()), s = storyStep();
   let h = `<h2>MISIONES</h2><div>Nivel ${lv} · ${xp().toLocaleString('es-CL')} XP${LV[lv] ? ' · faltan ' + (LV[lv] - xp()).toLocaleString('es-CL') + ' para el nivel ' + (lv + 1) : ''}</div>`;
   if (A) h += `<h3>En curso</h3><div class="it"><span>${esc(A.title)}<small>${esc(A.giver || '')}</small></span><button data-a="abort">Abandonar</button></div>`;
@@ -219,9 +228,11 @@ function draw() {
   h += `<h3>Lugares descubiertos ${q.found.length}/${PLACES.length}</h3><div class="it"><small>${PLACES.map(n => q.found.includes(n) ? '<span class="ok">' + esc(n) + '</span>' : '<span class="lk">???</span>').join(' · ')}</small></div>`;
   h += `<h3>Desbloqueos por nivel</h3>` + Object.entries(UNLOCK).map(([l, u]) => `<div class="it"><span class="${q.unl.includes(+l) ? 'ok' : 'lk'}">Nivel ${l}: ${esc(u[0])}<small>${esc(u[1])}</small></span></div>`).join('');
   h += `<div style="margin-top:10px"><button data-a="close">Cerrar</button></div>`;
-  panel.innerHTML = h;
+  panel.innerHTML = bar + h;
 }
 panel.addEventListener('click', e => {
+  const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; draw(); panel.scrollTop = 0; return; }
+  const cu = e.target.closest('[data-do]'); if (cu) { const T = (SB.HOOKS.qtabs || []).find(t => t.id === tab); if (T) { T.act(cu.dataset.do, cu.dataset.v, cu); if (open) draw(); } return; }
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
   if (a === 'close') openPanel(false);
   else if (a === 'abort') { abort(false, 'Abandonaste la misión'); draw(); }
@@ -237,5 +248,4 @@ addEventListener('sb-restored', () => { const q = Q(); for (const l of q.unl) ap
 if (SB.restored) { const q = Q(); for (const l of q.unl) applyUnlock(l); levelCheck(); drawStory(); }
 setInterval(() => { drawLv(); if (!A) drawStory(); }, 2000);
 drawLv();
-SB.quests = { STORY, GIVERS, givers, begin, abort, get active() { return A; }, offers, makeOffer, Q, openPanel, lvlOf, LV, storyAdvance, levelCheck };
-{ const help = $('help'); if (help) help.insertAdjacentHTML('beforeend', '<br><b>O</b> misiones · <b>P</b> multijugador · <b>Y</b> frases'); }
+SB.quests = { STORY, GIVERS, givers, begin, abort, get active() { return A; }, offers, makeOffer, Q, reward, draw, openPanel, openTab(t) { tab = t; openPanel(true); }, lvlOf, LV, storyAdvance, levelCheck };

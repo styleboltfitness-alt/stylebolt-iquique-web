@@ -1,9 +1,9 @@
-// STYLE.BOLT: Iquique · v2.3 · LUGARES Y GENTE
+// STYLE.BOLT: Iquique · locals.js 2.3.1 (beta 12) · LUGARES Y GENTE
 // Picada costera en Cavancha (comida típica que recupera energía), barra de batidos junto a Style.Bolt,
 // clientes sentados, una garzona que atiende, y vecinos con nombre y personalidad que recuerdan cuántas veces
 // has hablado con ellos (sus frases cambian con la confianza y la hora). Todo ficticio.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
-await new Promise(r => { const w = () => { if (SB.nico && SB.combat && SB.start && SB.dojo && SB.mapRoads.length) r(); else setTimeout(w, 300); }; w(); });
+await new Promise(r => { const w = () => { if (SB.nico && SB.home && SB.combat && SB.start && SB.dojo && SB.mapRoads.length) r(); else setTimeout(w, 300); }; w(); });
 const { THREE } = SB, P = SB.player, C = SB.combat, $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pick = a => a[Math.floor(Math.random() * a.length)], rr = (a, b) => a + Math.random() * (b - a);
