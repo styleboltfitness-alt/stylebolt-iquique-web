@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · post.js 1.3 (beta 15.6) · OCLUSIÓN DE CONTACTO Y REVELADO DE COLOR
+// STYLE.BOLT: Iquique · post.js 1.5 (beta 15.7) · OCLUSIÓN DE CONTACTO Y REVELADO DE COLOR
 // ContactAO: sombra suave donde los objetos se tocan (pie de muros, bajo autos y personas). Usa la profundidad que el
 // render ya produjo, a media resolución, sin volver a dibujar la escena: por eso también funciona en celular.
 // FilmPass: nitidez, viñeta, curva AgX con contraste de película y paso a sRGB, todo en una sola pasada.
@@ -17,6 +17,18 @@ export function limpiaBrillo(bloom) {
   for (const b of bloom.separableBlurMaterials) { b.fragmentShader = SAN + b.fragmentShader.replace('gl_FragColor = vec4(diffuseSum/weightSum, 1.0);', 'gl_FragColor = vec4(sbS(diffuseSum/weightSum), 1.0);'); b.needsUpdate = true; }
 }
 export function depthFor(composer) { for (const rt of [composer.renderTarget1, composer.renderTarget2]) { const d = new THREE.DepthTexture(rt.width, rt.height); d.type = THREE.UnsignedIntType; d.minFilter = d.magFilter = THREE.NearestFilter; rt.depthTexture = d; } }
+
+// EspejoPass (beta 15.7): guarda una copia chica de la imagen con la distancia de cada punto; la arena mojada la usa en el cuadro siguiente
+export class EspejoPass extends Pass {
+  constructor(camera, u) { super(); this.needsSwap = false; this.camera = camera; this.u = u; this.enabled = false;
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.m = mk({ tC: { value: null }, tD: { value: null }, nf: { value: new THREE.Vector2() } }, `varying vec2 vUv;uniform sampler2D tC;${DEPTH}${SAN}
+void main(){gl_FragColor=vec4(sbS(texture2D(tC,vUv).rgb),min(lz(vUv),6e4));}`); this.q = new FullScreenQuad(this.m); }
+  setSize(w, h) { const k = Math.min(.5, 900 / w); this.rt.setSize(Math.max(4, Math.round(w * k)), Math.max(4, Math.round(h * k))); }
+  render(r, wb, rb) { const c = this.camera, u = this.m.uniforms, e = this.u; u.tC.value = rb.texture; u.tD.value = rb.depthTexture; u.nf.value.set(c.near, c.far);
+    const old = r.getRenderTarget(); r.setRenderTarget(this.rt); this.q.render(r); r.setRenderTarget(old);
+    e.tEsp.value = this.rt.texture; e.eVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); e.eOn.value = 1; }
+}
 
 export class ContactAO extends Pass {
   constructor(camera, touch) {

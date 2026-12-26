@@ -525,7 +525,7 @@ function buildHuman(R, lod) {
   const bones = M.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(M.restP[i]); b.quaternion.copy(M.restQ[i]); return b });
   bones.forEach((b, i) => (M.parent[i] < 0 ? arm : bones[M.parent[i]]).add(b));
   const skel = new THREE.Skeleton(bones, M.boneInv);
-  const top = L.top, bot = L.bottom, kinds = L.barefoot ? [top, bot] : [top, bot, 'shoe'];
+  const nu = L.top === 'nada', top = L.top, bot = L.bottom, kinds = nu ? [bot] : L.barefoot ? [top, bot] : [top, bot, 'shoe'];
   const shadow = !R.opt?.noShadow;
   const mk = (geo, mat, sh = shadow) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, M.bindMatrix); m.castShadow = sh; m.receiveShadow = true; m.frustumCulled = false; grp.add(m); return m };
   mk(bodyGeo(M, kinds), skinMat(M, L, lod));
@@ -533,7 +533,7 @@ function buildHuman(R, lod) {
   const lo = lod === 'lo';
   const brand = !R.opt?.noLogo && SB.LOGO_IMG; let print = null;
   if (brand) { const c0 = new THREE.Color(TP), light = c0.r * .3 + c0.g * .59 + c0.b * .11 > .45, r = printRect(M, top); print = { tex: printTex(light), f: r.f, b: r.b, key: M.sex + top + (light ? 'L' : 'D') } }
-  mk(garment(M, top).geo, clothMat(TP, top === 'poleron' ? .92 : .84, { lo, kind: top, print }));
+  if (!nu) mk(garment(M, top).geo, clothMat(TP, top === 'poleron' ? .92 : .84, { lo, kind: top, print }));
   mk(garment(M, bot).geo, clothMat(BT, bot === 'calza' ? .5 : .88, { lo, kind: bot }));
   if (!L.barefoot) mk(shoeGeo(M), clothMat(SH, .55, { vc: true, lo }));
   if (false && !R.opt?.noLogo && SB.LOGO) { const dark = TP !== 0xf2f2ee; const lm = new THREE.MeshStandardMaterial({ map: SB.LOGO, transparent: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, color: 0xffffff });
@@ -684,7 +684,15 @@ vCC=slot<.5?cSkin:slot<1.5?cTop:slot<2.5?cBot:slot<3.5?(cVar.w<.35?vec3(.045):cV
 if(!(gl_FragColor.r>=0.&&gl_FragColor.g>=0.&&gl_FragColor.b>=0.&&gl_FragColor.r<200.))gl_FragColor=vec4(diffuseColor.rgb*.5,1.);`);
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 cHairDark(vec3 c){return c*.22;}\nvoid main() {') };
   m.customProgramCacheKey = () => 'sbcrowd5' + key; return (crowdMat[key] = m) }
+// marca cada malla con su color y deja solo la piel que la ropa no tapa (peatones y gente de la playa)
+function marcar(R, g, M) {
+    g.children.forEach(m => { if (!m.isSkinnedMesh) return; const mat = m.material;
+      m.userData.slot = mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbskin') ? 0 : mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbhair') ? 5 : mat.vertexColors ? 3 : R.look.top !== 'nada' && m.geometry === garment(M, R.look.top).geo ? 1 : m.geometry === garment(M, R.look.bottom).geo ? 2 : m.geometry.attributes.uv && m.geometry.userData.curtain ? 5 : (mat.map && mat.map === strandsTex(1)) || (mat.map && mat.map === strandsTex(0)) ? 5 : undefined });
+    { const I = M.body.index.array, cov = [R.look.top === 'nada' ? 0 : garment(M, R.look.top).full, garment(M, R.look.bottom).full, R.look.barefoot ? 0 : shoeHide(M)].filter(Boolean), out = [];
+      for (let f = 0; f < I.length; f += 3) { let h = false; for (const m of cov) if (m[I[f]] && m[I[f + 1]] && m[I[f + 2]]) { h = true; break } if (!h) out.push(I[f], I[f + 1], I[f + 2]) } R.crowdBodyIx = out }
+}
 const CROWD = { ready: false };
+H.playa = { fakeRig, buildHuman, bakeFrame, marcar, drive, lodIndex, crowdMaterial };
 H.crowd = CROWD;
 function buildCrowd() {
   const peds = SB.peds, pim = SB.pedIM; if (!peds || !peds.length || !pim) return; const t0 = performance.now();
@@ -701,10 +709,7 @@ function buildCrowd() {
   for (let vi = 0; vi < nv; vi++) {
     const R = fakeRig(); R.look = SB.lookFix(CROWD_V[vi]); R.opt = { noLogo: true, lod: 'lo' }; const g = buildHuman(R, 'lo'); R.h = { g }; const M = g.userData.M;
     // marcar cada malla con su "slot" de color
-    g.children.forEach(m => { if (!m.isSkinnedMesh) return; const mat = m.material;
-      m.userData.slot = mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbskin') ? 0 : mat.customProgramCacheKey && mat.customProgramCacheKey().startsWith('sbhair') ? 5 : mat.vertexColors ? 3 : m.geometry === garment(M, R.look.top).geo ? 1 : m.geometry === garment(M, R.look.bottom).geo ? 2 : m.geometry.attributes.uv && m.geometry.userData.curtain ? 5 : (mat.map && mat.map === strandsTex(1)) || (mat.map && mat.map === strandsTex(0)) ? 5 : undefined });
-    { const I = M.body.index.array, cov = [garment(M, R.look.top).full, garment(M, R.look.bottom).full, shoeHide(M)], out = [];
-      for (let f = 0; f < I.length; f += 3) { let h = false; for (const m of cov) if (m[I[f]] && m[I[f + 1]] && m[I[f + 2]]) { h = true; break } if (!h) out.push(I[f], I[f + 1], I[f + 2]) } R.crowdBodyIx = out }
+    marcar(R, g, M);
     // 1.5 (beta 14): 0..K-1 caminar · K de pie · K+1 celular · K+2 saludar · K+3.. celular caminando (KP) · luego trotar (KR).
     // Cada pose lleva también la siguiente: el sombreador mezcla las dos y el paso se ve continuo.
     const NF = K + 3 + KP + KR, B = []; let stat = null;

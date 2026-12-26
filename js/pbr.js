@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · pbr.js 1.7 (beta 15.3: muros de tabla, zinc y bloque; beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 2.0 (beta 15.3: muros de tabla, zinc y bloque; beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
@@ -16,7 +16,7 @@ try {
   P.ok = true;
 } catch (e) { console.warn('pbr: texturas no cargaron', e); }
 
-const DECL = NAMES.map(n => `uniform sampler2D t${KEY[n]}c;uniform sampler2D t${KEY[n]}n;`).join('') + `uniform float wT;uniform vec3 wH;
+const DECL = NAMES.map(n => `uniform sampler2D t${KEY[n]}c;uniform sampler2D t${KEY[n]}n;`).join('') + `uniform float wT;uniform vec3 wH,wZ;` + (window.SB_MAT.REFL || 'uniform float eOn;vec4 espejo(vec3 P,vec3 R){return vec4(0.);}') + `
 vec3 pbT(sampler2D t,vec2 uv){vec3 p=texture2D(t,uv).rgb;vec2 xy=p.rg*2.-1.;return vec3(xy,sqrt(max(0.,1.-dot(xy,xy))));}
 float pbL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 vec3 pbView(vec3 nw){return normalize((viewMatrix*vec4(nw,0.)).xyz);}
@@ -67,12 +67,28 @@ const CODE = {
    // arena pisada: hoyos suaves de cerca
    float nr=1.-smoothstep(14.,60.,length(vViewPosition));float ho=sbN(vTP.xz*1.7)*.6+sbN(vTP.xz*3.9)*.4;diffuseColor.rgb*=1.-(.16*smoothstep(.55,.3,ho))*nr*(1.-dirt)*(1.-steep);
    vec3 nt=mix(pbT(tSn,tu),pbT(tZn,vTP.xz/3.4),dirt);nt.xy+=(1.-dirt)*nr*1.1*vec2(sbN(vTP.xz*1.7+vec2(.12,0.))-sbN(vTP.xz*1.7-vec2(.12,0.)),sbN(vTP.xz*1.7+vec2(0.,.12))-sbN(vTP.xz*1.7-vec2(0.,.12)));vec3 nS=normalize(vec3(nt.x,nt.z,nt.y));
-   // orilla (15.4): la ola sube y baja sobre la arena, deja una lámina de agua, un borde de espuma y arena mojada
-   float oy=vTP.y,mo=0.,lam=0.;if(oy<1.1&&oy>-2.){float fa=sbN(vTP.xz*.06)*5.+sbN(vTP.xz*.021+7.)*6.,sw=.16+.15*sin(wT*.62+fa)+.05*(sbN(vTP.xz*.45)-.5)+.03*sin(wT*1.3+fa*1.7);
-    mo=smoothstep(.62,.30,oy+.12*(sbN(vTP.xz*.22)-.5));lam=smoothstep(sw+.012,sw-.02,oy);
-    float en=sbN(vTP.xz*2.6+wT*.12)*.55+sbN(vTP.xz*6.3-wT*.1)*.45,bo=smoothstep(.075,.0,abs(oy-sw+.03))*smoothstep(.25,.55,en),re=lam*smoothstep(.56,.70,en)*.55;
-    diffuseColor.rgb*=1.-.46*mo;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+vec3(.03,.07,.07),lam);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.9),max(bo,re)*.9);
-    float fr=pow(max(0.,1.-abs(dot(normalize(vViewPosition),pbView(vec3(0.,1.,0.))))),4.);totalEmissiveRadiance+=wH*fr*(lam*.55*(1.-bo)+mo*(1.-lam)*.22);}
+   // 15.7 · playa como en las fotos: franjas removidas más oscuras, huellas y rodadas de vehículo paralelas a la orilla
+   float ply=smoothstep(.40,.47,pbL(vColor.rgb))*(1.-dirt)*(1.-steep)*step(vTP.y,2.75)*smoothstep(.55,.95,vTP.y),dv=length(vViewPosition);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.635,.69),smoothstep(.40,.47,pbL(vColor.rgb))*(1.-dirt)*step(vTP.y,2.9)*(1.-steep));
+   if(ply>.01){float d=(vTP.y+.6)/.045,z=vTP.z;
+    float re=smoothstep(.46,.72,sbN(vec2(d*.10+sbN(vTP.xz*.05)*2.,z*.012))*.6+sbN(vTP.xz*.33)*.4),gr=sbN(vTP.xz*2.3)*.55+sbN(vTP.xz*5.1)*.45;
+    diffuseColor.rgb*=1.-ply*re*(.20+.34*smoothstep(.62,.34,gr)*(1.-smoothstep(40.,110.,dv)));
+    float ce=1.-smoothstep(18.,46.,dv);
+    if(ce>.01){vec2 g=vTP.xz/vec2(.50,.56),ic=floor(g);float hu=0.,bo2=0.;for(int k=0;k<2;k++){vec2 c=ic+vec2(float(k),0.);vec2 r=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);vec2 q=(g-c-vec2(.1+.5*r.x,.3+.4*r.y))*vec2(.50,.56);float a=r.x*6.28;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;float e=length(q/vec2(.055,.125));float on2=step(.45,r.y);hu=max(hu,on2*smoothstep(1.05,.6,e));bo2=max(bo2,on2*smoothstep(.30,.0,abs(e-1.25)));}
+     diffuseColor.rgb*=1.-ply*ce*(.24*hu-.10*bo2);nt.xy+=ply*ce*(hu-bo2)*.25;}
+    float cr2=1.-smoothstep(45.,120.,dv);if(cr2>.01){float rd=0.,rb=0.;for(int k=0;k<3;k++){float fk=float(k),c=d-(25.+fk*8.5+2.4*sin(z*(.021+.006*fk)+fk*2.1)+1.1*sin(z*.057+fk));float a=abs(abs(c)-.78);rd=max(rd,smoothstep(.17,.09,a)*(.7+.3*step(.5,fract(z*3.4+sign(c)*a*2.))));rb=max(rb,smoothstep(.09,.0,abs(a-.21)));}
+     float in2=smoothstep(.3,.5,sbN(vec2(z*.018,3.)));diffuseColor.rgb*=1.-ply*cr2*in2*(.40*rd-.13*rb);}}
+   // orilla (15.4, 15.7): la ola sube y baja sobre la arena, deja una lámina de agua que refleja lo que hay detrás, un borde de espuma y arena mojada
+   float oy=vTP.y,mo=0.,lam=0.;if(oy<1.1&&oy>-2.){float fa=sbN(vTP.xz*.06)*5.+sbN(vTP.xz*.021+7.)*6.,sw=.15+.13*sin(wT*.62+fa)+.04*(sbN(vTP.xz*.45)-.5)+.03*sin(wT*1.3+fa*1.7);
+    mo=smoothstep(.66,.34,oy+.12*(sbN(vTP.xz*.22)-.5));lam=smoothstep(sw+.012,sw-.02,oy);float film=smoothstep(.46,.24,oy+.10*(sbN(vTP.xz*.16)-.5)+.03*(sbN(vTP.xz*.9)-.5));
+    float en=sbN(vTP.xz*2.6+wT*.12)*.55+sbN(vTP.xz*6.3-wT*.1)*.45,en2=sbN(vTP.xz*13.+wT*.3),bo=smoothstep(.030,.0,abs(oy-sw+.016))*smoothstep(.36,.56,en*.5+en2*.5),re=lam*smoothstep(.035,.0,abs(en-.52))*smoothstep(.45,.75,en2)*.4*smoothstep(-.35,.05,oy);
+    diffuseColor.rgb*=1.-.48*mo;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+vec3(.02,.045,.05),lam);
+    vec3 V=normalize(cameraPosition-vTP),rp=vec3((sbN(vTP.xz*vec2(3.1,1.3)+wT*.5)-.5)*.02,1.,(sbN(vTP.zx*vec2(2.3,1.7)-wT*.4)-.5)*.02),R2=reflect(-V,normalize(mix(vec3(0.,1.,0.),rp,.35+.65*lam)));R2.y=max(R2.y,.004);
+    float mz=max(lam,film),kf=mz*(.03+.90*pow(1.-clamp(V.y,0.,1.),4.))*(1.-max(bo,re));vec3 ck=mix(wH,wZ,pow(clamp(R2.y,0.,1.),.55))*.92;
+    if(kf>.02&&dv<190.){vec4 e4=espejo(vTP+vec3(0.,.02,0.),R2);ck=mix(ck,e4.rgb,e4.a*(1.-smoothstep(140.,190.,dv)));}
+    diffuseColor.rgb*=1.-kf;totalEmissiveRadiance+=ck*kf;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.9),max(bo,re)*.9);nS=normalize(vec3(nt.x,nt.z,nt.y));mo=max(mo,film);}
+   else nS=normalize(vec3(nt.x,nt.z,nt.y));
    normal=normalize(mix(normal,pbView(nS),.7*(1.-steep)*(1.-.85*lam)*(1.-.4*mo)));}
   `,
   bld: `
@@ -117,6 +133,7 @@ function inject(mat, kind) {
   mat.customProgramCacheKey = () => key + '|pbr-' + kind;
   mat.needsUpdate = true;
 }
+{ const S = window.SB_MAT.seaU || {}; U.wZ = S.zen || { value: new THREE.Color(0) }; for (const k of ['tEsp', 'eVP', 'eOn']) U[k] = S[k] || { value: 0 }; }
 U.wT = (window.SB_MAT.seaU || {}).t || { value: 0 }; U.wH = (window.SB_MAT.seaU || {}).hor || { value: new THREE.Color(0) };
 if (P.ok) {
   const M = window.SB_MAT;

@@ -3,6 +3,14 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.7 (3.5.0-beta.15.7, canal experimental, 26-12-2026): LAS PLAYAS COMO EN LAS FOTOS
+- **Arena** (`js/pbr.js` 2.0): gris clara con franjas removidas, huellas y rodadas paralelas a la orilla.
+- **Orilla espejo** (`EspejoPass` en `js/post.js` 1.5): la arena mojada y el agua baja reflejan de verdad torres y personas, siguiendo el rayo sobre la imagen anterior. Se apaga lejos de la playa y cuando el equipo va exigido.
+- **Oleaje** (index.html): olas con volumen en Cavancha y Playa Brava, dos a tres líneas de espuma y agua azul petróleo. La malla del mar es más fina cerca de la cámara: antes el agua podía correrse metros de la orilla.
+- **Cielo**: bancos de nubes altas con claros.
+- **Península de Cavancha** (`js/sector_cav.js` 1.1): 14 edificios de OpenStreetMap con la altura estimada desde una foto (incluye las dos torres cilíndricas de la punta).
+- **Gente** (`js/playa.js` 1.0): bañistas, gente sentada, tendida y caminando con los mismos cuerpos de los peatones; quitasoles agrupados, sillas y un vendedor ficticio de baldes. En Playa Brava nadie se baña porque no es apta. De noche se guarda todo.
+
 ## BETA 15.6.1 (3.5.0-beta.15.6.1, canal experimental, 24-12-2026): CARAS Y ROPA DE CERCA
 - **Polera** (`js/human.js` 1.9): cuello redondo con cinta de tela, sin borde dentado; costuras solo en los bordes de verdad (antes también en las uniones de la textura); la trama ya no hace rejilla a distancia.
 - **Cara**: cejas y barba con pelos finos, nacimiento del pelo que se funde con la piel y pelo sin visera.
