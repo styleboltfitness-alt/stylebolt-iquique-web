@@ -12,7 +12,7 @@ export async function start({ w = 960, h = 540, mobile = false, q = 'baja', dpr 
   await ctx.route(/fonts\.g|emqx|hivemq/, r => r.abort());
   await ctx.addInitScript(({ q, ls, auto }) => { Object.defineProperty(window, 'SB_MQTT', { get: () => undefined, set() {} }); /* en pruebas la sala es local, sin servidor */ try { if (!localStorage.getItem('sb_q')) { localStorage.setItem('sb_q', q); localStorage.setItem('sb_q34', '1'); } for (const k in ls) if (!localStorage.getItem(k)) localStorage.setItem(k, ls[k]); sessionStorage.setItem('sb_rot_off', '1'); } catch (_) {} window.__noAuto = !auto; window.__noPick = true; }, { q, ls, auto });
   const errs = []; const open = async () => { const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push('PAGE ' + e.message + (e.stack || '').split('\n').slice(1, 3).join(' | '))); pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|WebSocket|net::/.test(m.text())) errs.push('CON ' + m.text().slice(0, 300)); if (m.type() === 'warning' && /shader|centro:/i.test(m.text())) errs.push('WARN ' + m.text().slice(0, 300)); });
-    await pg.goto(url); await pg.waitForFunction(() => window.SB && !document.getElementById('go').disabled, null, { timeout: 180000 });
+    await pg.goto(url + (process.env.QS || '')); await pg.waitForFunction(() => window.SB && !document.getElementById('go').disabled, null, { timeout: 180000 });
     if (go) { await pg.evaluate(() => window.__game.go()); await pg.waitForFunction(() => window.SB.quests && window.SB.gps, null, { timeout: 120000 }); await pg.waitForTimeout(1500); await pg.evaluate(() => { document.querySelectorAll('#sbStart,#spk,#cine').forEach(e => e.style.display = 'none'); }); }
     return pg; };
   const pg = await open();

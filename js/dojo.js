@@ -153,4 +153,6 @@ SB.HOOKS.world.push((dt,t,px,pz)=>{const near=Math.hypot(px-cx,pz-cz)<160;const 
     if(u<.02)s.drill=pick(['jab','cross','front','round','jab','hook']);
     s.F.root.position.set(s.x,fy,s.z);s.F.root.rotation.set(0,s.face,0)}
   sensei.F.root.visible=near;if(near){FI.poseWalk(sensei.F,0,dt);sensei.F.aL.sh.rotation.x=-.3;sensei.F.aR.sh.rotation.x=-1.4+Math.sin(t*2)*.15;sensei.F.aR.el.rotation.x=-.6;sensei.F.root.position.set(sensei.x,fy,sensei.z);sensei.F.root.rotation.set(0,sensei.face+Math.sin(t*.5)*.4,0)}});
+// 15.8: los arbustos sembrados antes de levantar el dojo asomaban por el piso
+let poda=0;SB.HOOKS.world.push(()=>{if(poda||!SB.foliage||!SB.foliage.shrub||!SB.player||Math.abs(SB.player.z-cz)>200)return;poda=1;const im=SB.foliage.shrub,M=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);const x=M.elements[12],z=M.elements[14];if(x>X0-1&&x<X1+1&&z>Z0-1&&z<Z1+1)im.setMatrixAt(i,Z)}im.instanceMatrix.needsUpdate=true});
 SB.dojo={cx,cz,fy,startTraining,startSpar,bags,X0,X1,Z0,Z1,RX,RZ,RS,AX,AZ,wallH,gainDojo,lvl,students,inside,get busy(){return !!(spar||training)},sensei,lamps};

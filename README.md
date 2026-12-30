@@ -3,6 +3,13 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.8 (3.5.0-beta.15.8, canal experimental, 30-12-2026): PROTAGONISTA Y GENTE CON MODELOS NUEVOS
+Etapa 1 de 6 del salto gráfico.
+- **Personas** (`js/gente.js` 1.0, `models/rb/`): 22 personas de Microsoft Rocketbox (MIT) con rostro, manos y ropa modelados, en tres niveles de detalle. Protagonista hombre y mujer con la polera STYLE.BOLT, rostros a elección, tono de piel y colores.
+- **Movimientos capturados**: espera, caminar, trotar, correr, conversar, saludar y usar el celular, traducidos a los controles del juego; la pelea, el manejo y los gestos anteriores siguen funcionando encima. Parpadeo y boca al hablar.
+- **Dónde**: peatones, rivales, El Kine, alumnos y profesor del dojo, gente de los gimnasios, bañistas y vendedor de la playa. La gente de bloques del gimnasio de Playa Brava ya no existe.
+- **Respaldo**: si los modelos no cargan quedan los cuerpos anteriores (`?gente=0` los fuerza). En el creador, "Clásico editable" conserva los peinados y prendas de antes.
+
 ## BETA 15.7 (3.5.0-beta.15.7, canal experimental, 26-12-2026): LAS PLAYAS COMO EN LAS FOTOS
 - **Arena** (`js/pbr.js` 2.0): gris clara con franjas removidas, huellas y rodadas paralelas a la orilla.
 - **Orilla espejo** (`EspejoPass` en `js/post.js` 1.5): la arena mojada y el agua baja reflejan de verdad torres y personas, siguiendo el rayo sobre la imagen anterior. Se apaga lejos de la playa y cuando el equipo va exigido.
@@ -93,6 +100,8 @@ Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
 ## Créditos
 Tipografías: Anton y Barlow Condensed, licencia SIL Open Font License 1.1.
+Personas y movimientos capturados: Microsoft Rocketbox Avatar Library, © Microsoft Corporation, licencia MIT (https://github.com/microsoft/Microsoft-Rocketbox); ropa y combinaciones modificadas para este juego.
+
 Texturas: Poly Haven (polyhaven.com), licencia CC0. Autos: diseño propio y genérico, sin marcas reales.
 
 ## Datos de mapa

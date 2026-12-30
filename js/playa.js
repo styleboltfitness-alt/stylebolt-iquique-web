@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · playa.js 1.0 (beta 15.7) · GENTE Y QUITASOLES DE CAVANCHA Y PLAYA BRAVA
+// STYLE.BOLT: Iquique · playa.js 1.1 (beta 15.8) · GENTE Y QUITASOLES DE CAVANCHA Y PLAYA BRAVA
 // Bañistas con cuerpo real (los mismos modelos de los peatones, con traje de baño y pies descalzos): en el agua, sentados en la
 // orilla, tendidos y caminando. Quitasoles agrupados con faldón, sillas y neveras. Vendedor ficticio de baldes y palas.
 // Se arma de a poco y solo al acercarse a la playa, para no alargar la carga.
@@ -58,7 +58,13 @@ function pose(R, p) { const z = (o, x = 0, y = 0, w = 0) => o.rotation.set(x, y,
   if (p === PZ.sent) { R.hips.position.y = .11; z(R.hips, -.18); z(R.spine, .42); z(R.head, -.12); z(R.lL.th, -1.98, 0, -.1); z(R.lL.kn, 1.25); z(R.lL.ft, .35); z(R.lR.th, -1.72, 0, .12); z(R.lR.kn, .75); z(R.lR.ft, .3); z(R.aL.sh, -.95, 0, .05); z(R.aR.sh, -.9, 0, -.05); z(R.aL.el, -.7); z(R.aR.el, -.8); }
   if (p === PZ.boca) { R.hips.position.y = .15; z(R.hips, 1.5); z(R.spine, -.12); z(R.head, -.35); z(R.aL.sh, -2.5, 0, -.5); z(R.aR.sh, -2.5, 0, .5); z(R.aL.el, -1.5); z(R.aR.el, -1.5); z(R.lR.kn, .1); }
   if (p === PZ.espalda) { R.hips.position.y = .15; z(R.hips, -1.5); z(R.spine, .1); z(R.head, .2); z(R.aL.sh, .1, 0, -.35); z(R.aR.sh, .1, 0, .35); z(R.lL.th, -.75); z(R.lL.kn, 1.35); } }
+// 15.8: los bañistas son personas de gente.js; lo de abajo queda de respaldo
+let TR = null, pide = false; const NV = 32, IDS = ['hB', 'mB', 'hD', 'h01'], cual = g => g.vende ? 3 : g.v % 2 ? 1 : g.v === 2 && (g.anda || g.pose === PZ.pie) ? 2 : 0;
+function nuevas() { pide = true; const N = window.SBG, caps = [0, 0, 0, 0]; for (const g of G) { caps[cual(g)]++; const c = g.vende ? [0, 0, 0, 0] : [g.b.r, g.b.g, g.b.b, .9]; g.c1 = g.vende ? [.06, .13, .2, .85] : g.v === 1 ? [0, 0, 0, 0] : [g.t.r, g.t.g, g.t.b, .9]; g.c2 = c; g.c3 = .74 + g.fv * .3; }
+  const P = []; for (let i = 0; i < NV; i++) P.push(R => pose(R, i / NV * NW)); for (const p of [PZ.pie, PZ.agua, PZ.sent, PZ.boca, PZ.espalda]) P.push(R => pose(R, p));
+  return N.tropa('playa', IDS, caps, P, SB.Q !== 'baja').then(t => { TR = t; listo = true; for (const o of SB.CAV.old || []) o.visible = false; if (SB.CAV.swim) SB.CAV.swim.visible = false; }, e => { console.warn('[playa]', e.message); pide = 'no'; }); }
 function hornear() { // un cuadro por llamada
+  if (window.SBG && pide !== 'no') { if (SBG.on) { if (!pide) nuevas(); return; } if (!SBG.falla) return; }
   const vi = Math.floor(paso / NP), p = paso % NP; if (vi >= VAR.length) { for (const V of MS) for (let f = 0; f < NW; f++) for (const m of V[f]) m.geometry.setAttribute('posN', V[(f + 1) % NW][0].geometry.attributes.position); listo = true; for (const o of SB.CAV.old || []) o.visible = false; for (const k of ['swim']) if (SB.CAV[k]) SB.CAV[k].visible = false; rigs = null; return; }
   if (!p) { const R = H.fakeRig(); R.look = { ...SB.lookFix({ ...VAR[vi], top: VAR[vi].top === 'nada' ? 'polera' : VAR[vi].top }), top: VAR[vi].top, barefoot: true }; R.opt = { noLogo: true, lod: 'lo' }; const g = H.buildHuman(R, 'lo'); R.h = { g }; const M = g.userData.M; H.marcar(R, g, M); rigs = { R, g, M, st: null }; MS.push([]); }
   const { R, g, M } = rigs; pose(R, p); H.drive(R); const b = H.bakeFrame(R, g);
@@ -73,21 +79,24 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quatern
 const VN = new THREE.Group(); { const B = [], A = [], cols = [0xd8352b, 0x2166b8, 0xf0c21f, 0x2f9e58, 0xe8742a, 0x25a6a0, 0xe06a90]; for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2 * 5, r = .34 + .16 * rnd(), l = i % 2 ? -1 : 1; B.push([l * (.34 + .20 * rnd()), .72 + rnd() * .62, Math.sin(a) * r * .8, rnd() * 6, cols[i % 7], rr(-.7, .7), rr(-.7, .7), rr(.85, 1.15)]); }
   const g = new THREE.CylinderGeometry(.125, .085, .2, 12, 1, true), t = new THREE.TorusGeometry(.115, .006, 4, 12, Math.PI).translate(0, .1, 0), m = std(.45, { side: THREE.DoubleSide }), w = std(.5);
   const a = inst(g, m, B), b = inst(t, w, B, false), hat = new THREE.Mesh(new THREE.CylinderGeometry(.09, .115, .1, 16).translate(0, 1.76, 0), std(.95, { color: 0xc8ab78 })), ala = new THREE.Mesh(new THREE.CylinderGeometry(.235, .245, .012, 20).translate(0, 1.715, 0), hat.material), palo = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 1.35, 6).rotateZ(Math.PI / 2).translate(0, 1.4, -.06), std(.8, { color: 0x7a5a3a }));
-  VN.add(a, b, hat, ala, palo); for (const o of [a, b]) o.frustumCulled = false; SB.scene.add(VN); }
+  VN.add(a, b, hat, ala, palo); VN.sombrero = [hat, ala]; for (const o of [a, b]) o.frustumCulled = false; SB.scene.add(VN); }
 gente(2, 0, borde(1800) + 19, 1800, 0, { s: .97, x: { anda: 1, d: 19, vel: .62, z0: 1700, z1: 2150, vende: 1 } }); G[G.length - 1].t.set(0x4a6076); G[G.length - 1].b.set(0x23262c);
 
 let tt = 0, esNoche = false;
 SB.HOOKS.world.push((dt, t) => { const P = SB.player, cam = SB.camera, cp = cam.position, cer = cp.z > 1350 && cp.z < 3500 && Math.abs(cp.x - X(cp.z)) < 420 || Math.abs(P.x - X(P.z)) < 420 && P.z > 1350 && P.z < 3500;
-  if (!cer) { if (listo) for (const V of MS) for (const f of V) for (const m of f) m.visible = false; VN.visible = false; return; }
+  if (!cer) { if (listo) { for (const V of MS) for (const f of V) for (const m of f) m.visible = false; if (TR) for (const V of TR) for (const m of V) m.visible = false; } VN.visible = false; return; }
   if (!listo) { if ((tt += dt) > .04) { tt = 0; hornear(); } VN.visible = false; return; }
   const noche = SB.U.night.value > .8; if (noche !== esNoche) { esNoche = noche; for (const o of COSAS) if (o.parent === SB.scene) o.visible = !noche; } // de noche se guardan los quitasoles y queda poca gente caminando
-  const far2 = (LOW ? 230 : 340) ** 2, mid2 = (LOW ? 13 : 26) ** 2; cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const V of MS) for (const f of V) f[0].count = f[1].count = 0;
+  const far2 = (LOW ? 230 : 340) ** 2, mid2 = (LOW ? 13 : 26) ** 2; cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const V of MS) for (const f of V) f[0].count = f[1].count = 0; if (TR) for (const V of TR) for (const m of V) m.count = 0; const d0 = ((LOW ? 5 : 8)) ** 2, d1 = ((LOW ? 16 : 28)) ** 2;
   for (const g of G) { let w = 0, f = g.pose;
     if (g.anda) { g.z += g.anda * g.vel * dt; if (g.z > g.z1) g.anda = -1; if (g.z < g.z0) g.anda = 1; if ((g.nx = (g.nx || 0) - dt) <= 0) { g.nx = .25; g.bx = borde(g.z) + g.d; } g.x += (g.bx - g.x) * Math.min(1, dt * 2); g.y = Y(g.x, g.z); g.h = g.anda > 0 ? 0 : Math.PI; g.ph += g.vel * dt / (2 * SB.stepLenAt(1.1)); const a = (g.ph % 1) * NW; f = Math.floor(a) % NW; w = a - Math.floor(a);
-      if (g.vende) { VN.visible = !noche; VN.position.set(g.x, g.y + Math.abs(Math.sin(g.ph * 6.283)) * .02, g.z); VN.rotation.y = g.h; } }
+      if (g.vende) { VN.visible = !noche; VN.position.set(g.x, g.y + Math.abs(Math.sin(g.ph * 6.283)) * .02, g.z);for (const o of VN.sombrero) o.position.y = TR ? -.115 : 0; VN.rotation.y = g.h; } }
     if (noche && (!g.anda || g.vende || g.fv > .4)) continue;
     const dx = g.x - cp.x, dz = g.z - cp.z, d2 = dx * dx + dz * dz; if (d2 > far2) continue; _b.center.set(g.x, g.y + .9, g.z); if (!_f.intersectsSphere(_b)) continue;
-    const y = g.flota ? g.y + Math.sin(t * 1.1 + g.ph * 6.3) * .12 : g.y, im = MS[g.v][f][d2 < mid2 ? 0 : 1]; if (im.count >= im.instanceMatrix.count) continue; const j = im.count++;
+    const y = g.flota ? g.y + Math.sin(t * 1.1 + g.ph * 6.3) * .12 : g.y;
+    if (TR) { _m.compose(_p.set(g.x, y, g.z), _q.setFromAxisAngle(_u, g.h), _s.setScalar(g.s * .96)); const V = TR[cual(g)], fr = g.anda ? Math.floor((g.ph % 1) * NV) : NV + f - NW; for (let l = d2 < d0 ? 0 : d2 < d1 ? 1 : 2; l < 3; l++) if (SBG.pon(V[l], _m, fr, g.c1, g.c2, g.c3)) break; continue; }
+    const im = MS[g.v][f][d2 < mid2 ? 0 : 1]; if (im.count >= im.instanceMatrix.count) continue; const j = im.count++;
     _m.compose(_p.set(g.x, y, g.z), _q.setFromAxisAngle(_u, g.h), _s.setScalar(g.s)); im.setMatrixAt(j, _m); const A = im.geometry.attributes; A.cSkin.setXYZ(j, g.sk.r, g.sk.g, g.sk.b); A.cTop.setXYZ(j, g.t.r, g.t.g, g.t.b); A.cBot.setXYZ(j, g.b.r, g.b.g, g.b.b); A.cHair.setXYZ(j, g.ha.r, g.ha.g, g.ha.b); A.cVar.setXYZW(j, w, g.bu, .9, g.fv); }
+  if (TR) for (const V of TR) for (const m of V) SBG.fin(m);
   for (const V of MS) for (const f of V) for (const m of f) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; const A = m.geometry.attributes; for (const a of ['cSkin', 'cTop', 'cBot', 'cHair', 'cVar']) A[a].needsUpdate = true; } } });
 SB.playa = { gente: G.length, quitasoles: PALO.length, get listo() { return listo; }, borde, G };

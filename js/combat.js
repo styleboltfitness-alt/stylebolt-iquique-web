@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · combat.js 3.3 (beta 14: los golpes llegan y tocan, reacción del jugador; beta 12: FOCO) · combate, 7 patadas, combos, reacciones, armas e inventario
+// STYLE.BOLT: Iquique · combat.js 3.6 (beta 14: los golpes llegan y tocan, reacción del jugador; beta 12: FOCO) · combate, 7 patadas, combos, reacciones, armas e inventario
 // Combate cuerpo a cuerpo (golpes, patadas, combinaciones, bloqueo), rivales callejeros ficticios,
 // inventario con armas de juego (bastón, nunchaku, bate, marcadora de paintball y táser) y tienda.
 // Sin violencia gráfica: los rivales quedan K.O., se levantan y se rinden. Los peatones nunca son objetivo.
@@ -36,9 +36,9 @@ function buildFighter(o){const G=()=>new THREE.Group();const root=G(),hips=G();h
     kn.add(at(cap(.065,.28,o.gi?o.bottom:o.skin),0,-.19,0));const ft=G();ft.position.y=-.43;kn.add(ft);ft.add(at(bx(.11,.08,.26,o.shoe),0,-.03,.05));return{th,kn,ft}};
   const F={root,hips,spine,head,aL:arm(-1),aR:arm(1),lL:leg(-1),lR:leg(1),ph:0};root.rotation.order='YXZ';scene.add(root);
   // humano realista (js/human.js) sobre el mismo rig
-  const fem=o.sex?o.sex==='f':(!o.gi&&!o._gang&&o.glove===undefined&&Math.random()<.45);
+  const fem=o.sex?o.sex==='f':o.gi&&!o._gang&&o.top>0x404040?Math.random()<.4:(!o.gi&&!o._gang&&o.glove===undefined&&Math.random()<.45);
   F.look={sex:fem?'f':'m',skin:2,skinHex:o.skin,hairHex:o.hair,hairC:0,hair:fem?pick(['cola','moño','largo','corto']):pick(o._gang?['rapado','degradado']:['degradado','rapado','corto','rulos']),beard:Math.random()<.4?1:0,
-    top:o.gi?'poleron':fem?pick(['polera','top','musculosa']):pick(['polera','musculosa','polera']),topHex:o.top,topC:0,bottom:o.gi?'buzo':fem?pick(['calza','short','buzo']):pick(['short','buzo']),botHex:o.bottom,botC:0,shoeHex:o.shoe,shoeC:0,barefoot:!!o.gi,gloveHex:o.glove};
+    top:o.gi?'poleron':fem?pick(['polera','top','musculosa']):pick(['polera','musculosa','polera']),topHex:o.top,topC:0,bottom:o.gi?'buzo':fem?pick(['calza','short','buzo']):pick(['short','buzo']),botHex:o.bottom,botC:0,shoeHex:o.shoe,shoeC:0,barefoot:!!o.gi,gi:o.gi?(o.top<0x404040?'profe':'alumno'):undefined,gloveHex:o.glove};
   F.opt={noLogo:true,noShadow:SB.TOUCH};(window.SB_RIGS||(window.SB_RIGS=[])).push(F);return F}
 
 /* ---------- poses: guardia, golpes, patadas, armas, reacción y K.O. ---------- */

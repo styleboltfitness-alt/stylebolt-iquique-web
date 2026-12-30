@@ -1,4 +1,4 @@
-// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 1.6 (beta 14: peatones con rostro, ropa y contextura propias, paso continuo y sombra al pie; beta 13: polera y short con caída de tela, piel menos saturada; beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
+// STYLE.BOLT: IQUIQUE — Humanos realistas · human.js 2.0 (beta 15.8: deja paso a las personas de gente.js; beta 14: peatones con rostro, ropa y contextura propias, paso continuo y sombra al pie; beta 13: polera y short con caída de tela, piel menos saturada; beta 12: peatones que trotan, saludan y usan celular; v3.4: estampado STYLE.BOLT en la tela; piel con dispersión, tela con trama/pliegues/dobladillos, zapatillas con cordones, brillo de pelo)
 // Base humana libre MakeHuman (CC0) con esqueleto de 53 huesos (dedos incluidos), piel con rostro (labios, cejas, barba),
 // ojos con iris, pelo, ropa generada sobre el cuerpo y logo STYLE.BOLT. Lo mueve el mismo rig de poses del juego
 // (caminar, correr, combate, sentarse…), así que nada de la jugabilidad cambia: solo se reemplaza lo que se ve.
@@ -551,7 +551,10 @@ function buildHuman(R, lod) {
   return grp;
 }
 function attach(R) {
-  if (!R.root) return; R.h = R.h || {};
+  if (!R.root) return; const N = window.SBG, c = N && N.on ? N.elige(R) : null; // 1.7 (beta 15.8): personas nuevas; las anteriores quedan de respaldo
+  if (c) { if (!N.listo(c)) { if (!R.esp) { R.esp = 1; N.pide(c).then(() => { R.esp = 0; }, e => { R.esp = 0; if (R.opt) R.opt.clasico = true; console.warn('[gente]', e.message); }); } return; }
+    R.h = { g: N.build(R, c), lod: 'n', old: [] }; R.root.add(R.h.g); R.root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) { let k = o; while (k && k !== R.h.g) k = k.parent; if (!k) { o.visible = false; R.h.old.push(o); } } }); H.stats.attached++; H.stats.n = (H.stats.n || 0) + 1; return; }
+  R.h = R.h || {};
   const lod = window.__forceLod || R.opt?.lod || (R === SB.nico || R.opt?.hi ? 'hi' : (SB.TOUCH || SB.Q === 'baja') ? 'lo' : 'hi');
   const g = buildHuman(R, lod); if (!g) return; R.root.add(g); R.h.g = g; R.h.lod = lod;
   // ocultar las mallas antiguas (las armas u objetos que se agreguen después siguen visibles)
@@ -604,8 +607,12 @@ function drive(R) {
 }
 H.sync = function () {
   if (!H.ready || window.__noHuman) return; const cam = SB.camera, list = window.SB_RIGS || [];
-  if (!CROWD.ready && !CROWD.failed && SB.peds && SB.peds.length && SB.pedIM) { try { buildCrowd() } catch (e) { CROWD.failed = true; console.warn('[human] multitud', e) } }
+  const N = window.SBG, esp = N && !N.on && !N.falla;
+  if (!CROWD.ready && !CROWD.failed && !CROWD.wait && !esp && SB.peds && SB.peds.length && SB.pedIM) {
+    const old = () => { try { buildCrowd() } catch (e) { CROWD.failed = true; console.warn('[human] multitud', e) } };
+    if (N && N.on) { CROWD.wait = true; N.multitud().then(() => { buildShade(SB.peds.length + 40); CROWD.nueva = CROWD.ready = true; CROWD.wait = false; console.log('[gente] multitud lista', SB.peds.length); }, e => { console.warn('[gente] multitud', e); CROWD.wait = false; old(); }); } else old(); }
   if (CROWD.ready) updateCrowd();
+  if (esp) return;
   for (let k = list.length - 1; k >= 0; k--) { const R = list[k];
     if (!R.root.parent) { R.lost = (R.lost || 0) + 1; if (R.lost > 600) { list.splice(k, 1); if (R.h?.g) R.h.g.userData.skel.dispose() } continue } R.lost = 0;
     if (!R.h) attach(R);
@@ -614,11 +621,11 @@ H.sync = function () {
     let vis = R.root.visible; for (let o = R.root.parent; vis && o; o = o.parent) vis = o.visible;
     if (!vis) continue; R.root.getWorldPosition(V); const d2 = V.distanceToSquared(cam.position), far = SB.TOUCH ? 90 : 160;
     R.h.g.visible = d2 < far * far; if (!R.h.g.visible) continue;
-    drive(R);
+    if (R.h.g.userData.gente) N.sync(R, d2); else drive(R);
   }
 };
 H._dbg = { garment, regionF };
-H.rebuild = R => { if (R.h?.g) { R.h.g.parent.remove(R.h.g); R.h.g.userData.skel.dispose() } R.h = null };
+H.rebuild = R => { if (R.h?.g) { if (R.h.old) for (const m of R.h.old) m.visible = true; R.h.g.parent.remove(R.h.g); R.h.g.userData.skel.dispose() } R.h = null };
 
 
 /* ---------------- multitud: peatones con cuerpo humano real (poses horneadas e instanciadas) ---------------- */
@@ -740,7 +747,13 @@ function buildShade(n) { const t = SB.canvasTex(64, 256, g => { g.clearRect(0, 0
   shade = new THREE.InstancedMesh(G, new THREE.MeshBasicMaterial({ map: t, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, opacity: .7 }), n); shade.frustumCulled = false; shade.renderOrder = 1; shade.count = 0; shade.userData.q = 1; SB.scene.add(shade); }
 function shadeAt(x, y, z, h) { if (shN >= shade.instanceMatrix.count) return; const el = Math.max(.3, _sd.y), L = Math.min(3.2, h / Math.tan(Math.asin(Math.min(.98, el)))) + .5; _sq.setFromAxisAngle(_up, Math.atan2(_sd.x, _sd.z)); _sm.compose(_p.set(x, y + .035, z), _sq, _ss.set(.62, 1, L)); shade.setMatrixAt(shN++, _sm); }
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _fr = new THREE.Frustum(), _sp = new THREE.Sphere(new THREE.Vector3(), 1.3);
+function sombras(lit, cam) {
+  // rivales, alumnos y personajes sin sombra propia
+  if (lit) for (const R of window.SB_RIGS || []) if (R.opt?.noShadow && R.h?.g?.visible && R.root.visible && R.root.parent) { R.root.getWorldPosition(V); const vx = V.x, vz = V.z; if ((vx - cam.x) ** 2 + (vz - cam.z) ** 2 < 2500) shadeAt(vx, V.y, vz, 1.75) }
+  shade.count = shN; shade.visible = shN > 0; shade.instanceMatrix.needsUpdate = true; shade.material.opacity = .62 * Math.min(1, _sd.y * 3);
+}
 function updateCrowd() {
+  if (CROWD.nueva) { shN = 0; const sun = SB.sunDir; if (sun) _sd.copy(sun); else _sd.set(.3, .8, .3); const lit = SB.U.night.value < .6; SBG.actualiza(shadeAt, lit); sombras(lit, SB.camera.position); return }
   const peds = SB.peds, pim = SB.pedIM, C = SB.camera, cam = C.position, D = SB.detail || 1, far2 = ((SB.TOUCH ? 140 : 230) * D) ** 2, mid2 = ((SB.TOUCH ? 15 : 28) * D) ** 2, K = CROWD.K, KP = CROWD.KP, KR = CROWD.KR;
   C.updateMatrixWorld(); _fr.setFromProjectionMatrix(_m.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse));
   for (const fr of CROWD.vars) for (const q of fr) q[0].count = q[1].count = 0; shN = 0;
@@ -754,9 +767,7 @@ function updateCrowd() {
     let im = CROWD.vars[P._cv][f][d2 < mid2 ? 0 : 1]; if (im.count >= im.instanceMatrix.count) im = CROWD.vars[P._cv][f][1]; const j = im.count++, gy = y - Math.abs(Math.cos(P.ph)) * .04; _p.set(x, gy, z); _q.setFromAxisAngle(_up, h); _s.setScalar(P._sz); _m.compose(_p, _q, _s); im.setMatrixAt(j, _m);
     const G = im.geometry.attributes; G.cSkin.setXYZ(j, P._cs.r, P._cs.g, P._cs.b); G.cTop.setXYZ(j, P._ct.r, P._ct.g, P._ct.b); G.cBot.setXYZ(j, P._cb.r, P._cb.g, P._cb.b); G.cHair.setXYZ(j, P._ch.r, P._ch.g, P._ch.b); G.cVar.setXYZW(j, w, P._bu, P._st, P._fv);
     if (lit && d2 < 3600) shadeAt(x, gy, z, 1.7 * P._sz) }
-  // rivales, alumnos y personajes sin sombra propia
-  if (lit) for (const R of window.SB_RIGS || []) if (R.opt?.noShadow && R.h?.g?.visible && R.root.visible && R.root.parent) { R.root.getWorldPosition(V); const vx = V.x, vz = V.z; if ((vx - cam.x) ** 2 + (vz - cam.z) ** 2 < 2500) shadeAt(vx, V.y, vz, 1.75) }
-  shade.count = shN; shade.visible = shN > 0; shade.instanceMatrix.needsUpdate = true; shade.material.opacity = .62 * Math.min(1, _sd.y * 3);
+  sombras(lit, cam);
   for (const fr of CROWD.vars) for (const q of fr) for (const im of q) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; const G = im.geometry.attributes; for (const a of ['cSkin', 'cTop', 'cBot', 'cHair', 'cVar']) G[a].needsUpdate = true } }
 }
 
