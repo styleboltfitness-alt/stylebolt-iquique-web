@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · lod.js 1.0 (beta 14) · MENOS TRIÁNGULOS DONDE NO SE NOTAN
+// STYLE.BOLT: Iquique · lod.js 1.1 (beta 15.12) · MENOS TRIÁNGULOS DONDE NO SE NOTAN
 // Tres ahorros que no cambian lo que se ve de cerca y alivian sobre todo al celular:
 //  1. Autos estacionados y tráfico: de lejos usan una versión simple de la misma carrocería.
 //  2. Autos estacionados: dos dibujos por modelo en vez de uno por cuadrante, y solo los que están en cuadro.
@@ -20,7 +20,7 @@ const L = { autos: 0, panos: 0, sync() {} };
 window.SBL = L;
 const start = SB => {
   const LOW = SB.TOUCH || SB.Q === 'baja', fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sp = new THREE.Sphere(new THREE.Vector3(), 3.2), cache = new Map();
-  const far = g => { if (!cache.has(g)) cache.set(g, lodGeo(g, .17, 'color')); return cache.get(g); };
+  const far = g => { if (!cache.has(g)) { const l = g.userData.far ? g.userData.far() : lodGeo(g, .17, 'color'); if (g.userData.leer) l.userData.leer = 1; /* 15.12: comparten datos; si no, memoria.js los soltaba y el auto fallaba al subir */ cache.set(g, l); } return cache.get(g); };
   /* --- estacionados: los cuadrantes de street.js quedan como datos y se dibujan desde aquí --- */
   const G = [];
   const takeParked = () => {

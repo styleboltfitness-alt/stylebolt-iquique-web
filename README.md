@@ -3,6 +3,16 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.12 (3.5.0-beta.15.12, canal experimental, 31-12-2026): AUTOS NUEVOS
+- **Carrocerías rehechas desde cero** (tools/autos3.py, models/autos.json, js/autos.js 2.0): sedán, hatchback, SUV, camioneta y un furgón nuevo. Capó, puertas, portalón, faros con lupa, parrilla, focos traseros, molduras, patente y llantas con rayos calados y disco de freno. Son diseños propios: no copian marca ni modelo real.
+- **Vidrios con interior**: asientos, tablero y volante se ven tras el vidrio, y en los autos que circulan va alguien manejando.
+- **Taxi y colectivo como en Chile**: taxi básico negro con techo amarillo y colectivo urbano negro (Decreto 212, artículo 76), con letrero de techo.
+- **Pintura**: colores más comunes de la calle y polvo en la parte baja.
+- **De lejos** cada auto usa una malla propia de unos 2.400 triángulos (js/lod.js 1.1), en vez de una simplificación automática que lo dejaba deforme.
+- **Corregido**: al subir a un auto que venía de estar lejos, la cámara interior podía quedar sin capó, porque la limpieza de memoria soltaba datos que todavía se usaban.
+- **Memoria** (852x393 a 3x, simulada): máximo 428 MB de video; la 15.11 tenía 451.
+- **Qué falta**: tablero de la cámara interior (sigue simple), micros y motos, daños que deformen la carrocería, y medir cuadros por segundo en un iPhone real.
+
 ## BETA 15.11 (3.5.0-beta.15.11, canal experimental, 31-12-2026): PLAZA PRAT COMO EN LAS FOTOS
 - **Teatro Municipal rehecho** mirando fotos reales: frontón a todo el ancho con lira, columnas estriadas, balcones con cortinas, tres arcos con puertas de madera abiertas, nichos con estatuas y gradas de piedra. Antes era una interpretación que no calzaba.
 - **Sociedad Protectora de Empleados**: ocre, dos pisos y techo rojo con ventanas redondas, en vez de una casa de madera verde (js/plaza.js 2.0).
