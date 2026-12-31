@@ -3,6 +3,15 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.10 (3.5.0-beta.15.10, canal experimental, 31-12-2026): FACHADAS DE BAQUEDANO Y PLAZA PRAT
+
+- **Madera** (`js/baquedano.js` 2.0): tablas traslapadas con relieve, veta y pintura gastada; puertas con paneles, persianas de tablillas, piso entablado en las galerías, faroles de muro y maceteros. Blancos menos quemados.
+- **Interiores a la vista**: cada ventana muestra una pieza con cortinas, muebles y luz de noche. Se calcula en el sombreador, sin mallas ni imágenes nuevas.
+- **Locales**: parte de las casas sin nombre lleva vitrina de cafetería, librería o artesanía. Son genéricos y ficticios, no comercios reales.
+- **Memoria**: 24 bytes por vértice en vez de 40 en estas casas; el máximo de video en celular queda igual que en la 15.9.1 (464 MB, en navegador de pruebas).
+- La luz indirecta de la 15.9 no se recalculó: los volúmenes de las casas son los mismos.
+- Pendiente: puertas y arcos del Teatro Municipal, y los edificios comunes que rodean la plaza.
+
 ## BETA 15.9.1 (3.5.0-beta.15.9.1, canal experimental, 31-12-2026): QUE CARGUE EN IPHONE
 
 - **Memoria** (`js/memoria.js` 1.0): en celular se suelta la copia de mallas e imágenes que ya están en la tarjeta gráfica; las personas usan imágenes a la mitad de tamaño (`models/rb/s/`) y se cargan de a una; el suavizado 4x solo se guarda en el búfer donde se dibuja la escena; sombra lejana de 1024. Memoria de video máxima medida (852×393 ×3): 609 MB en la 15.9, 464 MB ahora, 483 MB en la 15.7. Medido en un navegador de pruebas, no en un iPhone real.
