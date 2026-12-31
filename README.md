@@ -3,6 +3,16 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.11 (3.5.0-beta.15.11, canal experimental, 31-12-2026): PLAZA PRAT COMO EN LAS FOTOS
+- **Teatro Municipal rehecho** mirando fotos reales: frontón a todo el ancho con lira, columnas estriadas, balcones con cortinas, tres arcos con puertas de madera abiertas, nichos con estatuas y gradas de piedra. Antes era una interpretación que no calzaba.
+- **Sociedad Protectora de Empleados**: ocre, dos pisos y techo rojo con ventanas redondas, en vez de una casa de madera verde (js/plaza.js 2.0).
+- **Suelo**: piedra laja oscura y gastada en la plaza y el Paseo Baquedano, con brillo del cielo a ras; la vereda de tablones se veía como asfalto agrietado por un error y ahora es madera (js/pbr.js 2.1). El césped tiene manchones y grano.
+- **Contorno de la plaza** (js/contorno.js 1.0, nuevo): 45 frentes con ventanas, puertas, vitrinas, toldos y cornisas sobre los volúmenes que ya existían. Diseños y locales inventados: no copian un edificio real.
+- **Interiores**: salón alto con lámpara y cortinaje tras los arcos del Teatro y del Casino Español.
+- **Memoria** (852x393 a 3x, simulada): máximo 451 MB de video; la 15.10 tenía 464.
+- **Qué falta**: medidas exactas del Teatro y de la Sociedad Protectora (son estimadas a ojo), kioscos y maceteros reales de la plaza, recalcular la luz indirecta con los volúmenes nuevos, y medir cuadros por segundo en un iPhone real.
+- **Referencias visuales** (no incluidas en el juego): fotos de Wikimedia Commons «Teatro Municipal de Iquique. I region de Tarapacá.», «Teatro Municipal y edificio Protectora - Iquique», «Plaza Arturo Prat y Paseo Baquedano al atardecer.» y «Avenida o Paseo Baquedano, Iquique, Chile».
+
 ## BETA 15.10 (3.5.0-beta.15.10, canal experimental, 31-12-2026): FACHADAS DE BAQUEDANO Y PLAZA PRAT
 
 - **Madera** (`js/baquedano.js` 2.0): tablas traslapadas con relieve, veta y pintura gastada; puertas con paneles, persianas de tablillas, piso entablado en las galerías, faroles de muro y maceteros. Blancos menos quemados.

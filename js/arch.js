@@ -1,4 +1,4 @@
-// arch.js 1.3 (juego 3.4.0-beta.9) · ARQUITECTURA CON DETALLE REAL · 1.3: toldos de tela 3D sobre las vitrinas (centro real y resto de la ciudad)
+// arch.js 1.4 (juego 3.4.0-beta.9) · ARQUITECTURA CON DETALLE REAL · 1.3: toldos de tela 3D sobre las vitrinas (centro real y resto de la ciudad)
 // 1.2: también sobre las huellas reales del centro (SB.centro.bld, muros en cualquier ángulo): marcos, puertas,
 //      letreros, corredores georgianos del Paseo Baquedano y cornisas por muro.
 // Sobre los edificios existentes (lista SB.bld, mismas cajas y mismas colisiones) agrega geometría de verdad:
@@ -150,7 +150,7 @@ if (CEN) CEN.bld.forEach((b, i) => {
     const nx = dz / L, nz = -dx / L, mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2;
     const out1 = SB.cenTopAt(mx + nx * 1.2, mz + nz * 1.2), out2 = SB.cenTopAt(mx + nx * 4.2, mz + nz * 4.2);
     const own = SB.collide({ x: mx + nx * .9, z: mz + nz * .9 }, .45);
-    b.walls.push({ a, c, L, nx, nz, ry: Math.atan2(nx, nz), street: !own && (out1 === null || out2 === null) });
+    b.walls.push({ j, a, c, L, nx, nz, ry: Math.atan2(nx, nz), street: !own && (out1 === null || out2 === null) });
   }
 });
 const STYI = { geo: 1, hist: 2, mod: 3, res: 0 };
@@ -162,7 +162,7 @@ function planC(list, P) {
     const sx = (WX1 - WX0) * bw / WW, sy = (WY1 - WY0) * fh / WH, dark = sty === 3 && hq(bi, 3.3) < .55;
     const tower = sty === 3 && H > 20;
     for (const w of b.walls) {
-      if (!w.street) continue;
+      if (!w.street || SB.propia && SB.propia.has('c' + bi + ':' + w.j)) continue; // el frente lo dibuja js/contorno.js
       const n = Math.floor(w.L / bw); if (n < 1) continue; const m0 = (w.L - n * bw) / 2;
       const at = (u, y, out = 0) => [w.a[0] + (w.c[0] - w.a[0]) * u / w.L + w.nx * out, y, w.a[1] + (w.c[1] - w.a[1]) * u / w.L + w.nz * out];
       const doorK = !com ? Math.floor(n / 2) : -1;
@@ -201,7 +201,7 @@ function plan(list) { // lista de instancias por tipo para un trozo
     let best = null, bd = 1e9;
     for (const f of F4) { const d = f.s === 'pz' ? bz + 43 - f.w : f.s === 'nz' ? f.w - (bz - 43) : f.s === 'px' ? bx + 43 - f.w : f.w - (bx - 43); if (d < bd && f.u1 - f.u0 > 4) { bd = d; best = f; } }
     for (const f of F4) {
-      const len = f.u1 - f.u0; if (len < 3.6) continue;
+      const len = f.u1 - f.u0; if (len < 3.6 || SB.propia && SB.propia.has('b' + bi + f.s)) continue;
       const ry = RY[f.s];
       const k0 = Math.ceil((f.u0 + .12) / 3.4 - .2), k1 = Math.floor((f.u1 - .12) / 3.4 - .8);
       const mMax = Math.floor((H - 1.1) / 3.3 - .85 + 1e-3), mMin = Math.max(0, Math.ceil((thr - .2) / 3.3 - .3 - 1e-3));
@@ -311,6 +311,7 @@ SB.HOOKS.world.push(() => {
   const h = SB.clock, night = h == null ? 0 : (h < 6 ? 1 : h < 7.2 ? 1 - (h - 6) / 1.2 : h > 19.6 ? 1 : h > 18.4 ? (h - 18.4) / 1.2 : 0);
   MAT.lamp.emissiveIntensity = night * 2.4; MSIGN.emissiveIntensity = night * .55;
 });
+ST.cara = (l) => new THREE.Mesh(merge(l.map(a => [signFace(a[4]), new THREE.Matrix4().makeRotationY(a[3]).setPosition(a[0], a[1], a[2])]), false), MSIGN); // letreros del mismo atlas para js/contorno.js
 ST.plan = plan; ST.idx = bldIdx;
 ST.rebuild = () => { for (const k of [...chunks.keys()]) free(k); };
 console.info('[arch] listo', { edificios: SB.bld.length, cornisas: ST.cornices, azoteas: ST.roofs });

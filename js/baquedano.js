@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · baquedano.js 2.0 (beta 15.10: madera, persianas, locales e interiores a la vista) · CASAS DEL PASEO BAQUEDANO, UNA POR UNA
+// STYLE.BOLT: Iquique · baquedano.js 2.1 (beta 15.10: madera, persianas, locales e interiores a la vista) · CASAS DEL PASEO BAQUEDANO, UNA POR UNA
 // Planta, frente y numeración reales de cada casa (js/baq_data.js: OpenStreetMap, Google Open Buildings y Microsoft vía Overture Maps).
 // Elementos según la norma de la Zona Típica del Consejo de Monumentos Nacionales: pino oregón, galería con balaustres y pilares,
 // cornisas, sombreadero de azotea, mirador, muros en pasteles suaves y ornamentos blancos. La combinación que lleva cada casa, su
@@ -8,7 +8,7 @@ await new Promise(r => { const w = () => SB.street ? r() : setTimeout(w, 250); w
 const { THREE } = SB, LOW = SB.TOUCH || SB.Q === 'baja', DATA = window.SB_BAQ;
 export const COLB = {
   muro: [0xd9bd7a, 0x9fb7a2, 0xd3a07c, 0x8fb0bb, 0xdccfa6, 0xc98f74, 0xa9b885, 0xc2b5a6, 0xdfc36f, 0x84aca0, 0xcfa79c, 0x9db1c6],
-  acento: [0xc97a5c, 0x5f9c92, 0xb9584a, 0x8d7b80, 0x4f7f94], borde: [0xebe6d9, 0xe6dfce, 0xeeebe2], persiana: [0x3f5f52, 0x54707a, 0x6b4a36, 0xd8d0bd, 0x7a3f35], puerta: [0x4a3427, 0x2f4a40, 0x5c2b28, 0x3a444c, 0x6a5138, 0x53565a],
+  acento: [0xc97a5c, 0x5f9c92, 0xb9584a, 0x8d7b80, 0x4f7f94], borde: [0xd2cec3, 0xcdc7b8, 0xd5d3cb], persiana: [0x3f5f52, 0x54707a, 0x6b4a36, 0xd8d0bd, 0x7a3f35], puerta: [0x4a3427, 0x2f4a40, 0x5c2b28, 0x3a444c, 0x6a5138, 0x53565a],
   techo: [0x9b9d99, 0xb9ad93, 0xc9c7bf], piso: 0x8f775c, zocalo: 0xa59c8b
 };
 /* ---------- armado: cajas y cilindros escritos directo en un solo arreglo por paño de calle ---------- */
@@ -36,36 +36,42 @@ export class Paño {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); this.P = this.N = this.C = this.K = []; return g; }
   geoR() { const R = this.R, g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', R.P, 3], ['normal', R.N, 3], ['color', R.C, 3], ['aU', R.U, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); this.R = { P: [], N: [], C: [], U: [] }; return g; }
 }
-// clases (canal alfa del color ×16): 0 pintura lisa, 1 tabla traslapada, 2 zinc acanalado, 3 farol de muro, 4 vidrio simple, 5 celosía morisca, 6 baldosa,
-// 7 puerta barnizada, 8 entablado de piso, 9 persiana de tablillas, 10 o más: vidrio con interior (10 + ancho en metros)
+// clases (canal alfa del color ×16): 0 pintura lisa, 1 tabla traslapada, 2 zinc acanalado, 3 farol de muro, 4 vidrio simple, 5 celosía morisca, 6 piedra laja,
+// 7 puerta barnizada, 8 entablado de piso, 9 persiana de tablillas, 10 o más: vidrio con interior (10 + ancho en metros;
+// tipos: 0 y 1 pieza de casa, 2 cafetería, 3 artesanía, 4 librería, 5 salón alto de edificio público, 6 el mismo salón con cortinas)
+// si pbr.js no cargó, la losa queda lisa
+const LAJA0 = 'vec4 laja(vec2 p,out vec2 id){id=floor(p);return vec4(vec3(.112),1.);}';
 export const MATB = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84, envMapIntensity: .55 });
 MATB.onBeforeCompile = s => { s.uniforms.uNight = SB.U.night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLq;').replace('#include <project_vertex>', '#include <project_vertex>\nvLq=transformed;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform float uNight;varying vec3 vLq;
+${window.SB_LAJA || LAJA0}
 float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}
 vec3 bqL;float bqT,bqR;
 // interior: se sigue el rayo de la cámara dentro de una pieza imaginaria detrás del vidrio (no agrega mallas ni imágenes)
 vec3 interior(vec3 q,float w,vec3 nw,out float fr){
   float x=(q.x-.5)*8.,y=q.y*8.,s=q.z*8.,tp=floor(s),a=(floor(fract(s)*64.)+.5)/64.;vec3 T=vec3(nw.z,0.,-nw.x),rd=normalize(vLq-cameraPosition),d=vec3(dot(rd,T),rd.y,max(.02,-dot(rd,nw)));fr=pow(1.-min(1.,d.z),4.);
-  bool sh=tp>1.5;float W=max(w*.5+.35,sh?2.1:1.45),H=3.3,D=sh?4.6:3.3;vec3 p=vec3(x,y,0.);
+  bool sal=tp>4.5,sh=tp>1.5&&!sal;float W=sal?3.4:max(w*.5+.35,sh?2.1:1.45),H=sal?6.2:3.3,D=sal?6.:sh?4.6:3.3;vec3 p=vec3(x,y,0.);
   float tx=((d.x>0.?W:-W)-x)/(abs(d.x)<1e-4?1e-4:d.x),ty=((d.y>0.?H:0.)-y)/(abs(d.y)<1e-4?1e-4:d.y),tz=D/d.z,t=min(min(tx,ty),tz);vec3 h=p+d*t;
   vec3 wall=mix(vec3(.62,.55,.42),mix(vec3(.45,.55,.5),vec3(.62,.44,.36),step(.5,fract(a*7.))),step(.4,a)),c;
-  if(t==ty)c=d.y>0.?vec3(.7,.66,.58):vec3(.3,.19,.11)*(.7+.5*rh(vec2(floor(h.x/.14),a*9.)));
+  if(t==ty)c=d.y>0.?vec3(.7,.66,.58):sal?(mod(floor(h.x/.5)+floor(h.z/.5),2.)<.5?vec3(.55,.5,.4):vec3(.2,.11,.08)):vec3(.3,.19,.11)*(.7+.5*rh(vec2(floor(h.x/.14),a*9.)));
+  // salón de los edificios públicos: pilastras, zócalo de madera y cortinaje
+  else if(sal){vec2 u=t==tz?h.xy:vec2(h.z,h.y);float k=abs(fract(u.x/1.7+.5)-.5)*1.7;c=vec3(.74,.62,.42);if(k<.17)c=vec3(.86,.8,.66);else if(u.y>1.5&&u.y<4.2&&k>.42)c=t==tz?vec3(.42,.07,.06)*(.75+.3*sin(u.x*38.)):vec3(.6,.47,.29);if(u.y<1.1)c=vec3(.3,.17,.1);if(abs(u.y-4.9)<.12)c=vec3(.88,.8,.62);}
   else{vec2 u=t==tz?h.xy:vec2(h.z-D*.5,h.y);c=wall*(u.y<.95?.72:1.);c*=1.-.35*smoothstep(.03,.0,abs(u.y-.97));
     if(tp>2.5||tp==2.&&t!=tz){vec2 g=vec2(u.x/.27,(u.y-.35)/.42),k=floor(g),f=fract(g);if(u.y>.35&&u.y<2.45){float e=rh(k+a*50.);c=vec3(.2,.13,.08);if(f.y>.1&&f.y<.35+.55*e&&f.x>.1&&f.x<.9)c=mix(vec3(.65,.3,.2),mix(vec3(.2,.42,.45),vec3(.75,.62,.35),rh(k+7.)),e);if(f.y<.1)c=vec3(.42,.28,.16);}}
     else{vec2 g=abs(u-vec2((a-.5)*1.1,1.75));if(g.x<.42&&g.y<.32)c=g.x<.37&&g.y<.27?mix(vec3(.25,.4,.48),vec3(.7,.55,.35),smoothstep(-.1,.12,u.y-1.75+.1*sin(u.x*9.))):vec3(.25,.16,.08);}}
   float L=.16+.95*exp(-h.z*.75)*(.55+.45*smoothstep(3.2,0.,h.y)),g=0.;
   // muebles: planos recortados a distintas profundidades
   float z1=sh?2.7:2.1;vec2 u=p.xy+d.xy*(z1/d.z);if(z1<t*d.z){if(tp==2.){if(u.y<1.08){c=u.y>1.?vec3(.5,.34,.2):vec3(.28,.17,.1)*(.8+.4*step(.08,fract(u.x/.5)));L=.42;}}
-    else if(!sh){float m=abs(u.x-(a-.5));if(m<.62&&u.y<.52||m<.62&&u.y<.98&&u.y>.5&&abs(m-.31)>.02){c=mix(vec3(.35,.2,.15),vec3(.2,.3,.33),step(.5,a));L=.34;}}}
+    else if(!sh&&!sal){float m=abs(u.x-(a-.5));if(m<.62&&u.y<.52||m<.62&&u.y<.98&&u.y>.5&&abs(m-.31)>.02){c=mix(vec3(.35,.2,.15),vec3(.2,.3,.33),step(.5,a));L=.34;}}}
   float z2=.62;u=p.xy+d.xy*(z2/d.z);if(sh&&z2<t*d.z){if(tp==2.){vec2 r=vec2(abs(fract(u.x/.95+a)-.5)*.95,u.y);if(r.y<.76&&(r.y>.72&&r.x<.36||r.x<.03&&r.y<.72||r.y<.03&&r.x<.2)){c=vec3(.42,.27,.15);L=.8;}if(r.y>.72&&length((r-vec2(.0,.79))*vec2(1.,.8))<.04){c=vec3(.85,.82,.75);L=.9;}}
     else{float k=floor(u.x/.34),e=rh(vec2(k,a*31.)),f=fract(u.x/.34);if(u.y<.62){c=vec3(.5,.42,.3);L=.75;}else if(u.y<.72+.5*e&&f>.14&&f<.86){c=mix(vec3(.62,.2,.14),mix(vec3(.85,.68,.35),vec3(.16,.4,.42),step(.5,fract(e*5.))),step(.35,e))*(.75+.35*f);L=.95;}}}
-  float z3=1.5;u=p.xy+d.xy*(z3/d.z);if(z3<t*d.z){float r=length(vec2(sh?(fract(u.x/1.3+a)-.5)*1.3:u.x,u.y-2.45));if(r<.13)g=1.;else g=.12*exp(-r*3.5);if(abs(sh?(fract(u.x/1.3+a)-.5)*1.3:u.x)<.01&&u.y>2.5)c*=.3;}
-  float on=step(sh?.1:.42,fract(a*13.7))*smoothstep(.42,.8,uNight),day=1.-smoothstep(.3,.95,uNight);
-  vec3 o=c*L*(vec3(.46,.44,.41)*day*(sh?1.7:1.15)+vec3(.014,.018,.034))+on*(c*vec3(1.15,.74,.4)*(.35+.5*exp(-.35*length(vec2(h.x,h.y-2.4))))+g*vec3(2.,1.35,.7))+g*day*.02;
+  float z3=1.5;u=p.xy+d.xy*(z3/d.z);if(z3<t*d.z){float r=length(vec2(sh?(fract(u.x/1.3+a)-.5)*1.3:u.x,(u.y-(sal?4.3:2.45))*(sal?1.6:1.)));if(r<.13||sal&&r<.52&&r>.36&&fract(u.x*9.)<.5)g=1.;else g=.12*exp(-r*(sal?1.8:3.5));if(abs(sh?(fract(u.x/1.3+a)-.5)*1.3:u.x)<.01&&u.y>(sal?4.4:2.5))c*=.3;}
+  float on=(sal?1.:step(sh?.1:.42,fract(a*13.7)))*smoothstep(.42,.8,uNight),day=1.-smoothstep(.3,.95,uNight);
+  vec3 o=c*L*(vec3(.46,.44,.41)*day*(sh||sal?1.7:1.15)+vec3(.014,.018,.034))+on*(c*vec3(1.15,.74,.4)*(.35+.5*exp(-.35*length(vec2(h.x,h.y-(sal?4.2:2.4)))))+g*vec3(2.,1.35,.7))+g*day*.02;
   // cortinas y persianas
-  if(!sh){u=p.xy+d.xy*(.1/d.z);float ab=tp<.5?mix(.35,.95,fract(a*3.7)):mix(.0,.4,fract(a*5.)),e=abs(u.x)-w*.5*ab;if(e>0.){float f=.72+.28*sin(u.x*46.+2.*sin(u.y*1.3));vec3 k=mix(vec3(.78,.74,.64),mix(vec3(.62,.4,.33),vec3(.5,.58,.56),step(.5,fract(a*11.))),step(.6,fract(a*17.)));o=mix(o,k*f*(vec3(.33,.34,.35)*day+vec3(.01)+on*vec3(.5,.31,.15)),.93);}}
+  if(!sh&&(!sal||tp>5.5)){u=p.xy+d.xy*(.1/d.z);float ab=tp>5.5?.74+.2*fract(a*3.7):tp<.5?mix(.35,.95,fract(a*3.7)):mix(.0,.4,fract(a*5.)),e=abs(u.x)-w*.5*ab;if(e>0.){float f=.72+.28*sin(u.x*46.+2.*sin(u.y*1.3));vec3 k=mix(vec3(.78,.74,.64),mix(vec3(.62,.4,.33),vec3(.5,.58,.56),step(.5,fract(a*11.))),step(.6,fract(a*17.)));o=mix(o,k*f*(vec3(.33,.34,.35)*day+vec3(.01)+on*vec3(.5,.31,.15)),.93);}}
   return o;}`)
     .replace('#include <color_fragment>', `
     float vK=vColor.a*16.;diffuseColor.rgb*=vColor.rgb;bqL=vec3(0.);bqT=0.;bqR=0.;vec3 nw=normalize(cross(dFdx(vLq),dFdy(vLq)));
@@ -83,7 +89,7 @@ vec3 interior(vec3 q,float w,vec3 nw,out float fr){
     if(vK>1.5&&vK<2.5){float y=h/.22,fw=fwidth(y);diffuseColor.rgb*=1.-.2*(.5+.5*sin(y*6.283))*(1.-smoothstep(.2,.7,fw));diffuseColor.rgb*=.86+.2*rn(vec2(h*.8,vLq.y*.8));}
     if(vK>3.5&&vK<4.5){float a=rh(floor(vec2(h/1.9,vLq.y/4.3)));diffuseColor.rgb*=.7+.7*a*smoothstep(.0,1.,fract(vLq.y/2.1));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.6,.55),step(.62,a)*.45*step(.5,fract(h*.9)));}
     if(vK>4.5&&vK<5.5){vec2 q=fract(vec2(h,vLq.y)/.34)-.5;float d=abs(length(q)-.36),e=abs(abs(q.x)-abs(q.y));float w=fwidth(h/.34);diffuseColor.rgb*=mix(1.,.35+.75*smoothstep(.12,.05,min(d,e*.7)),1.-smoothstep(.2,.7,w));}
-    if(vK>5.5&&vK<6.5){vec2 t=vLq.xz/.6,i=floor(t),f=abs(fract(t)-.5);float w=max(fwidth(t.x),fwidth(t.y));diffuseColor.rgb*=(mod(i.x+i.y,2.)<.5?.93:1.05)*(.93+.14*rh(i))*(1.-.32*smoothstep(.485-w,.5,max(f.x,f.y))*(1.-smoothstep(.3,.9,w)))*(.86+.24*rn(vLq.xz*.35));}
+    if(vK>5.5&&vK<6.5){vec2 li;vec4 lj=laja(vLq.xz,li);diffuseColor.rgb*=lj.rgb/.071;}
     if(vK>6.5&&vK<7.5){float g=1.-smoothstep(.2,.7,fwidth(h*40.));float v=rn(vec2(h*40.+3.*rn(vec2(h*3.,vLq.y*.9)),vLq.y*1.6));diffuseColor.rgb*=.8+.35*mix(.5,v,g)+.1*rn(vec2(h,vLq.y)*3.);bqR=-.34;}
     if(vK>7.5&&vK<8.5){float y=vLq.x/.13,fw=fwidth(y),k=1.-smoothstep(.25,.8,fw),e=abs(fract(y)-.5),i=floor(y);diffuseColor.rgb*=(.8+.34*rh(vec2(i,floor(vLq.z/2.6+rh(vec2(i,2.))))))*(1.-.6*k*smoothstep(.42,.49,e))*(.86+.24*rn(vec2(vLq.x*60.,vLq.z*2.)))*(.85+.25*rn(vLq.xz*.8));}
     if(vK>8.5){float y=vLq.y/.055,fw=fwidth(y),k=1.-smoothstep(.25,.8,fw),e=fract(y);diffuseColor.rgb*=mix(.74,.42+.62*smoothstep(.02,.3,e)*(1.-.35*e),k)*(.92+.14*rh(vec2(floor(y),3.)));bqT=k*.45;}
@@ -94,7 +100,7 @@ vec3 interior(vec3 q,float w,vec3 nw,out float fr){
 if(vK>9.5)totalEmissiveRadiance+=bqL;else{float fa=.45+.55*pow(.5+.5*cos((vLq.z+vLq.x*.3)*.2618),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.7,.42)*smoothstep(.45,.9,uNight)*(.13-.075*min(1.,sbLa.x))*fa;
 if(vK>2.5&&vK<3.5)totalEmissiveRadiance+=vec3(1.9,1.2,.55)*smoothstep(.4,.7,uNight);
 if(vK>3.5&&vK<4.5){float h=vLq.x+vLq.z,a=rh(floor(vec2(h/1.9,vLq.y/4.3))+3.);totalEmissiveRadiance+=vec3(1.,.66,.32)*step(.55,a)*smoothstep(.45,.85,uNight)*(.35+.3*rn(vec2(h,vLq.y)*2.));}}`); };
-MATB.customProgramCacheKey = () => 'baq4';
+MATB.customProgramCacheKey = () => 'baq7';
 export const MATR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide, envMapIntensity: .5 });
 MATR.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aU;varying vec2 vU;').replace('#include <project_vertex>', '#include <project_vertex>\nvU=aU;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU;').replace('#include <color_fragment>', `#include <color_fragment>
@@ -129,10 +135,8 @@ export const ajuste = {}; // aquí se corrige una casa puntual cuando haya fotos
 const casas = [], pub = {}, T0 = performance.now();
 if (DATA && SB.scene) {
   const chunks = new Map(), chunk = z => { const k = Math.floor(z / 85); if (!chunks.has(k)) chunks.set(k, { z: (k + .5) * 85, E: new Paño(), D: new Paño() }); return chunks.get(k); }, letr = []; let last = { 1: -1, '-1': -1 }, lt = { 1: -1, '-1': -1 };
-  const FIJA = { 'SOCIEDAD PROTECTORA DE EMPLEADOS': { t: 2, r: 'm', c: 0xb9c3a0 },  'MUSEO REGIONAL': { t: 4, f: 2, r: 'f' }, 'CASA DE LA CULTURA': { t: 0, r: 'm' }, 'MINISTERIO DE LAS CULTURAS': { t: 0, r: 's' }, 'MUSEO MILITAR TARAPACÁ': { t: 4, r: 'b' }, 'SALA DE ARTE CASA COLLAHUASI': { t: 0, r: 'b' }, 'UNIVERSIDAD BOLIVARIANA': { t: 2, f: 2, r: 'f' }, 'MUSEO DEL DEPORTE': { t: 1, f: 2 }, 'PASEO ARTESANAL LUIS URIBE': { t: 3, f: 1, r: 'p' } };
-  // Sociedad Protectora de Empleados (1911-1913), en el costado sur de la plaza: misma carpintería, sobre su planta real
-  const PROT = { p: DATA.protectora, s: -1, a: [-34.8, 70.1], b: [-19.2, 71.9], o: [], n: 'SOCIEDAD PROTECTORA DE EMPLEADOS', f: 2 };
-  [...DATA.casas, PROT].forEach((h, i) => {
+  const FIJA = { 'MUSEO REGIONAL': { t: 4, f: 2, r: 'f' }, 'CASA DE LA CULTURA': { t: 0, r: 'm' }, 'MINISTERIO DE LAS CULTURAS': { t: 0, r: 's' }, 'MUSEO MILITAR TARAPACÁ': { t: 4, r: 'b' }, 'SALA DE ARTE CASA COLLAHUASI': { t: 0, r: 'b' }, 'UNIVERSIDAD BOLIVARIANA': { t: 2, f: 2, r: 'f' }, 'MUSEO DEL DEPORTE': { t: 1, f: 2 }, 'PASEO ARTESANAL LUIS URIBE': { t: 3, f: 1, r: 'p' } };
+  DATA.casas.forEach((h, i) => {
     let sd = (Math.round(h.a[1] * 13) * 7919 + (h.s + 2) * 104729) % 2147483647; const R = () => (sd = (sd * 48271) % 2147483647) / 2147483647, pk = a => a[R() * a.length | 0]; R(); R();
     const { a, b, s } = h, W = Math.hypot(b[0] - a[0], b[1] - a[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, n = [-(b[1] - a[1]) / W * s, (b[0] - a[0]) / W * s], ry = Math.atan2(n[0], n[1]), { E, D } = chunk(mz), v0 = E.K.length, fx = { ...FIJA[h.n], ...ajuste[Math.round(mz)] };
     let gy = -1e9; for (const p of [a, b, [mx, mz]]) gy = Math.max(gy, SB.terrainH(p[0] - n[0], p[1] - n[1]) + .3); const y = gy;

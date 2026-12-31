@@ -1,8 +1,15 @@
-// STYLE.BOLT: Iquique · pbr.js 2.0 (beta 15.3: muros de tabla, zinc y bloque; beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
+// STYLE.BOLT: Iquique · pbr.js 2.1 (beta 15.11: piedra laja en plaza y Baquedano; beta 15.3: muros de tabla, zinc y bloque; beta 14: tierra con piedras fuera de la playa y arena pisada; beta 13: baldosa de hormigón, tierra en sitios y desgaste de fachadas; beta 12: adoquín de Baquedano a escala; beta.8: también veredas del centro real) · MATERIALES FOTOGRÁFICOS
 // Texturas reales de Poly Haven (licencia CC0): asfalto, baldosas, adoquines, madera, arena, roca y estuco.
 // Cada una trae color + relieve (normal) + rugosidad empaquetados en dos archivos webp. Se cargan después de entrar
 // al juego y se "inyectan" en los materiales que ya existen (calles, veredas, terreno y fachadas): no se reemplaza
 // ningún sistema y, si algo falla, el juego sigue con el aspecto anterior.
+// piedra laja del casco histórico (15.11): hiladas de losas de distinto largo, oscuras, lustradas por el paso de la gente. xyz = color, w = junta (0) o piedra (1)
+window.SB_LAJA = `float ljh(vec2 p){return fract(sin(dot(p,vec2(41.7,289.1)))*45758.31);}
+float ljn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ljh(i),ljh(i+vec2(1,0)),f.x),mix(ljh(i+vec2(0,1)),ljh(i+vec2(1,1)),f.x),f.y);}
+vec4 laja(vec2 p,out vec2 id){float A=.46,r=floor(p.y/A),k=step(.72,ljh(vec2(r,3.))),a=mix(A,A*.5,k),W=mix(.66,.3,k);r=floor(p.y/a)+k*977.;float fy=fract(p.y/a),x=(p.x+ljh(vec2(r,9.))*7.)/W,i=floor(x);if(x-i<ljh(vec2(i,r))*.5)i-=1.;id=vec2(i,r);
+ float dx=min(x-i-ljh(id)*.5,i+1.+ljh(vec2(i+1.,r))*.5-x)*W,dy=min(fy,1.-fy)*a,w=max(length(fwidth(p)),.0005),e=min(dx,dy);if(w<.02&&e<.03)e+=.004*(ljn(p*31.)-.5);float j=mix(1.,smoothstep(.0015,.007+w,e),1.-smoothstep(.05,.2,w));
+ float t=ljh(id+5.),lej=1.-smoothstep(.12,.5,w);vec3 c=mix(vec3(.072,.071,.069),mix(vec3(.092,.086,.078),vec3(.060,.065,.070),step(.62,t)),.25+.75*t*lej);
+ c*=(w<.12?.80+.34*ljn(p*vec2(2.3,5.1)+t*9.):.97)+(w<.03?.16*ljn(p*21.):.08);c*=.84+.32*ljn(p*.21);c=mix(vec3(.040,.038,.035)+.012,c,j);return vec4(c,j);}`;
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
 await new Promise(r => { const w = () => { const M = window.SB_MAT; if (M && M.road && M.slab && M.terrain && M.bld && (SB.started || !document.getElementById('go').disabled)) r(); else setTimeout(w, 300); }; w(); });
 const { THREE } = SB, SMALL = SB.Q === 'baja' || (SB.TOUCH && SB.Q === 'media'); // v3.4: celular en alta/ultra usa texturas completas
@@ -16,7 +23,10 @@ try {
   P.ok = true;
 } catch (e) { console.warn('pbr: texturas no cargaron', e); }
 
-const DECL = NAMES.map(n => `uniform sampler2D t${KEY[n]}c;uniform sampler2D t${KEY[n]}n;`).join('') + `uniform float wT;uniform vec3 wH,wZ;` + (window.SB_MAT.REFL || 'uniform float eOn;vec4 espejo(vec3 P,vec3 R){return vec4(0.);}') + `
+const DECL = window.SB_LAJA + `
+// brillo rasante del cielo sobre la piedra gastada
+void lustre(vec3 P,float j,vec2 id,inout vec3 col,inout vec3 nrm,inout vec3 em,vec3 zen,vec3 hor){float d=length(P-cameraPosition),c=1.-smoothstep(10.,38.,d);vec2 g=vec2(0.);if(c>0.)g=(vec2(ljh(id+1.),ljh(id+2.))-.5)*.05+(vec2(ljn(P.xz*7.),ljn(P.xz*7.+31.))-.5)*.09;vec3 N=normalize(vec3(g.x*c,1.,g.y*c)),V=normalize(P-cameraPosition),R=reflect(V,N);float f=pow(1.-clamp(-dot(V,N),0.,1.),5.),u=.35+.65*smoothstep(.3,.7,ljn(P.xz*.33+3.));em+=mix(hor,zen,pow(clamp(R.y,0.,1.),.5))*(.015+.42*f)*u*j;col*=1.-.35*f;nrm=normalize(mix(nrm,normalize((viewMatrix*vec4(N,0.)).xyz),.9));}
+` + NAMES.map(n => `uniform sampler2D t${KEY[n]}c;uniform sampler2D t${KEY[n]}n;`).join('') + `uniform float wT;uniform vec3 wH,wZ;` + (window.SB_MAT.REFL || 'uniform float eOn;vec4 espejo(vec3 P,vec3 R){return vec4(0.);}') + `
 vec3 pbT(sampler2D t,vec2 uv){vec3 p=texture2D(t,uv).rgb;vec2 xy=p.rg*2.-1.;return vec3(xy,sqrt(max(0.,1.-dot(xy,xy))));}
 float pbL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 vec3 pbView(vec3 nw){return normalize((viewMatrix*vec4(nw,0.)).xyz);}
@@ -31,9 +41,12 @@ const floorN = (tex, uv, k) => `{vec3 nt=pbT(${tex},${uv});normal=normalize(mix(
 const CODE = {
   road: `
   {vec2 ru=vRP.xz;
-   if(dark>.5){vec3 c=mix(texture2D(tAc,ru/4.).rgb,texture2D(tAc,ru/13.+.37).rgb,.35);diffuseColor.rgb*=clamp(c/${av('A')},.3,2.2);${floorN('tAn', 'ru/4.', '.85')}}
-   else if(distance(vc0,cBaq)<.02){vec3 c=texture2D(tQc,ru/1.5).rgb;diffuseColor.rgb=mix(c,vec3(pbL(c)),.45)*.86*(.8+.4*pa);${floorN('tQn', 'ru/1.5', '1.')}}
-   else if(distance(vc0,cWood)<.02){vec2 wu=vec2(ru.y,ru.x)/2.6;vec3 c=texture2D(tWc,wu).rgb;diffuseColor.rgb=vec3(.30,.22,.15)*clamp(pbL(c)/pbL(${av('W')}),.2,2.5);{vec3 nt=pbT(tWn,wu);normal=normalize(mix(normal,pbView(normalize(vec3(nt.y,nt.z,nt.x))),1.));}}
+   if(dark>.5&&distance(vc0,cWood)>.02){vec3 c=mix(texture2D(tAc,ru/4.).rgb,texture2D(tAc,ru/13.+.37).rgb,.35);diffuseColor.rgb*=clamp(c/${av('A')},.3,2.2);${floorN('tAn', 'ru/4.', '.85')}}
+   else if(distance(vc0,cBaq)<.02){vec2 li;vec4 lj=laja(ru,li);diffuseColor.rgb=lj.rgb;lustre(vRP,lj.w,li,diffuseColor.rgb,normal,totalEmissiveRadiance,wZ,wH);}
+   else if(distance(vc0,cWood)<.02){ // veredas de tablón de pino oregón a lo ancho del paseo, lustradas por el uso
+    float b=ru.y/.145,k=floor(b),f=fract(b),w=max(fwidth(b),.001),a=1.-smoothstep(.2,.7,w),t=ljh(vec2(k,2.)),v=ljn(vec2(ru.x*1.3+t*40.,b*5.))*.6+ljn(vec2(ru.x*6.,b*15.+t*9.))*.4,ex=abs(fract(ru.x/3.+t)-.5);
+    vec3 c=mix(vec3(.125,.074,.044),vec3(.20,.125,.075),t)*(.72+.5*mix(.5,v,a));c=mix(c,vec3(.17,.15,.13),.4*smoothstep(.4,.75,ljn(ru*.6)));
+    float j=mix(.88,smoothstep(.0,.05+w,min(f,1.-f))*(1.-.7*smoothstep(.0035+fwidth(ru.x)*.4,.0,abs(ex-.497))),a);diffuseColor.rgb=mix(vec3(.025,.018,.013),c,j)*(.85+.3*pa);lustre(vRP,j*.8,vec2(k,0.),diffuseColor.rgb,normal,totalEmissiveRadiance,wZ,wH);}
    else if(distance(vc0,cProm)<.02||distance(vc0,cProm2)<.02){vec3 c=texture2D(tBc,ru/1.1).rgb;diffuseColor.rgb=mix(vc0,vec3(pbL(vc0)),.45)*.72*clamp(c/${av('B')},.4,1.7)*(.8+.4*pa);${floorN('tBn', 'ru/1.1', '.9')}}}
   `,
   // vereda: baldosa de hormigón de 40 cm; el centro de las manzanas residenciales es tierra, no pavimento
@@ -42,10 +55,8 @@ const CODE = {
    vec2 su=top>.5?vSP.xz/2.4:vec2(vSP.x+vSP.z,vSP.y)/2.4;vec3 c=texture2D(tVc,su).rgb;
    float gm=.72+.56*sbF(vSP.xz*.11+5.),spot=smoothstep(.55,.75,sbN(vSP.xz*.9))*smoothstep(.5,.8,sbN(vSP.xz*.13+9.));
    vec3 pav=vec3(.33,.315,.29)*clamp(c/${av('V')},.35,1.9)*gm*(1.-.3*spot);
-   if(vColor.r>.6)pav*=vec3(1.42,1.3,1.08);
-   // plaza: pastelones de 1,2 m con junta y tono propio por pieza, en vez de una mancha lisa (15.4)
-   if(vColor.r>.66&&vColor.r<.72&&vColor.b<.55){vec2 q=vSP.xz/1.2,f=fract(q);float w=max(fwidth(q.x),fwidth(q.y)),a=1.-smoothstep(.3,.9,w);vec2 e=min(f,1.-f);float j=1.-smoothstep(.008,.022+w,min(e.x,e.y));
-    float tn=sbN(floor(q)*3.7+.5);pav*=1.+a*(.26*(tn-.5));pav*=1.-.42*j*a;vec2 g=abs(fract(vSP.xz/9.6)-.5);pav=mix(pav,pav*vec3(.66,.60,.56),smoothstep(.435,.44,max(g.x,g.y))*(1.-smoothstep(.02,.08,fwidth(vSP.x)/9.6)));}
+   float plz=0.,ljw=1.;vec2 ljI=vec2(0.);if(vColor.r>.6)pav*=vec3(1.42,1.3,1.08);
+   if(vColor.r>.66&&vColor.r<.72&&vColor.b<.55){plz=1.;vec2 li;vec4 lj=laja(vSP.xz,li);pav=lj.rgb;ljw=lj.w;ljI=li;}
    #ifdef USE_INSTANCING_COLOR
    vec2 bq=abs(mod(vSP.xz+50.,100.)-50.);float er=smoothstep(38.2,37.4,max(bq.x,bq.y)+.5*sbN(vSP.xz*1.3))*step(vColor.r,.6);
    vec3 ce=mix(texture2D(tZc,vSP.xz/3.1).rgb,texture2D(tZc,vSP.zx/11.+.3).rgb,.4);pav=mix(pav,vec3(.42,.355,.27)*clamp(ce/${av('Z')},.3,1.9)*gm,er);
@@ -53,7 +64,7 @@ const CODE = {
    float er=0.;
    #endif
    diffuseColor.rgb=mix(vec3(.34,.33,.31)*clamp(pbL(c)/pbL(${av('V')}),.5,1.5),pav,top);
-   if(top>.5){if(er>.5){${floorN('tZn', 'vSP.xz/3.1', '1.')}}else{${floorN('tVn', 'su', '.9')}}}}
+   if(top>.5){if(plz>.5)lustre(vSP,ljw,ljI,diffuseColor.rgb,normal,totalEmissiveRadiance,wZ,wH);else if(er>.5){${floorN('tZn', 'vSP.xz/3.1', '1.')}}else{${floorN('tVn', 'su', '.9')}}}}
   `,
   terrain: `
   {vec3 nW=normalize(cross(dFdx(vTP),dFdy(vTP)));if(nW.y<0.)nW=-nW;float steep=smoothstep(.82,.6,nW.y);
