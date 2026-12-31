@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · luz.js 1.0 (beta 15.3) · SOL EN TODA LA CIUDAD Y AIRE
+// STYLE.BOLT: Iquique · luz.js 2.0 (beta 15.9: rebote del sol, cielo y faroles en Plaza Prat y Baquedano; beta 15.3) · SOL EN TODA LA CIUDAD Y AIRE
 // 1) Sombra lejana: un segundo mapa de sombras cubre las cuadras que rodean al personaje. Solo contiene lo que no se mueve
 //    (edificios, casas, árboles) y se vuelve a dibujar cuando cambia el lugar o el sol, no en cada cuadro.
 // 2) Aire: bruma leve que crece con la distancia y toma el color del sol cuando se mira hacia él.
@@ -29,6 +29,69 @@ C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rg
 		sbF += sbC * ( .05 * pow( sbA, 3. ) + .14 * pow( sbA, 16. ) );
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, sbF, fogFactor );`);
+
+// 3) Luz indirecta (15.9): en Plaza Prat y el Paseo Baquedano, una malla de puntos cada 1,75 m guarda cuánto cielo se ve,
+//    cuánta luz del sol rebota de muros y suelo (mañana, día y tarde) y cuánto llega de los faroles, con sus sombras.
+//    Se calculó antes con la geometría del propio juego (scripts/luz/) y aquí solo se consulta: vale para todo lo que pasa por ahí.
+const NP = 9, NS = 5, vacia = new THREE.Data3DTexture(new Uint8Array([255, 128, 128, 128]), 1, 1, 1); vacia.needsUpdate = true;
+export const LZ = { tex: { value: vacia }, a: { value: new THREE.Vector4(0, 0, 0, 0) }, b: { value: new THREE.Vector4(1, 2, 0, 0) }, nivel: 2, listo: false, falla: null };
+const NIV = [[0, 0, 0], [.75, .65, .8], [1, 1, 1], [1, 1.4, 1.25]]; // sombra del cielo, rebote, faroles
+const SOL = [[-.35, .85, .4], [-.9, .2, .36], [.85, .2, .3]].map(v => new THREE.Vector3(...v).normalize());
+C.lights_pars_begin += `
+uniform highp sampler3D sbLuz; uniform vec4 sbLa, sbLb;
+vec4 sbCapa( vec3 q, float s ) { return texture( sbLuz, vec3( q.x, q.z, ( q.y + ${NP}. * s ) / ${NP * NS}. ) ); }`;
+C.lights_fragment_begin += `
+float sbCielo = 1., sbBrillo = 1.;
+#if defined( RE_IndirectDiffuse ) && NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
+	if ( sbLa.x > 0. ) {
+		vec3 sbN = inverseTransformDirection( geometryNormal, viewMatrix ), sbP = cameraPosition - ( vec4( vViewPosition, 0. ) * viewMatrix ).xyz;
+		vec3 sbQ3 = ( sbP + sbN * .7 - vec3( - 64., 3.4, - 70. ) ) / vec3( 168., 14.4, 980. );
+		vec2 sbO = smoothstep( vec2( .5 ), vec2( .5 ) - vec2( .06, .012 ), abs( sbQ3.xz - .5 ) );
+		float sbM = sbLa.x * sbO.x * sbO.y * ( 1. - smoothstep( 1., 1.35, sbQ3.y ) );
+		if ( sbM > 0. ) {
+			sbQ3.y = clamp( sbQ3.y * ${NP}., .5, ${NP}. - .5 );
+			vec4 sbS = sbCapa( sbQ3, 0. ); float sbV = clamp( sbS.r + dot( ( sbS.gba - .50196 ) / .45, sbN ), 0., 1. );
+			vec3 sbE = hemisphereLights[ 0 ].skyColor * sbV * sbLb.z + hemisphereLights[ 0 ].groundColor * ( 1. - sbV ) * min( 1., .22 + sbS.r * 1.1 );
+			vec3 sbB = vec3( 0. );
+			if ( sbLa.y > 0. ) { vec4 t = sbCapa( sbQ3, sbLb.x ); sbB += t.rgb * t.rgb * max( 0., 1. + ( t.a - .50196 ) * 4. * sbN.y ) * sbLa.y; }
+			if ( sbLa.z > 0. ) { vec4 t = sbCapa( sbQ3, sbLb.y ); sbB += t.rgb * t.rgb * max( 0., 1. + ( t.a - .50196 ) * 4. * sbN.y ) * sbLa.z; }
+			sbE += sbB * .5 * directionalLights[ 0 ].color;
+			if ( sbLa.w > 0. ) { vec4 t = sbCapa( sbQ3, 4. ); sbE += vec3( 1., .68, .37 ) * ( t.r * t.r * .2 * ( .6 + max( 0., 1. + dot( ( t.gba - .50196 ) / .24, sbN ) ) ) * sbLa.w ); }
+			#ifndef STANDARD
+			sbE *= sbLb.w;
+			#endif
+			irradiance = mix( irradiance, sbE, sbM );
+			sbCielo = mix( 1., clamp( ( sbV + .04 ) / ( .54 + .5 * sbN.y ), 0., 1. ), sbM ); sbBrillo = mix( 1., smoothstep( - .05, .42, sbS.r ), sbM );
+		}
+	}
+#endif
+`;
+C.lights_fragment_maps += `
+#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( STANDARD )
+	iblIrradiance *= sbCielo;
+#endif
+#if defined( RE_IndirectSpecular ) && defined( USE_ENVMAP ) && defined( STANDARD )
+	radiance *= sbBrillo;
+#endif
+`;
+// cada material recibe los mismos valores, también los que ya cambian su propio sombreador
+{ const base = THREE.Material.prototype.onBeforeCompile, K = Symbol('sb'); Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', { configurable: true,
+  get() { return this[K] || nada; }, set(f) { const w = function (s, r) { s.uniforms.sbLuz = LZ.tex; s.uniforms.sbLa = LZ.a; s.uniforms.sbLb = LZ.b; return f.call(this, s, r); }; w.toString = () => f.toString(); this[K] = w; } });
+  const nada = function (s, r) { s.uniforms.sbLuz = LZ.tex; s.uniforms.sbLa = LZ.a; s.uniforms.sbLb = LZ.b; }; nada.toString = () => base.toString(); }
+LZ.carga = async function (url) { try {
+  const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('no llegó ' + url)); i.src = url; });
+  const X = 96, Z = 560, W = im.width, c = document.createElement('canvas'); c.width = W; c.height = Z; const g = c.getContext('2d', { willReadFrequently: true }), D = new Uint8Array(X * Z * NP * NS * 4);
+  const fila = k => { g.drawImage(im, 0, -k * Z); return g.getImageData(0, 0, W, Z).data; };
+  for (let k = 0; k < NS + 2; k++) { const d = fila(k); for (let z = 0; z < Z; z++) for (let y = 0; y < NP; y++) for (let x = 0; x < X; x++) { const i = (z * W + y * X + x) * 4;
+    if (k < NS) { const o = (((k * NP + y) * Z + z) * X + x) * 4; D[o] = d[i]; D[o + 1] = d[i + 1]; D[o + 2] = d[i + 2]; } else for (let q = 0; q < 3 && (k - NS) * 3 + q < NS; q++) D[(((((k - NS) * 3 + q) * NP + y) * Z + z) * X + x) * 4 + 3] = d[i + q]; }
+    await new Promise(r => setTimeout(r)); }
+  const t = new THREE.Data3DTexture(D, X, Z, NP * NS); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; LZ.tex.value = t; LZ.listo = true;
+} catch (e) { LZ.falla = e.message; console.warn('[luz]', e.message); } };
+// d: dirección del sol; noche: 0..1
+LZ.pon = function (d, noche, on = true) { const N = NIV[LZ.nivel] || NIV[2]; if (!on || !LZ.listo || !N[0]) { LZ.a.value.x = 0; return; }
+  const w = SOL.map(v => Math.max(0, 1 - Math.acos(Math.min(1, Math.max(-1, v.dot(d)))) / .87)), o = [0, 1, 2].sort((a, b) => w[b] - w[a]), s = w[o[0]] + w[o[1]] || 1, sol = Math.max(0, Math.min(1, (1 - noche) / .35)) * N[1] * LZ.rebote;
+  const f = Math.max(0, Math.min(1, (noche - .4) / .35)), b = w[o[1]] / s < .04 ? 0 : w[o[1]] / s; LZ.b.value.set(o[0] + 1, o[1] + 1, LZ.cielo * (1 - noche) + .8 * noche, 1 + (LZ.mate - 1) * (1 - noche)); LZ.a.value.set(N[0], sol * (1 - b), sol * b, f * N[2] * LZ.farol); };
+LZ.farol = 44; LZ.cielo = 1.3; LZ.mate = 1.4; LZ.rebote = 2.5;
 
 export class SolLejos {
   constructor(scene, sun, renderer, touch) {

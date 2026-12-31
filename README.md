@@ -3,6 +3,13 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.9 (3.5.0-beta.15.9, canal experimental, 31-12-2026): LUZ DE PLAZA PRAT Y BAQUEDANO
+Etapa 2 de 6 del salto gráfico.
+- **Luz indirecta calculada** (`js/luz.js` 2.0, `models/luz_centro.webp`): una malla de puntos cada 1,75 m entre Plaza Prat y el final del Paseo Baquedano guarda cuánto cielo se ve, cuánto sol rebota de muros y suelo (mañana, día y tarde) y cuánto llega de cada farol, con sus sombras. Ilumina casas, suelo, gente y autos.
+- **Noche**: cada farol alumbra su pedazo de calle; se quitó parte del brillo parejo que tenían las casas.
+- **Control**: en Calidad gráfica, "Luz de Plaza Prat y Baquedano" (Apagada, Suave, Normal, Fuerte). En calidad baja, o si el equipo va muy exigido, se usa la luz anterior.
+- **Límites**: fuera de esa zona sigue la luz anterior. Si cambian las casas o los faroles hay que recalcular (`scripts/luz/`: exporta.js, calcula.py, empaca.py).
+
 ## BETA 15.8 (3.5.0-beta.15.8, canal experimental, 30-12-2026): PROTAGONISTA Y GENTE CON MODELOS NUEVOS
 Etapa 1 de 6 del salto gráfico.
 - **Personas** (`js/gente.js` 1.0, `models/rb/`): 22 personas de Microsoft Rocketbox (MIT) con rostro, manos y ropa modelados, en tres niveles de detalle. Protagonista hombre y mujer con la polera STYLE.BOLT, rostros a elección, tono de piel y colores.
