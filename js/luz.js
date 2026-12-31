@@ -85,7 +85,7 @@ LZ.carga = async function (url) { try {
   for (let k = 0; k < NS + 2; k++) { const d = fila(k); for (let z = 0; z < Z; z++) for (let y = 0; y < NP; y++) for (let x = 0; x < X; x++) { const i = (z * W + y * X + x) * 4;
     if (k < NS) { const o = (((k * NP + y) * Z + z) * X + x) * 4; D[o] = d[i]; D[o + 1] = d[i + 1]; D[o + 2] = d[i + 2]; } else for (let q = 0; q < 3 && (k - NS) * 3 + q < NS; q++) D[(((((k - NS) * 3 + q) * NP + y) * Z + z) * X + x) * 4 + 3] = d[i + q]; }
     await new Promise(r => setTimeout(r)); }
-  const t = new THREE.Data3DTexture(D, X, Z, NP * NS); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; LZ.tex.value = t; LZ.listo = true;
+  const t = new THREE.Data3DTexture(D, X, Z, NP * NS); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.onUpdate = () => { t.onUpdate = null; t.source.data = { data: null, width: X, height: Z, depth: NP * NS }; }; c.width = c.height = 0; im.src = ''; t.needsUpdate = true; LZ.tex.value = t; LZ.listo = true;
 } catch (e) { LZ.falla = e.message; console.warn('[luz]', e.message); } };
 // d: dirección del sol; noche: 0..1
 LZ.pon = function (d, noche, on = true) { const N = NIV[LZ.nivel] || NIV[2]; if (!on || !LZ.listo || !N[0]) { LZ.a.value.x = 0; return; }
@@ -96,7 +96,7 @@ LZ.farol = 44; LZ.cielo = 1.3; LZ.mate = 1.4; LZ.rebote = 2.5;
 export class SolLejos {
   constructor(scene, sun, renderer, touch) {
     this.scene = scene; this.sun = sun; this.r = renderer; this.ext = touch ? 260 : 420; this.dir = new THREE.Vector3(); this.c = new THREE.Vector3(1e9, 0, 0); this.t = 9; this.on = true; this.n = 0; this.mov = [];
-    const l = this.l = new THREE.DirectionalLight(0xffffff, 0), s = l.shadow; l.castShadow = true; s.mapSize.set(2048, 2048); s.autoUpdate = false; s.bias = -.0006; s.normalBias = touch ? .5 : .7;
+    const l = this.l = new THREE.DirectionalLight(0xffffff, 0), s = l.shadow; l.castShadow = true; s.mapSize.setScalar(touch ? 1024 : 2048); s.autoUpdate = false; s.bias = -.0006; s.normalBias = touch ? .5 : .7;
     const k = s.camera; k.left = k.bottom = -this.ext; k.right = k.top = this.ext; k.near = 1; k.far = 2400; scene.add(l, l.target);
   }
   set(on) { if (this.on === on) return; this.on = on; this.l.castShadow = on; this.t = 9; this.c.x = 1e9; if (!on && this.l.shadow.map) { this.l.shadow.map.dispose(); this.l.shadow.map = null; } }

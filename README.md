@@ -3,6 +3,14 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.9.1 (3.5.0-beta.15.9.1, canal experimental, 31-12-2026): QUE CARGUE EN IPHONE
+
+- **Memoria** (`js/memoria.js` 1.0): en celular se suelta la copia de mallas e imágenes que ya están en la tarjeta gráfica; las personas usan imágenes a la mitad de tamaño (`models/rb/s/`) y se cargan de a una; el suavizado 4x solo se guarda en el búfer donde se dibuja la escena; sombra lejana de 1024. Memoria de video máxima medida (852×393 ×3): 609 MB en la 15.9, 464 MB ahora, 483 MB en la 15.7. Medido en un navegador de pruebas, no en un iPhone real.
+- **Modo liviano**: si la página se cerró sola al cargar dos veces o al entrar una vez, la siguiente parte con menos resolución, sombras y gente, y lo avisa. Se vuelve a lo normal eligiendo una calidad. Si se pierde la imagen de video, aparece un aviso con un botón en vez de quedar en negro.
+- **Portada** en teléfono acostado: marca a la izquierda y botones a la derecha; antes el logo y el título quedaban fuera de la pantalla.
+- **Corregido**: `gfx.js` subía dos veces cada imagen; al salir alguien de la sala se borraban imágenes compartidas con otras personas.
+- Menos variedad de personas a la vez en celular: 8 modelos en vez de 10.
+
 ## BETA 15.9 (3.5.0-beta.15.9, canal experimental, 31-12-2026): LUZ DE PLAZA PRAT Y BAQUEDANO
 Etapa 2 de 6 del salto gráfico.
 - **Luz indirecta calculada** (`js/luz.js` 2.0, `models/luz_centro.webp`): una malla de puntos cada 1,75 m entre Plaza Prat y el final del Paseo Baquedano guarda cuánto cielo se ve, cuánto sol rebota de muros y suelo (mañana, día y tarde) y cuánto llega de cada farol, con sus sombras. Ilumina casas, suelo, gente y autos.

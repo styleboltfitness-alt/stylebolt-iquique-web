@@ -118,12 +118,14 @@ G.drive = function (R, bones, S, simple) {
 
 /* ---------------- personas ---------------- */
 const TL = new THREE.TextureLoader(), LOW = () => SB.TOUCH || SB.Q === 'baja';
+const suelta = t => window.SBV ? SBV.suelta(t) : t; // 15.9.1: no guardar una segunda copia de la imagen
 function tex(f, srgb, sc) { return new Promise((r, j) => TL.load(BASE + f, t => { t.flipY = false; if (sc < 1) { const c = document.createElement('canvas'), w = c.width = Math.round(t.image.width * sc), h = c.height = Math.round(t.image.height * sc), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(t.image, 0, 0, w, h); const o = new THREE.CanvasTexture(c); o.flipY = false; o.needsUpdate = true; t.dispose(); t = o; }
-  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; r(t); }, undefined, () => j(new Error(f)))); }
-const wait = {};
-G.persona = id => wait[id] || (wait[id] = (async () => {
-  const big = id[0] === 'p', sc = SB.Q === 'baja' ? .5 : SB.TOUCH ? .75 : 1; // el protagonista trae el doble de resolución
-  const [d, c, n, m] = await Promise.all([fetch(BASE + id + '.json').then(r => { if (!r.ok) throw new Error(id); return r.json(); }), tex(id + '_c.webp', true, big ? Math.max(.5, sc) : sc), tex(id + '_n.webp', false, big && LOW() ? .5 : 1), tex(id + '_m.webp', false, 1)]);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; r(suelta(t)); }, undefined, () => j(new Error(f)))); }
+const wait = {}; // en el celular se cargan de a una, para no descomprimir veinte imágenes a la vez
+let cola = Promise.resolve(); const turnos = f => { if (!SB.TOUCH) return f(); const p = cola.then(f); cola = p.catch(() => {}); return p; };
+G.persona = id => wait[id] || (wait[id] = turnos(async () => {
+  const big = id[0] === 'p', ch = LOW() ? 's/' : ''; // s/: las mismas imágenes a la mitad de tamaño, para el celular (el protagonista trae el doble de resolución)
+  const [d, c, n, m] = await Promise.all([fetch(BASE + id + '.json').then(r => { if (!r.ok) throw new Error(id); return r.json(); }), tex(ch + id + '_c.webp', true, 1), tex(ch + id + '_n.webp', false, 1), tex(id + '_m.webp', false, LOW() && !big ? .5 : 1)]);
   const pu = new Uint16Array(b64(d.p).buffer), pos = new Float32Array(d.nv * 3); for (let i = 0; i < pos.length; i++) pos[i] = d.lo[i % 3] + (d.hi[i % 3] - d.lo[i % 3]) * pu[i] / 65535;
   const S = G.S[d.sex], A = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(new Int8Array(b64(d.n).buffer), 3, true), uv: new THREE.BufferAttribute(new Uint16Array(b64(d.uv).buffer), 2, true), skinIndex: new THREE.BufferAttribute(b64(d.j), 4), skinWeight: new THREE.BufferAttribute(b64(d.w), 4, true) };
   // triángulos por nivel y por parte: 0 cuerpo, 1 cabeza, 2 pelo suelto (o cuello en el protagonista)
@@ -132,7 +134,7 @@ G.persona = id => wait[id] || (wait[id] = (async () => {
   P.g = (which = 'todo', far = 0) => { const k = which + far; if (P.geo[k]) return P.geo[k]; const L = part[far], neck = id === 'pH' ? 2 : id === 'pM' ? 3 : -1, pick = which === 'todo' ? L.filter((_, i) => i !== (id === 'pM' ? 3 : -1)) : which === 'cuerpo' ? [L[0]] : which === 'cuello' ? [L[neck]] : L.filter((_, i) => i > 0 && i !== neck);
     const nI = pick.reduce((a, b) => a + b.length, 0), ix = new Uint16Array(nI); let q = 0; for (const s of pick) { ix.set(s, q); q += s.length; } const g = new THREE.BufferGeometry(); for (const a in A) g.setAttribute(a, A[a]); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.4); return (P.geo[k] = g); };
   G.P[id] = P; return P;
-})());
+}));
 
 /* ---------------- material: una sola imagen por persona, con la piel y la tela separadas por la máscara ---------------- */
 const lin = a => new THREE.Color().setRGB(a[0] / 255, a[1] / 255, a[2] / 255, THREE.SRGBColorSpace);
@@ -177,7 +179,7 @@ G.elige = R => { // qué persona corresponde a cada rig; null = se queda con el 
   if (!R.opt?.noLogo && L.topHex === undefined) return { cuerpo: f ? 'pM' : 'pH', cara: G.CARAS[f ? 'f' : 'm'][(L.cara | 0) % (f ? 7 : 8)] };
   if (L.name === 'El Kine') return { cuerpo: 'kI' }; if (/^Don /.test(L.name || '')) return { cuerpo: 'h05' };
   if (L.gloveHex !== undefined || !R.opt?.noLogo) return { cuerpo: f ? 'mD' : L.beard && turno++ % 3 === 0 ? 'h20' : 'hD', ropa: 1 };
-  const A = (f ? WOM : MEN).slice(0, SB.TOUCH ? 5 : 8); return { cuerpo: A[L.name ? hash(L.name) % A.length : turno++ % A.length], ropa: L.name ? 0 : 1 };
+  const A = (f ? WOM : MEN).slice(0, window.SBV?.lv ? 2 : SB.TOUCH ? 4 : 8); return { cuerpo: A[L.name ? hash(L.name) % A.length : turno++ % A.length], ropa: L.name ? 0 : 1 };
 };
 const need = c => [...new Set([c.cuerpo, c.cara].filter(Boolean))];
 G.listo = c => need(c).every(i => G.P[i]);
@@ -229,7 +231,7 @@ const malla = (P, l, n, bt, sh) => { const src = P.g('todo', l), g = new THREE.B
     const im = new THREE.InstancedMesh(g, P.mi[bt] || (P.mi[bt] = material(P, { arm: (() => { const f = lin(P.tono[1]), a = lin(P.tono[0]); return new THREE.Color(f.r / a.r, f.g / a.g, f.b / a.b); })() }, true, G.BT[bt])), n); im.count = 0; im.visible = false; im.frustumCulled = false; im.castShadow = !!sh; im.receiveShadow = true; im.userData.q = 1;
     for (const [a, s] of [['iF', 1], ['iT', 4], ['iL', 4], ['iS', 1]]) { const x = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); x.setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, x); } SB.scene.add(im); return im; };
 G.multitud = async function () { // devuelve true cuando la multitud nueva quedó lista
-  const peds = SB.peds, pim = SB.pedIM, ids = SB.Q === 'baja' ? ['h11', 'm17', 'h06', 'm08', 'hT', 'm12'] : SB.TOUCH ? ['h11', 'm17', 'h01', 'm08', 'h06', 'm12', 'hT', 'm01', 'h12', 'mD'] : ['h11', 'm17', 'h01', 'm08', 'h06', 'm12', 'hT', 'm01', 'h12', 'mD', 'h04', 'm13', 'h14', 'm03'];
+  const peds = SB.peds, pim = SB.pedIM, ids = SB.Q === 'baja' ? ['h11', 'm17', 'h06', 'm08', 'hT', 'm12'] : window.SBV?.lv ? ['h11', 'm17', 'h01', 'm08'] : SB.TOUCH ? ['h11', 'm17', 'h01', 'm08', 'h06', 'm12', 'hT', 'm01'] : ['h11', 'm17', 'h01', 'm08', 'h06', 'm12', 'hT', 'm01', 'h12', 'mD', 'h04', 'm13', 'h14', 'm03'];
   const Ps = await Promise.all(ids.map(G.persona)), n = ids.length, cap = new Array(n).fill(0), rnd = Math.random; G.BT = G.BT || { m: bakeBones('m'), f: bakeBones('f') };
   peds.forEach((P, i) => { P._cv = i % n; cap[P._cv]++; P._sz = (Ps[P._cv].sex === 'f' ? .95 : .955) + (rnd() + rnd() - 1) * .05; P._if = Math.floor(rnd() * 500);
     const c = new THREE.Color(HC[Math.floor(rnd() * HC.length)]), b = new THREE.Color(BC[Math.floor(rnd() * BC.length)]); P._gt = [c.r, c.g, c.b, rnd() < .38 ? 0 : .88]; P._gb = [b.r, b.g, b.b, rnd() < .5 ? 0 : .8]; P._gs = .78 + rnd() * .26; });

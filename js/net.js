@@ -120,7 +120,7 @@ function tagSprite(name, host) {
 }
 function dropRemote(k) {
   const R = remote.get(k); if (!R) return; remote.delete(k);
-  for (const o of [R.av && R.av.root, R.car, R.tag, R.bub]) if (o) { o.parent && o.parent.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material.map) m.material.map.dispose(); }); }
+  for (const o of [R.av && R.av.root, R.car, R.tag, R.bub]) if (o) { o.parent && o.parent.remove(o); o.traverse(m => { if (m.geometry && !m.isSkinnedMesh) m.geometry.dispose(); if (m.material && m.material.map && !m.material.map._fija) m.material.map.dispose(); /* 15.9.1: lo compartido con otras personas no se borra */ }); }
   if (ride && ride.peer === k) stopRide();
 }
 const warnV = new Set();

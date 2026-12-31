@@ -9,7 +9,7 @@ const seen = new WeakSet(), KEYS = ['map', 'normalMap', 'roughnessMap', 'emissiv
 let n = 0;
 function pass() {
   SB.scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { if (seen.has(m)) continue; seen.add(m);
-    for (const k of KEYS) { const t = m[k]; if (t && t.isTexture && t.anisotropy < A) { t.anisotropy = A; t.needsUpdate = true; n++; } } } });
+    for (const k of KEYS) { const t = m[k]; if (t && t.isTexture && !t._fija && t.anisotropy < A) { t.anisotropy = A; t.needsUpdate = true; n++; } } } });
 }
 pass(); setInterval(pass, 15000);
 SB.gfx = { get count() { return n; }, A };

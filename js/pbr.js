@@ -9,7 +9,7 @@ const { THREE } = SB, SMALL = SB.Q === 'baja' || (SB.TOUCH && SB.Q === 'media');
 const NAMES = ['asfalto', 'baldosa', 'adoquin', 'madera', 'arena', 'estuco', 'roca', 'vereda', 'eriazo', 'muro'];
 const KEY = { asfalto: 'A', baldosa: 'B', adoquin: 'Q', madera: 'W', arena: 'S', estuco: 'E', roca: 'R', vereda: 'V', eriazo: 'Z', muro: 'M' };
 const loader = new THREE.TextureLoader(), U = {}, P = { loaded: 0, ok: false };
-const load = (f, srgb) => new Promise((res, rej) => loader.load(f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, SB.renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; P.loaded++; res(t); }, undefined, rej));
+const load = (f, srgb) => new Promise((res, rej) => loader.load(f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, SB.renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; P.loaded++; res(window.SBV ? SBV.suelta(t) : t); }, undefined, rej));
 try {
   const suf = SMALL ? '_s' : '', sc = SB.Q === 'baja' ? '_s' : ''; // 1.6: color completo también en celular; el relieve sigue liviano
   await Promise.all(NAMES.map(async n => { const [c, nr] = await Promise.all([load(`tex/${n}_c${sc}.webp`, true), n === 'muro' ? null : load(`tex/${n}_n${suf}.webp`, false)]); U['t' + KEY[n] + 'c'] = { value: c }; U['t' + KEY[n] + 'n'] = { value: nr }; }));

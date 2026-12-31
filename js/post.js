@@ -16,7 +16,8 @@ export function limpiaBrillo(bloom) {
   const m = bloom.materialHighPassFilter; m.fragmentShader = SAN + m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); texel.rgb = min( sbS( texel.rgb ), vec3( 24. ) );'); m.needsUpdate = true;
   for (const b of bloom.separableBlurMaterials) { b.fragmentShader = SAN + b.fragmentShader.replace('gl_FragColor = vec4(diffuseSum/weightSum, 1.0);', 'gl_FragColor = vec4(sbS(diffuseSum/weightSum), 1.0);'); b.needsUpdate = true; }
 }
-export function depthFor(composer) { for (const rt of [composer.renderTarget1, composer.renderTarget2]) { const d = new THREE.DepthTexture(rt.width, rt.height); d.type = THREE.UnsignedIntType; d.minFilter = d.magFilter = THREE.NearestFilter; rt.depthTexture = d; } }
+// 15.9.1: la escena se dibuja siempre en el segundo búfer; el otro solo recibe efectos y no necesita profundidad ni suavizado (≈80 MB menos en iPhone)
+export function depthFor(composer) { composer.renderTarget1.depthBuffer = false; composer.renderTarget1.samples = 0; for (const rt of [composer.renderTarget2]) { const d = new THREE.DepthTexture(rt.width, rt.height); d.type = THREE.UnsignedIntType; d.minFilter = d.magFilter = THREE.NearestFilter; rt.depthTexture = d; } }
 
 // EspejoPass (beta 15.7): guarda una copia chica de la imagen con la distancia de cada punto; la arena mojada la usa en el cuadro siguiente
 export class EspejoPass extends Pass {

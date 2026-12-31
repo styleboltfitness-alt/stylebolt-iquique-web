@@ -78,7 +78,7 @@ const PARE_UV = uvr([2, 1922, 126, 2046], 2048);
 const tex = (c, aniso) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
 const AN = Math.min(8, SB.renderer.capabilities.getMaxAnisotropy());
 const paintMat = new THREE.MeshStandardMaterial({ map: tex(PAINT, AN), transparent: true, depthWrite: false, roughness: .8, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide });
-const signMat = new THREE.MeshStandardMaterial({ map: tex(SIGN, AN), roughness: .45, metalness: .1 });
+const signMat = new THREE.MeshStandardMaterial({ map: window.SBV ? SBV.suelta(tex(SIGN, AN)) : tex(SIGN, AN), roughness: .45, metalness: .1 });
 const poleMat = new THREE.MeshStandardMaterial({ color: 0x8d9298, roughness: .55, metalness: .6 });
 
 /* ---------------- constructores por cuadrante ---------------- */
