@@ -109,7 +109,7 @@ const CODE = {
    roughnessFactor=mix(roughnessFactor,.78+.2*texture2D(tEn,eu).b,k);
    // desgaste: pintura gastada y sombreada por zonas, chorreo bajo ventanas y cornisa, zócalo con polvo del desierto
    float sd=fract(vInfo.y*7.31+floor(vInfo.x*3.));float cm=pbL(texture2D(tMc,uq/7.3+sd*3.).rgb)/pbL(${av('M')});
-   float age=mix(.25,.95,sd);diffuseColor.rgb*=mix(1.,clamp(cm,.5,1.25),k*age*.6);
+   float age=mix(.12,.62,sd*sd);diffuseColor.rgb*=mix(1.,clamp(cm,.72,1.15),k*age*.5);
    float str=sbN(vec2(uq.x*5.+sd*9.,uq.y*.35)),un=step(abs(fq.x-.5),.34)*smoothstep(.0,.28,fq.y)*step(fq.y,.27);
    diffuseColor.rgb*=1.-k*(.34*age*smoothstep(.45,.85,str)*(un*.9+smoothstep(2.4,.2,topd)));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.33,.25),k*.38*age*smoothstep(1.1,.0,hy+.5*sbN(uq*1.4)));

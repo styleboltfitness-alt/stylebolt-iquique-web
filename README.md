@@ -3,6 +3,16 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.14 (3.5.0-beta.15.14, canal experimental, 01-01-2027): EL RESTO DE LA CIUDAD, PARTE 1
+- **Árboles** (js/foliage.js 4.0): hojas finas en ramitas, dos tipos de árbol (copa redonda y copa colgante tipo pimiento), sombra dentro de la copa y sol que atraviesa la hoja. Antes se veían como manchones de camuflaje porque la mitad de las hojas recibía la luz al revés.
+- **Palmeras**: hojas con folíolos separados y más hojas por copa.
+- **Casas y edificios** (js/arch.js 1.5, sombreador de fachadas): puertas de color con tableros y tirador, protecciones en las ventanas del primer piso, zócalo pintado, medidor de luz, bajadas de agua, condensadores de aire, antenas, toldos a rayas con costados y vidrios que reflejan la calle. Muros con menos manchas.
+- **Locales**: vitrinas de distinto tipo (estantes, percheros, mesón con cuadros).
+- **Calles y costanera**: pintura de cruces gastada, ciclovía desteñida y césped con manchones en vez de un verde parejo (js/roads2.js 1.2).
+- **Corregido**: en edificios con locales, los marcos de las ventanas quedaban corridos 1,2 m más arriba que el vidrio; detrás de las puertas asomaba un pedazo de ventana; la cara de abajo de cornisas y balcones se veía naranja.
+- **Qué falta**: torres de Cavancha (siguen siendo una grilla pareja), sitios vacíos dentro de las manzanas, micros y motos, y medir cuadros por segundo en un iPhone real.
+- Los detalles de las casas son genéricos: no copian la fachada real de cada dirección.
+
 ## BETA 15.13 (3.5.0-beta.15.13, canal experimental, 01-01-2027): GESTOS, PELEA Y MANEJO
 - **Golpes con movimiento de personas reales** (js/pelea.js 1.0, models/rb/pelea.json, tools/pelea_bvh.py): jab, cruzado, gancho, uppercut, patadas frontal, circular, lateral, baja, de hacha, con giro y rodillazo, más guardia y esquiva. Vienen de capturas de movimiento reales, recortadas y ajustadas a los personajes del juego.
 - **Pies que pisan**: en guardia los pies dan pasos y quedan plantados; antes resbalaban.

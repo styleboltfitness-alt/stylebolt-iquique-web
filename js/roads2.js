@@ -78,6 +78,11 @@ const PARE_UV = uvr([2, 1922, 126, 2046], 2048);
 const tex = (c, aniso) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
 const AN = Math.min(8, SB.renderer.capabilities.getMaxAnisotropy());
 const paintMat = new THREE.MeshStandardMaterial({ map: tex(PAINT, AN), transparent: true, depthWrite: false, roughness: .8, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide });
+// 15.14: pintura de calle gastada por las ruedas y el polvo
+paintMat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPw;').replace('#include <project_vertex>', '#include <project_vertex>\nvPw=(modelMatrix*vec4(transformed,1.)).xz;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vPw;float pH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float pN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(pH(i),pH(i+vec2(1,0)),f.x),mix(pH(i+vec2(0,1)),pH(i+vec2(1,1)),f.x),f.y);}`)
+    .replace('#include <map_fragment>', '#include <map_fragment>\n{vec2 q=mod(vPw,512.);float cc=1.-smoothstep(14.,50.,length(vViewPosition)),g=pN(q*.9)*.55+pN(q*3.7)*.45,f=pN(q*38.)*.6+pN(q*83.)*.4;diffuseColor.rgb*=mix(vec3(.66,.64,.6),vec3(.92),g);diffuseColor.a*=mix(.8,smoothstep(.16,.42,f+(g-.5)*.9+.12),cc);}'); };
 const signMat = new THREE.MeshStandardMaterial({ map: window.SBV ? SBV.suelta(tex(SIGN, AN)) : tex(SIGN, AN), roughness: .45, metalness: .1 });
 const poleMat = new THREE.MeshStandardMaterial({ color: 0x8d9298, roughness: .55, metalness: .6 });
 
