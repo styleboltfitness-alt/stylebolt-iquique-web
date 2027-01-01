@@ -3,6 +3,14 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.15 (3.5.0-beta.15.15, canal experimental, 01-01-2027): EL RESTO DE LA CIUDAD, PARTE 2
+- **Torres** (js/torres.js 1.0): balcones corridos con baranda de vidrio, franjas ciegas de color, aletas verticales, piso retirado, sala de máquinas y pérgola o antena. Cuatro composiciones y varios colores sobre las plantas y alturas que ya existían.
+- **Patios** (js/patios.js 1.0): panderetas, mediaguas, tendederos, estanques, árboles y materiales en el interior de las manzanas, con choque. Se arman al acercarse, de a poco, y se sueltan al alejarse.
+- **Micros y buses interurbanos**: carrocería curva de una pieza, parabrisas panorámico, puertas, letrero, espejos, doble eje en el interurbano, y asientos, pasajeros y conductor detrás del vidrio. La micro mide 9 m, igual que su choque (antes se dibujaba de 13 m).
+- **Motos**: estanque, asiento, chasis, motor con aletas, escape, horquilla, discos y tapabarros curvos.
+- **Corregido**: neumáticos y plásticos negros de todos los vehículos brillaban como si tuvieran barniz; el interior de las ventanas en sombra se veía naranja.
+- **Qué falta**: los detalles de torres y patios son inventados, no copian edificios ni direcciones reales; gente subiendo y bajando de las micros; cuadros por segundo en un iPhone real.
+
 ## BETA 15.14 (3.5.0-beta.15.14, canal experimental, 01-01-2027): EL RESTO DE LA CIUDAD, PARTE 1
 - **Árboles** (js/foliage.js 4.0): hojas finas en ramitas, dos tipos de árbol (copa redonda y copa colgante tipo pimiento), sombra dentro de la copa y sol que atraviesa la hoja. Antes se veían como manchones de camuflaje porque la mitad de las hojas recibía la luz al revés.
 - **Palmeras**: hojas con folíolos separados y más hojas por copa.
