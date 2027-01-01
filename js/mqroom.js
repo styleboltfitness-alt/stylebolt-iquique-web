@@ -2,9 +2,10 @@
 // Imita la API "room" que usa net.js: presence(), peers(), onPeers(), join(name), leave(), connected(), onConnection().
 // Tópicos:  P/r/{sala}/{peer} = presencia JSON (se reenvía cada 2 s)   P/l/{peer} = presencia del lobby   P/bye/{peer} = salida
 // Al cortarse la conexión, el broker publica el "testamento" P/bye/{peer}. Jugadores sin señal por 7 s se descartan.
-const P = 'stylebolt-iquique-v1';
+const P0 = 'stylebolt-iquique-v1';
 export const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 export async function makeMqttRoom(opt = {}) {
+  const P = opt.ns || P0; // la beta web usa su propio espacio: no se mezcla con las salas de la estable
   const mqtt = await import(opt.lib || './mqtt.esm.js');
   const connect = mqtt.connect || (mqtt.default && mqtt.default.connect);
   const list = opt.brokers || BROKERS;
