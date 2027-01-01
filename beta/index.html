@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>STYLE.BOLT: Iquique · Beta</title>
+<meta name="description" content="Juego de mundo abierto en Iquique. Gratis, sin instalar nada.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="STYLE.BOLT: Iquique · Beta">
+<meta property="og:description" content="Juego de mundo abierto en Iquique. Gratis, sin instalar nada.">
+<meta property="og:image" content="https://styleboltfitness-alt.github.io/stylebolt-iquique-web/beta/portada.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://styleboltfitness-alt.github.io/stylebolt-iquique-web/beta/">
+<meta name="twitter:card" content="summary_large_image">
+<script src="puerta.js"></script>
+<script>
+var D=window.SB_DENTRO(navigator.userAgent,navigator.standalone===true),Q=location.search+location.hash;
+if(!D.app)location.replace('juego/'+Q);
+</script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0d0f16;color:#fff;font:500 18px/1.4 system-ui,-apple-system,sans-serif}
+body{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:max(72px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
+img.foto{width:100%;height:24svh;object-fit:cover;object-position:50% 30%;border-radius:10px;display:block}
+h1{font-size:27px;line-height:1.15;margin:22px 0 6px}
+p{margin:0;color:#c9ccd6}
+ol{margin:20px 0 22px;padding:0;list-style:none;counter-reset:n}
+li{counter-increment:n;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #262a38}
+li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;background:#fff;color:#0d0f16;font-weight:700;display:grid;place-items:center;font-size:16px}
+.pt{display:inline-block;letter-spacing:2px;font-weight:800;padding:0 8px;border-radius:12px;background:#2b3040}
+.b{display:block;width:100%;min-height:52px;border:0;border-radius:10px;background:#ff8a3d;color:#1a0b05;font:700 18px system-ui,-apple-system,sans-serif;text-align:center;line-height:52px;text-decoration:none;cursor:pointer}
+.b:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.otra{display:block;text-align:center;margin-top:10px;padding:12px;color:#c9ccd6}
+input{width:100%;margin-top:10px;padding:12px;border-radius:8px;border:1px solid #3a4054;background:#151926;color:#fff;font-size:16px}
+#fl{position:fixed;top:max(6px,env(safe-area-inset-top));right:14px;font-size:40px;line-height:1;color:#ff8a3d;font-weight:800}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="fl" aria-hidden="true">↗</div>
+<img class="foto" src="portada.jpg" width="1200" height="630" alt="Un taxi y un colectivo frente a la Plaza Prat, en el juego">
+<h1>Ábrelo en <span class="nav">Safari</span> para jugar</h1>
+<p><span id="ap">Instagram</span> abre los enlaces en una ventana propia, donde el juego puede quedar en negro.</p>
+<ol>
+<li><span>Toca <span class="pt">···</span> arriba a la derecha.</span></li>
+<li><span>Elige <b>Abrir en navegador externo</b> (o <b>Abrir en <span class="nav">Safari</span></b>).</span></li>
+<li><span>Gira el teléfono y juega.</span></li>
+</ol>
+<a class="b" id="crom" hidden>Abrir en Chrome</a>
+<button class="b" id="cop">Copiar enlace</button>
+<input id="enl" hidden readonly aria-label="Enlace del juego">
+<a class="otra" id="igual">Probar aquí igual</a>
+<noscript><p><a class="b" href="juego/">Entrar al juego</a></p></noscript>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},url=location.href,nav=D.and?'Chrome':'Safari';
+document.querySelectorAll('.nav').forEach(function(e){e.textContent=nav});$('ap').textContent=D.app==='esta app'?'Esta app':D.app;
+$('igual').href='juego/'+(location.search?location.search+'&':'?')+'aqui=1'+location.hash;
+if(D.and){$('crom').hidden=false;$('crom').href='intent://'+url.replace(/^https?:\/\//,'').replace(/#.*/,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';$('cop').style.marginTop='10px'}
+function aMano(){var i=$('enl');i.hidden=false;i.value=url;i.focus();i.select();try{i.setSelectionRange(0,999);if(document.execCommand('copy'))return true}catch(e){}return false}
+function ok(si){$('cop').textContent=si?'Copiado. Pégalo en '+nav:'Mantén apretado el enlace y cópialo'}
+$('cop').onclick=function(){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(function(){ok(true)},function(){ok(aMano())});else ok(aMano())};
+})();
+</script>
+</body>
+</html>
