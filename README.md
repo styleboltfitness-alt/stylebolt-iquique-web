@@ -3,6 +3,17 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.13 (3.5.0-beta.15.13, canal experimental, 01-01-2027): GESTOS, PELEA Y MANEJO
+- **Golpes con movimiento de personas reales** (js/pelea.js 1.0, models/rb/pelea.json, tools/pelea_bvh.py): jab, cruzado, gancho, uppercut, patadas frontal, circular, lateral, baja, de hacha, con giro y rodillazo, más guardia y esquiva. Vienen de capturas de movimiento reales, recortadas y ajustadas a los personajes del juego.
+- **Pies que pisan**: en guardia los pies dan pasos y quedan plantados; antes resbalaban.
+- **Caídas y levantadas**: el derribado cae, queda en el suelo y se para con movimiento capturado. Reacciones según dónde llega el golpe.
+- **Alcance a la medida** (js/combat.js 3.7): el golpe cuenta cuando la mano o el pie llega de verdad al rival.
+- **Salto** (js/gente.js 1.2): impulso, vuelo y aterrizaje que absorbe la caída.
+- **Interior del auto nuevo** (js/cabina.js 1.0): tablero curvo, relojes de vueltas y velocidad que marcan, pantalla con hora, sector y rumbo, espejos, palanca, techo y postes, y los brazos del protagonista tomando el manubrio. Reemplaza las cajas simples.
+- **Caja de cinco marchas**: el auto pasa los cambios, pierde fuerza un instante al hacerlo y el motor suena según las mismas vueltas que marca el reloj.
+- **Qué falta**: los espejos reflejan el cielo y no el tráfico; micros y motos con interior o piloto más trabajado; daños que deformen la carrocería; gestos entre jugadores (saludar, bailar); medir cuadros por segundo en un iPhone real.
+- **Crédito**: los datos de movimiento provienen de mocap.cs.cmu.edu (Carnegie Mellon University), base creada con financiamiento NSF EIA-0196217.
+
 ## BETA 15.12 (3.5.0-beta.15.12, canal experimental, 31-12-2026): AUTOS NUEVOS
 - **Carrocerías rehechas desde cero** (tools/autos3.py, models/autos.json, js/autos.js 2.0): sedán, hatchback, SUV, camioneta y un furgón nuevo. Capó, puertas, portalón, faros con lupa, parrilla, focos traseros, molduras, patente y llantas con rayos calados y disco de freno. Son diseños propios: no copian marca ni modelo real.
 - **Vidrios con interior**: asientos, tablero y volante se ven tras el vidrio, y en los autos que circulan va alguien manejando.

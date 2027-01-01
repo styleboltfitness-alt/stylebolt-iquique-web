@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · gente.js 1.0 (beta 15.8) · PERSONAS NUEVAS
+// STYLE.BOLT: Iquique · gente.js 1.2 (beta 15.13) · PERSONAS NUEVAS
 // Cuerpos, rostros y ropa de la biblioteca libre Microsoft Rocketbox (licencia MIT) y movimientos capturados de personas reales.
 // Todo entra por el mismo rig de poses del juego: pelear, manejar, sentarse o entrenar siguen igual; caminar, trotar, correr y esperar
 // salen de las capturas. Si algo no carga, el juego sigue con los cuerpos anteriores.
@@ -85,10 +85,13 @@ G.anim = function (R, dt, st) {
   if (mv > .001) { const u = R.ph / (2 * Math.PI) - .25, s0 = gait(sx, v, u, gaitB); zs = piv > go ? 0 : sl / s0; for (const f of [49, 54]) gaitB[f] *= zs; if (mv >= .999) out.set(gaitB); else mix(out, gaitB, sst(0, 1, mv)); }
   if (cr > .01) { out[49] -= .13 * cr; out[54] += .13 * cr; }
   const run = sst(2, 3.1, v), lean = -tn * (.05 + .1 * clamp((v - 2) / 5, 0, 1)) * clamp(v / 2, 0, 1);
-  apply(R, out, sk, 1, { dy: -cr * .38 - land * .16, lean, sx: cr * .32 + land * .22 + clamp(R.acc * (R.acc > 0 ? .03 : .022), -.2, .24) * (1 - air), sy: tn * .12 * mv, air, sn: Math.sin(R.ph) });
+  const oe = R.oe || (R.oe = {}); oe.dy = -cr * .38 - land * .16; oe.lean = lean; oe.sx = cr * .32 + land * .22 + clamp(R.acc * (R.acc > 0 ? .03 : .022), -.2, .24) * (1 - air); oe.sy = tn * .12 * mv; oe.air = air; oe.sn = Math.sin(R.ph); oe.mv = mv; oe.cr = cr; oe.dt = dt;
+  (R.of || (R.of = new Float64Array(64))).set(out); // js/pelea.js parte de esta pose
+  apply(R, out, sk, 1, oe);
+  if (window.SBP && cr < .3) SBP.salto(R, dt, !!st.air, v);
   premul(R.head.quaternion, AX, -(cr * .3 + land * .15)); premul(R.head.quaternion, AY, (1 - mv) * tn * .32 + tn * .25 * mv);
   R.grip = run * .5 * mv + .16;
-  if (cr > .01 || air > .01 || fl > .01) for (const [A, sg] of [[R.aL, -1], [R.aR, 1]]) { A.sh.rotation.x += -air * .55 - cr * .3 - fl * 2.2; A.sh.rotation.z += sg * (air * .45 + cr * .06); A.el.rotation.x -= cr * .4 * (1 - run * .6) + air * .4 + fl * 1.45; }
+  if (cr > .01 || fl > .01 || (air > .01 && !(window.SBP && SBP.ready))) for (const [A, sg] of [[R.aL, -1], [R.aR, 1]]) { A.sh.rotation.x += -(window.SBP && SBP.ready ? 0 : air) * .55 - cr * .3 - fl * 2.2; A.sh.rotation.z += sg * ((window.SBP && SBP.ready ? 0 : air) * .45 + cr * .06); A.el.rotation.x -= cr * .4 * (1 - run * .6) + (window.SBP && SBP.ready ? 0 : air) * .4 + fl * 1.45; }
   for (const A of [R.aL, R.aR]) { const m = A.m || (A.m = [0, 0, 0]); m[0] = A.sh.rotation.x; m[1] = A.sh.rotation.z; m[2] = A.el.rotation.x; }
   R.land = Math.max(0, land - dt * 4); return true;
 };
