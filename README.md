@@ -3,6 +3,12 @@
 Juego de mundo abierto en Iquique, hecho con Three.js. Multijugador gratis sin cuentas (broker MQTT público, hasta 20 por sala).
 Abre `index.html` desde GitHub Pages; comparte el link de tu sala por WhatsApp.
 
+## BETA 15.16 (3.5.0-beta.15.16, canal experimental, 02-01-2027): SIEMPRE EN HORIZONTAL
+- **Giro propio** (js/girar.js 1.0): en un teléfono en vertical el juego completo se dibuja girado (menú, botones, joystick, cámara, mapa). Sirve con el giro del teléfono bloqueado o dentro de otra app: se pone el teléfono de lado y se juega. Si el teléfono sí gira, vuelve solo a lo normal.
+- **Corregido**: antes salía el aviso "Gira el celular" y quien tenía el giro bloqueado quedaba jugando en vertical.
+- **Qué falta**: confirmarlo en un iPhone real; el teclado del teléfono y las listas del sistema siguen saliendo en vertical.
+- Prueba: tests/giro.mjs.
+
 ## BETA 15.15 (3.5.0-beta.15.15, canal experimental, 01-01-2027): EL RESTO DE LA CIUDAD, PARTE 2
 - **Torres** (js/torres.js 1.0): balcones corridos con baranda de vidrio, franjas ciegas de color, aletas verticales, piso retirado, sala de máquinas y pérgola o antena. Cuatro composiciones y varios colores sobre las plantas y alturas que ya existían.
 - **Patios** (js/patios.js 1.0): panderetas, mediaguas, tendederos, estanques, árboles y materiales en el interior de las manzanas, con choque. Se arman al acercarse, de a poco, y se sueltan al alejarse.
