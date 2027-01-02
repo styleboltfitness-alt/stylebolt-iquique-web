@@ -108,7 +108,7 @@ function tick() {
       const e = $(id); if (!e) continue; e.classList.toggle('hudObj', port); e.classList.toggle('hudObjL', !port && id !== 'qTrack');
       if (!port && id === 'qTrack') { e.style.removeProperty('top'); e.style.removeProperty('bottom'); continue; } // en horizontal la historia queda a la izquierda
       if (!shown(e)) continue;
-      e.style.setProperty('top', `calc(max(10px,env(safe-area-inset-top)) + ${top0 + y}px)`, 'important'); e.style.setProperty('bottom', 'auto', 'important');
+      e.style.setProperty('top', `calc(max(10px,var(--seg-top,0px)) + ${top0 + y}px)`, 'important'); e.style.setProperty('bottom', 'auto', 'important');
       y += e.offsetHeight + 6;
     }
   } else for (const id of OBJ) { const e = $(id); if (e && (e.classList.contains('hudObj') || e.classList.contains('hudObjL'))) { e.classList.remove('hudObj', 'hudObjL'); e.style.removeProperty('top'); e.style.removeProperty('bottom'); } }

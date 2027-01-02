@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · calle.js 1.2 (beta 15.2) · POSTES, CABLES Y SITIOS ERIAZOS
+// STYLE.BOLT: Iquique · calle.js 1.3 (beta 15.15) · POSTES, CABLES Y SITIOS ERIAZOS
 // Lo que hace que una calle chilena se vea como tal: postes de hormigón con crucetas, transformadores y cables colgando,
 // y sitios vacíos cerrados con pandereta, zinc o malla en vez de explanadas lisas. Todo procedural y por cuadrantes.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -111,4 +111,4 @@ cull(); setInterval(cull, 400);
 let gone = []; const Z0 = new THREE.Matrix4().makeScale(0, 0, 0);
 function restore() { for (const p of gone) { p.im.setMatrixAt(p.i, p.m0); p.im.instanceMatrix.needsUpdate = true; if (p.col) p.col.off = false; } gone = []; }
 function clearPath(pts, r = 5.5) { restore(); for (const t of tiles.values()) { if (!pts.some(p => Math.abs(p[0] - t.x) < TILE / 2 + r && Math.abs(p[1] - t.z) < TILE / 2 + r)) continue; for (const p of [...t.pole, ...t.trafo, ...t.wall]) if (pts.some(q => (q[0] - p[0]) ** 2 + (q[1] - p[2]) ** 2 < r * r)) { p.m0 = new THREE.Matrix4(); p.im.getMatrixAt(p.i, p.m0); p.im.setMatrixAt(p.i, Z0); p.im.instanceMatrix.needsUpdate = true; if (p.col) p.col.off = true; gone.push(p); } } return gone.length; }
-SB.calle = { clearPath, restore, road, postes: nP, muros: nW, tierra: dirt.n, tiles }; console.info('[calle] postes', nP, 'muros', nW);
+SB.calle = { libre: (x, z, m = 1.2) => !enBaq(x, z) && !road(x, z, m) && !abierto(x, z) && !poi(x, z, 16) && Math.hypot(x, z) > 62 && Math.hypot(x - 32.6, z - 132) > 26, clearPath, restore, road, postes: nP, muros: nW, tierra: dirt.n, tiles }; console.info('[calle] postes', nP, 'muros', nW);
