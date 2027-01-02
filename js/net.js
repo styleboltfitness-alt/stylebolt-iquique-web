@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · net.js 1.4 (juego 3.4.0) · MULTIJUGADOR
+// STYLE.BOLT: Iquique · net.js 1.5 (beta 15.8) · MULTIJUGADOR
 // Usa el canal en tiempo real del propio artifact (capability "room"): sin servidor ni cuentas extra.
 // Cada sala es un room con nombre ("sb-xxxxxx"). Todo viaja por presencia (estado absoluto ~10 veces por segundo):
 // posición, look del personaje, auto que maneja, pasajero, misión en equipo (la publica el anfitrión), emotes.
@@ -47,8 +47,8 @@ const ME = { since: Date.now(), code: null, priv: false, R: null, unsub: null };
 const remote = new Map(); // peer -> {av,tag,car,...}
 let lobbyRooms = [], mis = null, myDone = null, rewarded = new Set(), emote = null, ride = null, sendT = 0;
 const L = () => (SB.nico && SB.nico.look) || SB.getLook();
-const packLook = l => [l.sex, l.skin, l.hair, l.hairC, l.beard, l.top, l.topC, l.bottom, l.botC, l.shoeC];
-const unpackLook = a => Array.isArray(a) ? SB.lookFix({ sex: a[0] === 'f' ? 'f' : 'm', skin: num(a[1]), hair: String(a[2] || ''), hairC: num(a[3]), beard: num(a[4]), top: String(a[5] || ''), topC: num(a[6]), bottom: String(a[7] || ''), botC: num(a[8]), shoeC: num(a[9]) }) : SB.lookFix();
+const packLook = l => [l.sex, l.skin, l.hair, l.hairC, l.beard, l.top, l.topC, l.bottom, l.botC, l.shoeC, l.cara | 0, l.clasico ? 1 : 0];
+const unpackLook = a => Array.isArray(a) ? SB.lookFix({ sex: a[0] === 'f' ? 'f' : 'm', skin: num(a[1]), hair: String(a[2] || ''), hairC: num(a[3]), beard: num(a[4]), top: String(a[5] || ''), topC: num(a[6]), bottom: String(a[7] || ''), botC: num(a[8]), shoeC: num(a[9]), cara: num(a[10]), clasico: num(a[11]) ? 1 : 0 }) : SB.lookFix();
 const r2 = v => Math.round(v * 100) / 100;
 function newCode() { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
 const isHost = () => { if (!ME.R) return false; const ps = ME.R.peers().filter(p => p.kind === 'viewer'); let h = null; for (const p of ps) { const s = num(p.presence.since, Infinity); if (!h || s < num(h.presence.since, Infinity) || (s === num(h.presence.since, Infinity) && p.peer < h.peer)) h = p; } return !!h && h.isMe && h.sameTab; };
@@ -120,7 +120,7 @@ function tagSprite(name, host) {
 }
 function dropRemote(k) {
   const R = remote.get(k); if (!R) return; remote.delete(k);
-  for (const o of [R.av && R.av.root, R.car, R.tag, R.bub]) if (o) { o.parent && o.parent.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material.map) m.material.map.dispose(); }); }
+  for (const o of [R.av && R.av.root, R.car, R.tag, R.bub]) if (o) { o.parent && o.parent.remove(o); o.traverse(m => { if (m.geometry && !m.isSkinnedMesh) m.geometry.dispose(); if (m.material && m.material.map && !m.material.map._fija) m.material.map.dispose(); /* 15.9.1: lo compartido con otras personas no se borra */ }); }
   if (ride && ride.peer === k) stopRide();
 }
 const warnV = new Set();

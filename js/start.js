@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · start.js 1.3.1 (v3.4.0-beta.10) · inicio de sesión
+// STYLE.BOLT: Iquique · start.js 1.4 (beta 15.8) · inicio de sesión
 // Punto de aparición elegible, amanecer progresivo, condiciones distintas cada sesión
 // y creador de personaje (hombre/mujer, peinado, piel, ropa y colores) guardado en este navegador.
 const SB = await new Promise(r => { if (window.SB) return r(window.SB); addEventListener('sb-ready', () => r(window.SB), { once: true }); });
@@ -90,7 +90,8 @@ css.textContent = `
 #ccBar button{flex:1;font:600 16px "Barlow Condensed",sans-serif;border-radius:6px;padding:9px 6px;min-height:42px;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:#1a1a1c;color:#fff}
 #ccBar #ccOk{background:#f2f2ee;color:#111;border-color:#fff;font-size:18px}
 #ccHint{position:absolute;left:16px;bottom:16px;font:500 14px "Barlow Condensed",sans-serif;color:#ddd;text-shadow:0 1px 2px #000}
-@media (max-width:760px),(pointer:coarse) and (orientation:portrait){
+@media (max-height:480px) and (orientation:landscape){#ccP{padding:10px 14px 66px;width:47vw}#ccP h2{font-size:22px}#ccBar{width:47vw;padding:8px 12px}#ccP .row{margin-top:7px}}
+@media (orientation:portrait){
  #ccP{left:0;right:0;top:auto;width:auto;height:52vh;border-left:0;border-top:1px solid rgba(255,255,255,.15);padding-bottom:80px}
  #ccBar{width:auto;left:0}
  #ccHint{top:12px;bottom:auto}
@@ -112,6 +113,7 @@ intro();
 /* ---------- creador de personaje ---------- */
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const CH = {
+  clasico: [[0, 'Persona real'], [1, 'Clásico editable']],
   sex: [['m', 'Hombre'], ['f', 'Mujer']],
   hair: [['degradado', 'Degradado'], ['rapado', 'Rapado'], ['corto', 'Corto'], ['rulos', 'Rulos'], ['cola', 'Cola'], ['moño', 'Moño'], ['largo', 'Largo']],
   beard: [[1, 'Con barba'], [0, 'Sin barba']],
@@ -123,20 +125,22 @@ const cc = document.createElement('div'); cc.id = 'cc';
 cc.innerHTML = `<div id="ccHint">Arrastra para girar al personaje</div><div id="ccP"></div><div id="ccBar"><button id="ccRnd">Aleatorio</button><button id="ccDef">Goku</button><button id="ccOk">Listo</button></div>`;
 document.body.appendChild(cc);
 let L = SB.getLook(), open = false, yaw = 0, drag = null, pend = 0;
-function rowCh(k, t) { return `<div class="row"><b>${t}</b>${CH[k].map(([v, n]) => `<span class="ch${L[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}">${n}</span>`).join('')}</div>`; }
+function rowCh(k, t) { return `<div class="row"><b>${t}</b>${CH[k].map(([v, n]) => `<span class="ch${(L[k] ?? 0) === v ? ' on' : ''}" data-k="${k}" data-v="${v}">${n}</span>`).join('')}</div>`; }
 function rowSw(k, t) { return `<div class="row"><b>${t}</b>${SB.PAL[k].map((c, i) => `<span class="sw${L[k] === i ? ' on' : ''}" style="background:${hex(c)}" data-k="${k}" data-v="${i}" title="${t} ${i + 1}"></span>`).join('')}</div>`; }
+const nuevo = () => !!(window.SBG && SBG.on);
+function rowCara() { return `<div class="row"><b>Rostro</b>${SBG.CARAS[L.sex].map((_, i) => `<span class="ch${(L.cara | 0) === i ? ' on' : ''}" data-k="cara" data-v="${i}">${i + 1}</span>`).join('')}</div>`; }
 function render() {
   $('ccP').innerHTML = `<h2>TU PERSONAJE</h2><div class="sub">Cada jugador elige su look en su propio celular o PC. Ropa con el logo STYLE.BOLT.</div>
   <div class="row"><b>Nombre de jugador</b><input id="ccName" maxlength="16" value="${L.name.replace(/"/g, '')}"></div>
-  ${rowCh('sex', 'Cuerpo')}${rowSw('skin', 'Tono de piel')}${rowCh('hair', 'Peinado')}${rowSw('hairC', 'Color de pelo')}${L.sex === 'm' ? rowCh('beard', 'Barba') : ''}
-  ${rowCh('top', 'Parte de arriba')}${rowSw('topC', 'Color arriba')}${rowCh('bottom', 'Parte de abajo')}${rowSw('botC', 'Color abajo')}${rowSw('shoeC', 'Zapatillas')}`;
+  ${nuevo() ? rowCh('clasico', 'Modelo') : ''}${rowCh('sex', 'Cuerpo')}${nuevo() && !L.clasico ? `${rowCara()}${rowSw('skin', 'Tono de piel')}${rowSw('topC', 'Color de la polera')}${rowSw('botC', 'Color del pantalón')}<div class="sub">Para cambiar peinado, barba o tipo de ropa, elige Clásico editable.</div>` : `${rowSw('skin', 'Tono de piel')}${rowCh('hair', 'Peinado')}${rowSw('hairC', 'Color de pelo')}${L.sex === 'm' ? rowCh('beard', 'Barba') : ''}
+  ${rowCh('top', 'Parte de arriba')}${rowSw('topC', 'Color arriba')}${rowCh('bottom', 'Parte de abajo')}${rowSw('botC', 'Color abajo')}${rowSw('shoeC', 'Zapatillas')}`}`;
   $('ccName').oninput = e => { L.name = e.target.value.trim().slice(0, 16) || 'Jugador'; try { localStorage.setItem('sb_look_v1', JSON.stringify(SB.lookFix(L))); } catch (_) {} intro(); };
 }
 function apply() { L = SB.lookFix(L); clearTimeout(pend); pend = setTimeout(() => SB.setLook(L), 30); render(); }
 $('ccP').addEventListener('click', e => {
   const t = e.target.closest('[data-k]'); if (!t) return;
-  const k = t.dataset.k; let v = t.dataset.v; if (k !== 'sex' && k !== 'hair' && k !== 'top' && k !== 'bottom') v = +v;
-  if (k === 'sex' && v !== L.sex) { L = Object.assign({}, v === 'f' ? PRESET_F : SB.LOOK_DEF, { name: L.name }); }
+  const k = t.dataset.k; PV.cara = k === 'cara' || k === 'skin' || k === 'hair' || k === 'beard'; let v = t.dataset.v; if (k !== 'sex' && k !== 'hair' && k !== 'top' && k !== 'bottom') v = +v;
+  if (k === 'sex' && v !== L.sex) { L = Object.assign({}, v === 'f' ? PRESET_F : SB.LOOK_DEF, { name: L.name, clasico: L.clasico | 0 }); }
   else L[k] = v;
   apply();
 });
@@ -144,7 +148,7 @@ $('ccRnd').onclick = () => {
   const p = a => a[Math.floor(Math.random() * a.length)], n = k => Math.floor(Math.random() * SB.PAL[k].length);
   const sex = p(['m', 'f']);
   L = { name: L.name, sex, skin: n('skin'), hair: p(sex === 'f' ? ['cola', 'moño', 'largo', 'corto', 'rulos'] : ['degradado', 'rapado', 'corto', 'rulos', 'moño']), hairC: n('hairC'), beard: p([0, 1]),
-    top: p(sex === 'f' ? ['top', 'polera', 'musculosa', 'poleron'] : ['polera', 'musculosa', 'poleron']), topC: n('topC'), bottom: p(['short', 'calza', 'buzo']), botC: n('botC'), shoeC: n('shoeC') };
+    top: p(sex === 'f' ? ['top', 'polera', 'musculosa', 'poleron'] : ['polera', 'musculosa', 'poleron']), topC: n('topC'), bottom: p(['short', 'calza', 'buzo']), botC: n('botC'), shoeC: n('shoeC'), clasico: L.clasico | 0, cara: Math.floor(Math.random() * 7) };
   apply();
 };
 $('ccDef').onclick = () => { L = Object.assign({}, SB.LOOK_DEF); apply(); intro(); };
@@ -166,8 +170,8 @@ function previewCam(dt, t) {
   const y = SB.groundAt(PV.x, PV.z);
   n.root.visible = true; n.root.position.set(PV.x, y, PV.z); if (!drag) yaw += dt * .25; n.root.rotation.y = yaw;
   SB.animGoku(n, dt, { speed: 0, crouch: 0, air: false, turn: 0, t, flinch: 0 });
-  const cam = SB.camera, W = innerWidth, H = innerHeight, port = W < 760 || (H > W);
-  cam.fov = port ? 56 : 30; cam.position.set(PV.x - 4.4, y + 1.1, PV.z + .2); cam.lookAt(PV.x, y + .92, PV.z);
+  const cam = SB.camera, W = innerWidth, H = innerHeight, port = H > W;
+  cam.fov = port ? 56 : 30; const z = PV.zf = (PV.zf || 0) + ((PV.cara ? 1 : 0) - (PV.zf || 0)) * Math.min(1, dt * 5), hy = L.sex === 'f' ? 1.55 : 1.66; cam.position.set(PV.x - 4.4 + z * 2.9, y + 1.1 + z * (hy - 1.08), PV.z + .2 * (1 - z)); cam.lookAt(PV.x, y + .92 + z * (hy - .96), PV.z);
   if (port) cam.setViewOffset(W, H, 0, H * .23, W, H); else cam.setViewOffset(W, H, W * .2, 0, W, H);
   cam.updateProjectionMatrix();
 }

@@ -335,7 +335,7 @@ function startM3() {
 // Faro: columna de luz suave y letrero flotante, visibles de lejos para encontrar el puesto
 const beacon = new THREE.Group(); SB.scene.add(beacon);
 const beamM = new THREE.MeshBasicMaterial({ color: 0x4fc0c8, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide, fog: false });
-const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 60, 16, 1, true), beamM); beam.position.y = 34; beacon.add(beam);
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 5, 16, 1, true), beamM); beam.position.y = 6.5; beacon.add(beam);
 const tagT = canvasTex(512, 160, (g, w, h) => { g.fillStyle = 'rgba(12,40,44,.88)'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 34); g.fill(); g.strokeStyle = '#4fc0c8'; g.lineWidth = 8; g.stroke();
   g.fillStyle = '#fff'; g.font = '700 58px "Barlow Condensed",sans-serif'; g.textAlign = 'center'; g.fillText('🍞 EL KINE TOSTADO', w / 2, 76); g.font = '600 34px "Barlow Condensed",sans-serif'; g.fillStyle = '#bff4f7'; g.fillText('Tostadas y pausas activas', w / 2, 126); });
 const tagS = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagT, transparent: true, depthWrite: false, fog: false })); tagS.scale.set(9, 2.8, 1); tagS.position.y = 9; beacon.add(tagS);

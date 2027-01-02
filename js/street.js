@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · street.js 1.3 (juego 3.4.0-beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
+// STYLE.BOLT: Iquique · street.js 1.6 (beta 15.2: faroles de fierro en el paseo; beta 13: autos estacionados con sombra y más densidad en celular; beta 12: las carreras despejan los autos estacionados; beta.9: veredas con soleras y alcorques sobrios) · CALLES CON VIDA
 // Mobiliario urbano en las veredas (árboles con alcorque, basureros, bolardos, bancas, paraderos con techo),
 // tapas de alcantarilla y sumideros en el asfalto, y autos estacionados junto a la solera.
 // Todo con InstancedMesh (pocas llamadas de dibujo) y colisiones simples para que no se atraviesen.
@@ -43,7 +43,7 @@ for (const b of SB.blocks.values()) {
     }
     // autos estacionados junto a la solera (carril de estacionamiento a 1,3 m del borde)
     if (b.style !== 'tower' || true) {
-      const n = b.style === 'centro' ? (LOW ? 1 : 2) : (LOW ? (rnd() < .5 ? 1 : 0) : 1);
+      const n = b.style === 'centro' ? 2 : 1;
       for (let q = 0; q < n; q++) {
         if (rnd() < .35) continue;
         const t = -28 + (56 / n) * (q + rnd() * .6), px = ax === 'x' ? b.cx + sgn * 44.3 : b.cx + t, pz = ax === 'x' ? b.cz + t : b.cz + sgn * 44.3;
@@ -52,8 +52,8 @@ for (const b of SB.blocks.values()) {
         // en la vía principal no se estaciona
         if (SB.mapRoads.some(r => r.kind === 'main' && r.pts.some(pt => Math.hypot(pt[0] - px, pt[1] - pz) < 14))) continue;
         const mk = pick(['sedan', 'sedan', 'hatch', 'hatch', 'suv', 'pickup']), col = pick([0xd8d8d8, 0x1d1d1f, 0x8a8f96, 0xf2f2ee, 0x7a1515, 0x1f3b63, 0x3e4a3c, 0xb7a68b]);
-        (L.car[mk] ||= []).push([px, gy, pz, 1, (ax === 'x' ? 0 : Math.PI / 2) + (rnd() < .5 ? Math.PI : 0), col]);
-        const M = SB.CAR_MODELS[mk]; SB.addColC(px, pz, ax === 'x' ? M.W + .2 : M.L, ax === 'x' ? M.L : M.W + .2);
+        const it = [px, gy, pz, 1, (ax === 'x' ? 0 : Math.PI / 2) + (rnd() < .5 ? Math.PI : 0), col]; (L.car[mk] ||= []).push(it);
+        const M = SB.CAR_MODELS[mk]; it.cols = [SB.addColC(px, pz, ax === 'x' ? M.W + .2 : M.L, ax === 'x' ? M.L : M.W + .2)];
       }
     }
   }
@@ -61,7 +61,7 @@ for (const b of SB.blocks.values()) {
 
 // ---------- centro histórico real (calles de OpenStreetMap): mobiliario por cada vereda ----------
 const CD = window.SB_CENTRO_DATA, CEN = SB.centro && SB.centro.blocks.length ? SB.centro : null;
-L.lamp = [];
+L.lamp = []; L.farol = [];
 if (CD && CEN) {
   const offP = (P, i, o) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; return [-dz / l * o, dx / l * o, dx / l, dz / l]; };
   const nearOther = (s, x, z) => CD.streets.some(t => t !== s && t.n !== s.n && t.pts.some((p, i) => { if (i === 0) return false; const a = t.pts[i - 1]; const ex = p[0] - a[0], ez = p[1] - a[1], L2 = ex * ex + ez * ez || 1; const u = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / L2)); return Math.hypot(a[0] + ex * u - x, a[1] + ez * u - z) < t.w / 2 + 5.5; }));
@@ -85,12 +85,12 @@ if (CD && CEN) {
       if (s.ow) along(P, 11, (x, z, dx, dz) => { if (rnd() < .45) return; const o = s.w / 2 - 1.1, px = x - dz * o, pz = z + dx * o; if (nearOther(s, px, pz)) return;
         const p = { x: px, z: pz }; if (SB.collide(p, 1.3) || !FAR_POI(px, pz)) return;
         const mk = pick(['sedan', 'sedan', 'hatch', 'hatch', 'suv', 'pickup']), colr = pick([0xd8d8d8, 0x1d1d1f, 0x8a8f96, 0xf2f2ee, 0x7a1515, 0x1f3b63, 0x3e4a3c, 0xb7a68b]);
-        (L.car[mk] ||= []).push([px, SB.groundAt(px, pz), pz, 1, Math.atan2(dx, dz) + (rnd() < .1 ? Math.PI : 0), colr]);
-        const M = SB.CAR_MODELS[mk]; SB.addColC(px, pz, 2.2, 2.2); SB.addColC(px + dx * 1.3, pz + dz * 1.3, 1.6, 1.6); SB.addColC(px - dx * 1.3, pz - dz * 1.3, 1.6, 1.6); });
+        const it = [px, SB.groundAt(px, pz), pz, 1, Math.atan2(dx, dz) + (rnd() < .1 ? Math.PI : 0), colr]; (L.car[mk] ||= []).push(it);
+        it.cols = [SB.addColC(px, pz, 2.2, 2.2), SB.addColC(px + dx * 1.3, pz + dz * 1.3, 1.6, 1.6), SB.addColC(px - dx * 1.3, pz - dz * 1.3, 1.6, 1.6)]; });
     } else {
       // paseos peatonales: faroles ornamentales y bancas a ambos lados
       for (const sd of [-1, 1]) along(P, s.k === 'baq' ? 24 : 20, (x, z, dx, dz) => { const nx = -dz * sd, nz = dx * sd, o = s.k === 'baq' ? 4.6 : s.w / 2 - 1, px = x + nx * o, pz = z + nz * o; if (!free(px, pz, .6)) return; const y = SB.groundAt(px, pz);
-        L.lamp.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3);
+        if (!L.farol.some(q => Math.hypot(q[0] - px, q[2] - pz) < (s.k === 'baq' ? 8.5 : 11))) { L.farol.push([px, y, pz, 1, Math.atan2(-nx, -nz)]); SB.addColC(px, pz, .3, .3); } // 1.6: los faroles de fierro del paseo los dibuja plaza.js
         if (rnd() < .45) { const bx = px + dx * 3, bz = pz + dz * 3; if (free(bx, bz, 1)) { L.bench.push([bx, y, bz, 1, Math.atan2(-nx, -nz)]); SB.addColC(bx, bz, 1, 1); } } });
     }
   }
@@ -157,7 +157,8 @@ for (const [name, ty] of Object.entries(TYPES)) {
     const im = new THREE.InstancedMesh(ty.geo, ty.mat || VCM, list.length);
     list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.rotation.set(0, q[4] || 0, 0); o.scale.setScalar(ty.sc ? q[3] : 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
       if (ty.tint) im.setColorAt(i, col.setHSL(.24 + rnd() * .08, .38 + rnd() * .12, .26 + rnd() * .1)); else if (ty.carCol) im.setColorAt(i, col.set(q[5])); });
-    im.castShadow = !ty.noShadow && !LOW; im.receiveShadow = true; im.visible = false; im.frustumCulled = false; im.computeBoundingSphere();
+    if (ty.carCol) list.forEach((q, i) => { q.im = im; q.i = i; });
+    im.castShadow = !ty.noShadow && SB.Q !== 'baja'; im.receiveShadow = true; im.visible = false; im.computeBoundingSphere();
     im.userData.car = !!ty.carCol; SB.scene.add(im); if (!tiles.has(k)) { const [a, b] = k.split(',').map(Number); tiles.set(k, { x: (a + .5) * TILE, z: (b + .5) * TILE, ims: [] }); } tiles.get(k).ims.push(im);
   }
 }
@@ -165,4 +166,13 @@ const SHOW = LOW ? 320 : 520;
 function cull() { const c = SB.camera.position; for (const t of tiles.values()) { const d = Math.max(Math.abs(c.x - t.x), Math.abs(c.z - t.z)) - TILE / 2; const v = d < SHOW, vc = d < SHOW * .55; if (t.v !== v || t.vc !== vc) { t.v = v; t.vc = vc; for (const m of t.ims) m.visible = m.userData.car ? vc : v; } } }
 cull(); setInterval(cull, 400);
 const parked = Object.values(L.car).reduce((t, l) => t + l.length, 0);
-SB.street = { tiles, treeGeo: TYPES.tree.geo, counts: { arboles: L.tree.length, basureros: L.bin.length, bancas: L.bench.length, paraderos: L.stop.length, tapas: L.man.length, sumideros: L.drain.length, bolardos: L.bol.length, autos: parked } };
+// las carreras cierran la calle: retira por un rato los autos estacionados junto al trazado
+let gone = [];
+const m0 = new THREE.Matrix4().makeScale(0, 0, 0);
+function restore() { for (const q of gone) { q.im.setMatrixAt(q.i, q.m0); q.im.instanceMatrix.needsUpdate = true; for (const c of q.cols || []) c.off = false; } gone = []; }
+function clearPath(pts, r = 7) {
+  restore(); const near = new Set(); for (const p of pts) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) near.add((Math.floor(p[0] / 12) + i) + ',' + (Math.floor(p[1] / 12) + j));
+  for (const l of Object.values(L.car)) for (const q of l) { if (!q.im || !near.has(Math.floor(q[0] / 12) + ',' + Math.floor(q[2] / 12)) || !pts.some(p => (p[0] - q[0]) ** 2 + (p[1] - q[2]) ** 2 < r * r)) continue; q.m0 = new THREE.Matrix4(); q.im.getMatrixAt(q.i, q.m0); q.im.setMatrixAt(q.i, m0); q.im.instanceMatrix.needsUpdate = true; for (const c of q.cols || []) c.off = true; gone.push(q); }
+  return gone.length;
+}
+SB.street = { lamps: L.lamp.concat(L.farol), faroles: L.farol, clearPath, restore, tiles, treeGeo: TYPES.tree.geo, counts: { arboles: L.tree.length, basureros: L.bin.length, bancas: L.bench.length, paraderos: L.stop.length, tapas: L.man.length, sumideros: L.drain.length, bolardos: L.bol.length, autos: parked } };

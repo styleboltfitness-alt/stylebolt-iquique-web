@@ -1,4 +1,4 @@
-// STYLE.BOLT: Iquique · cine.js 1.2.1 (v3.4.0-beta.10: tomas del puerto y Baquedano reales) · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
+// STYLE.BOLT: Iquique · cine.js 1.3.1 (beta 13: nombre; beta.10: tomas del puerto y Baquedano reales) · INTRO CINEMATOGRÁFICA Y MENÚ PRINCIPAL (etapa 2 del plan profesional)
 // Mientras el jugador está en el menú, una cámara de cine recorre Iquique en tomas aéreas encadenadas
 // (Cavancha, Playa Brava, Plaza Prat, Paseo Baquedano, Cerro Dragón, el puerto), con barras de cine y títulos.
 // Menú: Continuar, Iniciar partida, Modo online, Personaje y Opciones. Al empezar, la cámara baja desde el aire
@@ -38,24 +38,32 @@ css.textContent = `
 #cineUI.out .bar{height:0}
 #cineFade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;z-index:31;transition:opacity .9s}
 #cineT{position:absolute;left:6vw;bottom:15vh;opacity:0;transition:opacity 1.1s,transform 1.1s;transform:translateY(8px);text-shadow:0 2px 18px rgba(0,0,0,.65)}
-#cineT.on{opacity:1;transform:none}#cineT b{display:block;font:400 clamp(30px,6vw,64px)/1 Anton,Impact,sans-serif;letter-spacing:.04em}#cineT span{font:500 clamp(14px,2.2vw,20px)/1.3 "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+#cineT.on{opacity:1;transform:none}#cineT b{display:block;font:400 clamp(30px,6vw,64px)/1 Anton,Impact,sans-serif;letter-spacing:.04em}#cineT span{font:500 clamp(14px,2.2vw,20px)/1.3 "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
 #cineM{position:absolute;right:6vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;align-items:stretch;pointer-events:auto;min-width:min(300px,70vw)}
+#cineM .izq,#cineM .der{display:contents}#cineM .load{order:9}
 #cineM .logo{width:min(300px,62vw);margin:0 0 14px auto;filter:drop-shadow(0 6px 20px rgba(0,0,0,.6))}
-#cineM .sub{font:400 clamp(22px,4vw,34px)/1 Anton,Impact,sans-serif;letter-spacing:.3em;text-align:right;margin:-8px 0 16px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-#cineM button{all:unset;cursor:pointer;text-align:right;font:600 clamp(19px,3vw,26px)/1.1 "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border-right:3px solid transparent;color:rgba(255,255,255,.82);text-shadow:0 2px 10px rgba(0,0,0,.7);transition:all .2s;min-height:30px}
+#cineM .sub{font:400 clamp(22px,4vw,34px)/1 Anton,Impact,sans-serif;letter-spacing:.12em;text-align:right;margin:-8px 0 4px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#cineM .sub2{font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.3em;text-align:right;margin:0 0 14px;opacity:.85}
+#cineM button{all:unset;cursor:pointer;text-align:right;font:600 clamp(19px,3vw,26px)/1.1 "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border-right:3px solid transparent;color:rgba(255,255,255,.82);text-shadow:0 2px 10px rgba(0,0,0,.7);transition:all .2s;min-height:30px}
 #cineM button:hover,#cineM button:focus-visible,#cineM button.main{color:#fff;border-right-color:#fff;background:linear-gradient(270deg,rgba(0,0,0,.45),transparent)}
 #cineM button:disabled{opacity:.35;cursor:default}
 #cineM .pbar{height:3px;background:rgba(255,255,255,.2);margin:6px 0 2px auto;width:min(260px,60vw);border-radius:2px;overflow:hidden}#cineM .pbar i{display:block;height:100%;background:#fff;transition:width .4s}#cineM .pc{font-size:13px;opacity:.7}
-#cineM .load{text-align:right;font:500 16px "Barlow Condensed";letter-spacing:.1em;opacity:.8;margin-top:6px}
+#cineM .load{text-align:right;font:500 16px "Barlow Condensed",sans-serif;letter-spacing:.1em;opacity:.8;margin-top:6px}
 #cineO{position:absolute;right:6vw;bottom:13vh;background:rgba(8,8,10,.88);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:12px 14px;pointer-events:auto;display:none;max-width:min(360px,88vw)}
 #cineO.on{display:block}#cineO #sbStart{display:flex!important;flex-direction:column;gap:8px}
 #cineUI.out #cineM,#cineUI.out #cineO,#cineUI.out #cineT{display:none}
-@media (max-height:520px){#cineM{top:auto;bottom:12vh;transform:none}#cineM .logo{width:180px;margin-bottom:6px}#cineM .sub{margin:-4px 0 6px;font-size:20px}#cineM button{padding:5px 12px;font-size:18px}#cineT{bottom:13vh;max-width:45vw}}`;
+/* 15.9.1 · teléfono acostado: marca a la izquierda y botones a la derecha, para que nada quede fuera de la pantalla */
+@media (max-height:520px) and (min-aspect-ratio:1/1){#cineUI .bar{height:7vh}#cineUI.out .bar{height:0}#cineT{display:none}
+#cineM{left:max(5vw,env(safe-area-inset-left));right:max(5vw,env(safe-area-inset-right));top:8vh;bottom:8vh;transform:none;flex-direction:row;align-items:center;justify-content:space-between;gap:24px;min-width:0}
+#cineM .izq{display:flex;flex-direction:column;align-items:flex-start;flex:0 1 48%;min-width:0}#cineM .der{display:flex;flex-direction:column;justify-content:center;gap:2px;flex:0 0 auto;max-height:100%;overflow-y:auto}
+#cineM .logo{width:min(200px,26vw);max-height:38vh;object-fit:contain;object-position:left;margin:0 0 10px}#cineM .sub{margin:0 0 6px;text-align:left;font-size:clamp(22px,4vw,32px);white-space:nowrap}#cineM .sub2{font-size:13px;margin:0;text-align:left;letter-spacing:.2em;white-space:nowrap}#cineM .load{text-align:left;font-size:14px}#cineM .load .pbar{margin-left:0}
+#cineM button{box-sizing:border-box;padding:4px 14px;font-size:18px;height:min(38px,13vh);min-height:0;display:flex;align-items:center;justify-content:flex-end}
+#cineO{right:max(5vw,env(safe-area-inset-right));top:4vh;bottom:auto;max-height:92vh;overflow-y:auto;box-sizing:border-box}}`;
 document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'cineUI';
 ui.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div id="cineT"><b></b><span></span></div>
-<div id="cineM"><img class="logo" alt="STYLE.BOLT Focus Club"><div class="sub">IQUIQUE</div>
-<button data-a="cont" class="main">Continuar</button><button data-a="new">Iniciar partida</button><button data-a="online">Modo online</button><button data-a="cc">Personaje</button><button data-a="opt">Opciones</button><button data-a="code">Código de partida</button><div class="load"></div></div>
+<div id="cineM"><div class="izq"><img class="logo" alt="STYLE.BOLT Focus Club"><div class="sub">GTA IQUIQUE ONLINE</div><div class="sub2">EVOLUCIÓN 2026 · BETA 15.16</div><div class="load"></div></div>
+<div class="der"><button data-a="cont" class="main">Continuar</button><button data-a="new">Iniciar partida</button><button data-a="online">Modo online</button><button data-a="cc">Personaje</button><button data-a="opt">Opciones</button><button data-a="code">Código de partida</button></div></div>
 <div id="cineO"></div>`;
 document.body.appendChild(ui);
 const fade = document.createElement('div'); fade.id = 'cineFade'; document.body.appendChild(fade);
